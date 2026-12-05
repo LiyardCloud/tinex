@@ -202,7 +202,7 @@ export function CategoryLinks({ rows, total, period }: { rows: FeedTotals["byCat
       {rows.slice(0, 6).map((r) => (
         <Link
           key={r.category.id}
-          href={`/transactions/category/${r.category.id}${period !== "all" && period !== "lastMonth" ? `?unit=${period}` : ""}`}
+          href={`/transactions/category/${r.category.id}?from=transactions${period !== "all" && period !== "lastMonth" ? `&unit=${period}` : ""}`}
           className="flex items-center gap-3 px-3 py-2.5 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <IconTile icon={iconByName(r.category.icon)} color={r.category.color} size="sm" />

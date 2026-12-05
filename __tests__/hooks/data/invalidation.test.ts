@@ -24,10 +24,10 @@ describe('mutation invalidation', () => {
     expect(stale(qc).sort()).toEqual(['accounts', 'transactions']);
   });
 
-  it('a category merge invalidates categories, transactions, scheduled and budgets', async () => {
+  it('a category merge invalidates categories, transactions, scheduled, budgets and wishlist items', async () => {
     const qc = seeded();
     await new MutationObserver(qc, withInvalidation(qc, UID, 'mergeCategories', async () => undefined)).mutate(undefined);
-    expect(stale(qc).sort()).toEqual(['budgets', 'categories', 'scheduledTransactions', 'transactions']);
+    expect(stale(qc).sort()).toEqual(['budgets', 'categories', 'scheduledTransactions', 'transactions', 'wishlistItems']);
   });
 
   it('a failed mutation invalidates nothing', async () => {

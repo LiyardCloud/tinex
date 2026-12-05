@@ -6,11 +6,11 @@
 import type { Account, Budget, Category, Currency, ScheduledTransaction, Transaction } from '@/core/models';
 import { SYSTEM_CATEGORIES } from '@/core/models/category';
 import { convertWith } from '@/shared/services/currencyService';
+import { categoryIconName } from '@/lib/category-icons';
 import type { Period } from '@/lib/period';
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Firestore Timestamp, ISO string (persisted cache) or Date → Date. */
 /**
  * A scheduled payment is over when its end date has passed, or it is a one-off whose date has passed.
  * The old app switched such payments off (`isActive: false`); saving one with new dates sets it back on.
@@ -23,6 +23,7 @@ export function scheduledOver(
   return (!!s.endDate && toDate(s.endDate).getTime() < t) || (s.recurrence === 'once' && toDate(s.nextDate).getTime() < t);
 }
 
+/** Firestore Timestamp, ISO string (persisted cache) or Date → Date. */
 export function toDate(value: Date | string | number | { toDate: () => Date } | undefined | null): Date {
   if (value instanceof Date) return value;
   if (value && typeof value === 'object' && 'toDate' in value) return value.toDate();
@@ -86,6 +87,7 @@ export interface FinanceBudget {
 
 export interface FinanceData {
   accounts: Account[];
+  /** `icon` holds the v2 Lucide name (`categoryIconName`): stored `iconName`, or the old name / emoji mapped. */
   categories: Category[];
   /** Plain incomes and expenses, all of them (balances, feed). */
   transactions: FinanceTx[];
@@ -121,6 +123,7 @@ export const isTransferCategory = (c: Pick<Category, 'name'>) => TRANSFER_NAMES.
 export const pickableCategories = (categories: Category[]) => categories.filter((c) => !isTransferCategory(c));
 
 export function buildFinanceData(input: FinanceInput): FinanceData {
+  const categories = input.categories.map((c) => ({ ...c, icon: categoryIconName(c) }));
   const transferCategoryIds = new Set(input.categories.filter(isTransferCategory).map((c) => c.id));
   const transactions: FinanceTx[] = [];
   const legs = new Map<string, { out?: Transaction; in?: Transaction }>();
@@ -193,7 +196,7 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
 
   return {
     accounts: input.accounts,
-    categories: input.categories,
+    categories,
     transactions,
     counted: transactions.filter((t) => !t.excludeFromAnalytics),
     transfers,

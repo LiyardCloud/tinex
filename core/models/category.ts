@@ -5,9 +5,13 @@ export interface Category {
   userId: string;
   name: string;
   type: CategoryType;
+  /** Icon name of the old app (shared/config/icons.ts) or an emoji in older data; `main` still renders it. */
   icon: string;
+  /** v2 Lucide icon name (lib/icons.ts), written by the v2 category dialog; v2 screens prefer it. */
+  iconName?: string;
   color: string;
-  parentId?: string; // For subcategories
+  /** Not used by v2 (no subcategories); kept for documents written by `main`. */
+  parentId?: string;
   isDefault: boolean; // System-provided categories
   createdAt: Date;
   updatedAt: Date;
@@ -17,7 +21,9 @@ export interface CreateCategoryInput {
   name: string;
   type: CategoryType;
   icon: string;
+  iconName?: string;
   color: string;
+  /** Not used by v2; kept for compatibility with `main`. */
   parentId?: string;
 }
 
