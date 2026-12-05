@@ -69,7 +69,7 @@ export function recreateInput(t: Transaction | FinanceTx): { input: CreateTransa
     date: new Date(t.date),
     tags: t.tags ?? [],
   };
-  const optional = ['sourceName', 'merchantName', 'notes', 'excludeFromAnalytics', 'exchangeRate', 'fee', 'pairId', 'marketRate'] as const;
+  const optional = ['sourceName', 'merchantName', 'notes', 'excludeFromAnalytics', 'exchangeRate', 'fee', 'pairId', 'marketRate', 'importId'] as const;
   for (const k of optional) if (t[k] !== undefined) (input as unknown as Record<string, unknown>)[k] = t[k];
   return { input, currency: t.currency };
 }

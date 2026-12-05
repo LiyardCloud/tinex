@@ -9,10 +9,11 @@ import { type EntityKey, QUERY_KEYS } from '@/app/_providers/queryKeys';
 export const INVALIDATES = {
   createTransaction: ['transactions', 'accounts'],
   updateTransaction: ['transactions', 'accounts'],
-  deleteTransaction: ['transactions', 'accounts'],
+  /** Also drops its importedTransactions record (the row can be imported again). */
+  deleteTransaction: ['transactions', 'accounts', 'importedTransactions'],
   createTransfer: ['transactions', 'accounts'],
   updateTransfer: ['transactions', 'accounts'],
-  deleteTransfer: ['transactions', 'accounts'],
+  deleteTransfer: ['transactions', 'accounts', 'importedTransactions'],
   /** Undo of a delete: the same documents created again. */
   restoreTransactions: ['transactions', 'accounts'],
 
@@ -20,7 +21,7 @@ export const INVALIDATES = {
   updateAccount: ['accounts'],
   setDefaultAccount: ['accounts'],
   /** With its history: transactions, the other legs of its transfers (other balances) and scheduled payments. */
-  deleteAccount: ['accounts', 'transactions', 'scheduledTransactions'],
+  deleteAccount: ['accounts', 'transactions', 'scheduledTransactions', 'importedTransactions'],
   /** New currency for an account with history: its transactions and scheduled payments are converted. */
   convertAccount: ['accounts', 'transactions', 'scheduledTransactions'],
 
@@ -48,6 +49,11 @@ export const INVALIDATES = {
   createWishlistItem: ['wishlistItems'],
   updateWishlistItem: ['wishlistItems'],
   deleteWishlistItem: ['wishlistItems'],
+
+  /** Statement import (IM1): transactions, the account balance, their hashes and the import itself. */
+  importStatement: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],
+  /** Undo of an import: the same entities, removed again. */
+  undoImport: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],
 
   updateSettings: ['userSettings'],
 } as const satisfies Record<string, readonly EntityKey[]>;

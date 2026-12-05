@@ -24,6 +24,7 @@ export const FIREBASE_COLLECTIONS = {
   IMPORT_SOURCES: 'importSources',
   IMPORT_JOBS: 'importJobs',
   IMPORTED_TRANSACTIONS: 'importedTransactions',
+  IMPORT_BATCHES: 'importBatches',
   ACCOUNTS: 'accounts',
   TAGS: 'tags',
   WISHLISTS: 'wishlists',

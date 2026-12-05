@@ -37,6 +37,12 @@ describe('mutation invalidation', () => {
     expect(stale(qc)).toEqual([]);
   });
 
+  it('a statement import and its undo refresh transactions, balances, hashes and the import list', () => {
+    for (const name of ['importStatement', 'undoImport'] as const) {
+      expect([...INVALIDATES[name]].sort()).toEqual(['accounts', 'importBatches', 'importedTransactions', 'transactions']);
+    }
+  });
+
   it('every mutation that writes transactions also refreshes account balances', () => {
     for (const [name, keys] of Object.entries(INVALIDATES)) {
       if (/Transaction$|Transfer$/.test(name)) expect(keys).toEqual(expect.arrayContaining(['transactions', 'accounts']));

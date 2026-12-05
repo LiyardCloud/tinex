@@ -85,6 +85,22 @@ class ImportedTransactionRepository {
   }
 
   /**
+   * Hash → id of the transaction it created, for a user and source (the import review marks these rows
+   * «Already imported» and names the account they sit in).
+   */
+  async getImportedMap(userId: string, source: string): Promise<Record<string, string>> {
+    const snapshot = await getDocs(
+      query(collection(db, COLLECTION_NAME), where('userId', '==', userId), where('source', '==', source))
+    );
+    const map: Record<string, string> = {};
+    snapshot.forEach((d) => {
+      const data = d.data();
+      if (typeof data.hash === 'string') map[data.hash] = data.transactionId ?? '';
+    });
+    return map;
+  }
+
+  /**
    * Get all imported transactions for a user
    */
   async getByUserId(userId: string): Promise<ImportedTransaction[]> {
@@ -105,6 +121,7 @@ class ImportedTransactionRepository {
           transactionId: data.transactionId,
           hash: data.hash,
           source: data.source,
+          importId: data.importId,
           importDate: data.importDate?.toDate() || new Date(),
           createdAt: data.createdAt?.toDate() || new Date(),
         });
