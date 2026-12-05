@@ -4,7 +4,7 @@ import { type EntityKey, QUERY_KEYS } from '@/app/_providers/queryKeys';
 /**
  * What each mutation makes stale. Declared once, explicitly: a mutation that changes money elsewhere names every
  * entity it touches (a transaction moves an account balance; a category merge rewrites transactions, scheduled
- * payments and budgets), so every screen shows fresh data without a reload.
+ * payments, budgets and wishlist items), so every screen shows fresh data without a reload.
  */
 export const INVALIDATES = {
   createTransaction: ['transactions', 'accounts'],
@@ -27,7 +27,8 @@ export const INVALIDATES = {
   createCategory: ['categories'],
   updateCategory: ['categories'],
   deleteCategory: ['categories', 'transactions', 'scheduledTransactions', 'budgets'],
-  mergeCategories: ['categories', 'transactions', 'scheduledTransactions', 'budgets'],
+  /** Merge one category into another: its transactions, scheduled payments, budget and wishlist items move. */
+  mergeCategories: ['categories', 'transactions', 'scheduledTransactions', 'budgets', 'wishlistItems'],
 
   createTag: ['tags'],
   updateTag: ['tags'],

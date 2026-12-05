@@ -21,9 +21,7 @@ import {
   DatabaseBackup,
   HardDriveUpload,
   ArrowLeftRight,
-  GitMerge,
 } from 'lucide-react';
-import { planCategoryMerge, describeCategoryMergePlan, executeCategoryMerge } from '@/modules/categories';
 import { addDoc, collection, doc, updateDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
@@ -53,7 +51,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export default function ProfilePage() {
   const { user, authLoading, signOut } = useAuth();
-  const { userSettings, dataLoading, accounts, refreshUserSettings, refreshCategories, refreshTransactions, refreshScheduledTransactions } = useAppData();
+  const { userSettings, dataLoading, accounts, refreshUserSettings, refreshCategories, refreshTransactions } = useAppData();
   const askConfirm = useConfirm();
   const [clearing, setClearing] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -259,7 +257,6 @@ export default function ProfilePage() {
         const ref = await addDoc(collection(db, FIREBASE_COLLECTIONS.CATEGORIES), {
           userId: user.uid, name: c.name, type: c.type, icon: c.icon,
           color: c.color, isDefault: c.isDefault ?? false,
-          ...(c.parentId && { parentId: c.parentId }),
           createdAt: ts(c.createdAt) ?? Timestamp.now(),
           updatedAt: ts(c.updatedAt) ?? Timestamp.now(),
         });
@@ -503,40 +500,6 @@ export default function ProfilePage() {
     } catch (error) {
       console.error('Failed to clear all data:', error);
       toastManager.add({ type: 'error', title: 'Couldn\'t delete all data' });
-    } finally {
-      setClearing(false);
-    }
-  };
-
-  const handleMergeDuplicateCategories = async () => {
-    if (destructiveActionsDisabled) return;
-    if (!user) return;
-
-    setClearing(true);
-    try {
-      const categories = await categoryRepository.getByUserId(user.uid);
-      const plan = await planCategoryMerge(user.uid, categories);
-      if (plan.groups.length === 0) {
-        toastManager.add({ type: 'info', title: 'No duplicate categories found' });
-        return;
-      }
-
-      const summary = describeCategoryMergePlan(plan);
-      if (
-        !(await askConfirm({
-          title: 'Merge duplicate categories?',
-          description: `${summary} The oldest category in each group is kept.`,
-          confirmLabel: 'Merge',
-        }))
-      )
-        return;
-
-      await executeCategoryMerge(plan);
-      await Promise.all([refreshCategories(), refreshTransactions(), refreshScheduledTransactions()]);
-      toastManager.add({ type: 'success', title: 'Duplicate categories merged' });
-    } catch (error) {
-      console.error('Failed to merge duplicate categories:', error);
-      toastManager.add({ type: 'error', title: 'Couldn\'t merge duplicate categories' });
     } finally {
       setClearing(false);
     }
@@ -803,17 +766,6 @@ export default function ProfilePage() {
             >
               <RefreshCw className="h-4 w-4 mr-2" />
               Regenerate Categories
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full text-primary hover:text-primary border-primary/50"
-              onClick={handleMergeDuplicateCategories}
-              disabled={destructiveActionsDisabled || clearing}
-            >
-              <GitMerge className="h-4 w-4 mr-2" />
-              Merge Duplicate Categories
             </Button>
 
             <Button

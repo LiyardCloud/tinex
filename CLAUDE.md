@@ -77,7 +77,7 @@ The app is a Progressive Web App with service worker (`public/sw.js`) and manife
 
 #### 3. Finance core (`modules/finance`)
 
-All money calculations (balances, feed, period totals, runway, transfer losses, scheduled, budgets, wishlists) are pure functions over `FinanceData`, built once with `buildFinanceData({ accounts, transactions, categories, budgets, scheduled, rates, baseCurrency })`. Screens never sum money themselves. Rules: Available = active non-saving accounts, Total = all active; scheduled payments are a forecast and never change a balance; a transfer is a Transfer Out / Transfer In pair (`pairId`), its fee leaves the source account, its loss counts only against the `marketRate` saved on Transfer Out.
+All money calculations (balances, feed, period totals, category period stats, runway, transfer losses, scheduled, budgets, wishlists) are pure functions over `FinanceData`, built once with `buildFinanceData({ accounts, transactions, categories, budgets, scheduled, rates, baseCurrency })`. Screens never sum money themselves. Rules: Available = active non-saving accounts, Total = all active; scheduled payments are a forecast and never change a balance; a transfer is a Transfer Out / Transfer In pair (`pairId`), its fee leaves the source account, its loss counts only against the `marketRate` saved on Transfer Out.
 
 #### 4. Currency Conversion
 
@@ -243,7 +243,7 @@ See `shared/config/version.ts` for version number and `CHANGELOG` array. Update 
 
 Every reusable UI piece lives here. **Before creating a component, hook or helper, search this catalog (and `components/`, `lib/`, `modules/`) and reuse what exists.** A new shared component is allowed only when nothing here fits; add it to this catalog in the same PR. `npm run epic -- check` fails on a new component file that is not listed here, or whose name repeats an existing one.
 
-v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt` (`lib/date-format.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts`; display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
+v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt` (`lib/date-format.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts` (category icons: `categoryIconName` resolves stored `iconName` / old `icon` names / emoji to a v2 name, already applied in `buildFinanceData`; the dialog writes `iconName` plus `prodIconName` for `main`); display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
 
 ### `components/tinex` — Tinex parts
 
@@ -315,6 +315,13 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 |---|---|
 | Scheduled payment row (next date, amount, ≈ a month), repeat label, «in N days» / short date helpers | `modules/scheduled/scheduled-row.tsx` |
 | New / Edit scheduled payment dialog (Expense / Income, amount, name, repeat in words + next dates, end date, account and category in the side panel); Delete with confirmation | `modules/scheduled/scheduled-dialog.tsx` |
+
+### `modules/categories` — Categories
+
+| Need | Component |
+|---|---|
+| Categories list row (icon, name, transaction count or «Not used»; opens the category page) | `modules/categories/category-list-row.tsx` |
+| New / Edit category dialog (icon + name, Expense / Income locked once used, colours, icons, duplicate-name check); «Merge X into…» / delete (`MergeCategoryDialog`) | `modules/categories/category-dialog.tsx` |
 
 ### `components/ui` — coss ui kit
 

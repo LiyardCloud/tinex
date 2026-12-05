@@ -108,7 +108,7 @@ export function ProjectionChart({ points, height = 180 }: { points: { label: str
  * One category over the last periods: line with a gradient fill in the category color (T1 comment: line, not bars).
  * The selected period is the last point, marked with a dot.
  */
-export function CategoryTrendChart({ points, color, height = 180 }: { points: { label: string; value: number; current: boolean }[]; color: string; height?: number }) {
+export function CategoryTrendChart({ points, color, height = 180, name = "Spent" }: { points: { label: string; value: number; current: boolean }[]; color: string; height?: number; /** Tooltip label: «Received» for an income category. */ name?: string }) {
   const { compact } = useFormat();
   const id = `cat-${color.replace(/[^a-z0-9]/gi, "")}`;
   return (
@@ -128,7 +128,7 @@ export function CategoryTrendChart({ points, color, height = 180 }: { points: { 
           <Area
             type="monotone"
             dataKey="value"
-            name="Spent"
+            name={name}
             stroke={color}
             strokeWidth={2}
             fill={`url(#${id})`}

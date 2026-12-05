@@ -1,7 +1,2 @@
-export {
-  findDuplicateGroups,
-  planCategoryMerge,
-  describeCategoryMergePlan,
-  executeCategoryMerge,
-} from './mergeDuplicateCategories';
-export type { DuplicateGroup, CategoryMergePlan } from './mergeDuplicateCategories';
+export { CategoryDialog, MergeCategoryDialog } from './category-dialog';
+export { CategoryListRow } from './category-list-row';
