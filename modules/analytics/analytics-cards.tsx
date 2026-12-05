@@ -343,18 +343,18 @@ export function RunwayCards({ data, base }: { data: FinanceData; base: Currency 
 export function FxCard({ data, period, base }: CardProps) {
   const { items, total } = useMemo(() => transferLosses(data, period, base), [data, period, base]);
   const pairs = transferPairs(data, items, base);
-  const converted = items.filter((i) => i.converted).length;
+  // Older conversions saved without a market rate have no known loss: counted apart, not as «0 lost».
+  const rated = items.filter((i) => i.converted && i.hasRate).length;
+  const unrated = items.filter((i) => i.converted && !i.hasRate).length;
   return (
     <WidgetCard title="FX on transfers" href={`/analytics/transfers?${periodQuery(period)}`} list>
-      {converted === 0 ? (
+      {rated + unrated === 0 ? (
         <p className="p-4 text-muted-foreground text-sm">No currency conversions in this {periodNoun(period)}.</p>
       ) : (
         <>
           <div className="p-4">
-            <Money amount={total} sign="always" tone="auto" className="block font-bold text-2xl tracking-tight" />
-            <p className="text-muted-foreground text-xs">
-              vs market rate · {converted} {converted === 1 ? "conversion" : "conversions"}
-            </p>
+            {rated > 0 && <Money amount={total} sign="always" tone="auto" className="block font-bold text-2xl tracking-tight" />}
+            <p className="text-muted-foreground text-xs">{fxCountLabel(rated, unrated)}</p>
           </div>
           {pairs.map((p) => (
             <PairRow key={p.pair} pair={p.pair} count={`${p.count}`} loss={p.lossBase} />
@@ -363,6 +363,14 @@ export function FxCard({ data, period, base }: CardProps) {
       )}
     </WidgetCard>
   );
+}
+
+/** «vs market rate · 2 conversions · 1 without a saved rate». */
+function fxCountLabel(rated: number, unrated: number) {
+  const parts = [];
+  if (rated > 0) parts.push(`vs market rate · ${rated} ${rated === 1 ? "conversion" : "conversions"}`);
+  if (unrated > 0) parts.push(`${unrated} ${unrated === 1 ? "conversion" : "conversions"} without a saved market rate, loss unknown`);
+  return parts.join(" · ");
 }
 
 function PairRow({ pair, count, loss }: { pair: string; count: string; loss: number }) {
@@ -386,12 +394,16 @@ export function TransferSummaryCard({ data, period, base }: CardProps) {
     items.reduce((s, i) => s + conv(data, i.transfer.amountFrom, data.accountById.get(i.transfer.fromAccountId ?? "")?.currency ?? base, base), 0),
   );
   const converted = items.filter((i) => i.converted).length;
+  const unrated = items.filter((i) => i.converted && !i.hasRate).length;
   return (
     <WidgetCard title="Summary" className="flex flex-col gap-3 p-4">
       <div>
         <p className="text-muted-foreground text-xs">Vs market rate, fees included</p>
         <Money amount={total} sign="always" tone="auto" className="block font-bold text-3xl tracking-tight" />
-        <p className="mt-1 text-muted-foreground text-xs">{moved ? `${Math.abs((total / moved) * 100).toFixed(2)}% of the money moved` : "Nothing moved"}</p>
+        <p className="mt-1 text-muted-foreground text-xs">
+          {moved ? `${Math.abs((total / moved) * 100).toFixed(2)}% of the money moved` : "Nothing moved"}
+          {unrated > 0 && ` · ${unrated} without a saved market rate, not counted`}
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-3 border-divider border-t pt-3">
         <div>
