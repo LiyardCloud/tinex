@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   assertCanRun, markStage, assertMergeMode, GateError, missingPlanSections, emptyPlanSections, parseRoutes, parseCriteria,
   parseEvidence, parseCatalog, componentFindings, repositoryImports, removedFields, parseVerdict, parseTicketId,
+  neutralizeForeignIds,
 } from './lib.mjs';
 
 const cfg = {
@@ -140,4 +141,11 @@ test('models: nested object types do not leak fields', () => {
 test('review verdict: last VERDICT line wins, absent → null', () => {
   assert.equal(parseVerdict('text\nVERDICT: BLOCKING=2\nmore\nVERDICT: BLOCKING=0'), 0);
   assert.equal(parseVerdict('no verdict'), null);
+});
+
+test('neutralizeForeignIds keeps only the own ticket id linkable', () => {
+  const out = neutralizeForeignIds('TNX-88 ports finance; badges wait for TNX-89 and TNX-101 (see AOT-7).', 'TNX-88');
+  assert.equal(out, 'TNX-88 ports finance; badges wait for TNX\u201189 and TNX\u2011101 (see AOT\u20117).');
+  assert.ok(!/\bTNX-(89|101)\b/.test(out));
+  assert.equal(neutralizeForeignIds('no ids here, utf-8 ok', 'TNX-1'), 'no ids here, utf-8 ok');
 });

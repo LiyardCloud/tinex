@@ -15,6 +15,14 @@ export function parseTicketId(id) {
   return `${m[1]}-${m[2]}`;
 }
 
+/**
+ * Kaneo's GitHub integration moves every ticket whose id appears in PR text. Keep only `ownId`
+ * linkable: other ids get a non-breaking hyphen (U+2011), so they read the same but do not match.
+ */
+export function neutralizeForeignIds(text, ownId) {
+  return String(text).replace(/\b([A-Z][A-Z0-9]+)-(\d+)\b/g, (m, key, num) => (`${key}-${num}` === ownId ? m : `${key}\u2011${num}`));
+}
+
 export function slugify(text) {
   return String(text)
     .toLowerCase()
