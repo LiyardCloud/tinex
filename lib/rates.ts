@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { fetchExchangeRates, getFallbackRates } from "@/shared/services/currencyService";
+import { convertWith, fetchExchangeRates, getFallbackRates } from "@/shared/services/currencyService";
 import type { Currency } from "./view-types";
 
 // Synchronous conversion for display (useFormat().toBase). Rates are per 1 USD, as
@@ -18,14 +18,7 @@ function load() {
   return loading;
 }
 
-/** Converts with the given per-USD table; unknown currencies are left as is. */
-export function convertWith(table: Record<string, number>, amount: number, from: Currency, to: Currency): number {
-  if (from === to) return amount;
-  const f = table[from];
-  const t = table[to];
-  if (!f || !t) return amount;
-  return (amount / f) * t;
-}
+export { convertWith };
 
 /** Converts with the latest known rates. */
 export const convert = (amount: number, from: Currency, to: Currency): number => convertWith(rates, amount, from, to);

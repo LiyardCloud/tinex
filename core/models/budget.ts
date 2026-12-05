@@ -1,3 +1,5 @@
+import { Currency } from './account';
+
 export type BudgetPeriod = 'day' | 'week' | 'month' | 'year';
 
 export interface Budget {
@@ -5,6 +7,8 @@ export interface Budget {
   userId: string;
   categoryId: string;
   amount: number;
+  /** Currency of `amount`; missing on older budgets → the base currency. */
+  currency?: Currency;
   period: BudgetPeriod;
   startDate: Date;
   endDate?: Date; // null means ongoing
@@ -17,6 +21,7 @@ export interface Budget {
 export interface CreateBudgetInput {
   categoryId: string;
   amount: number;
+  currency?: Currency;
   period: BudgetPeriod;
   startDate: Date;
   endDate?: Date;

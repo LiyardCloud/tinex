@@ -1,0 +1,301 @@
+import type { Account, Budget, Category, ScheduledTransaction, Transaction } from '@/core/models';
+import {
+  accountBalance,
+  balancesBase,
+  budgetState,
+  buildFeed,
+  buildFinanceData,
+  type FinanceInput,
+  groupByDay,
+  nextOccurrence,
+  occurrences,
+  periodTotals,
+  pickableCategories,
+  runwayForecast,
+  transferLosses,
+  transferPairCreate,
+  transferPairUpdate,
+  transferSides,
+  upcoming,
+  wishRunway,
+  wishTotals,
+} from '@/modules/finance';
+import { periodOf } from '@/lib/period';
+
+const now = new Date(2026, 11, 15, 12, 0, 0);
+const T0 = new Date(2026, 0, 1);
+const RATES = { USD: 1, UAH: 40, EUR: 0.8 };
+
+const acc = (id: string, currency: Account['currency'], balance: number, extra: Partial<Account> = {}): Account => ({
+  id, userId: 'u', name: id, type: 'bank', currency, balance, isDefault: false, createdAt: T0, updatedAt: T0, ...extra,
+});
+const cat = (id: string, name: string, type: Category['type']): Category => ({
+  id, userId: 'u', name, type, icon: 'Tag', color: '#000', isDefault: false, createdAt: T0, updatedAt: T0,
+});
+let n = 0;
+const tx = (accountId: string, type: Transaction['type'], amount: number, date: Date, extra: Partial<Transaction> = {}): Transaction => ({
+  id: `t${++n}`, userId: 'u', accountId, amount, currency: 'UAH', type, categoryId: 'food', description: `tx ${n}`, date, tags: [],
+  createdAt: date, updatedAt: date, ...extra,
+});
+
+const CATS = [cat('food', 'Food', 'expense'), cat('salary', 'Salary', 'income'), cat('tout', 'Transfer Out', 'expense'), cat('tin', 'Transfer In', 'income')];
+
+const build = (p: Partial<FinanceInput>) =>
+  buildFinanceData({ accounts: [], transactions: [], categories: CATS, rates: RATES, baseCurrency: 'UAH', ...p });
+
+describe('balancesBase', () => {
+  it('Available = not saving, not archived; Total = every active account; future entries and scheduled are left out', () => {
+    const accounts = [
+      acc('card', 'UAH', 1000),
+      acc('save', 'USD', 100, { isSaving: true }),
+      acc('old', 'UAH', 5000, { archived: true }),
+    ];
+    // Stored balance already includes the future expense of 200 (TransactionRepository applies it at once).
+    const transactions = [tx('card', 'expense', 200, new Date(2026, 11, 20))];
+    const scheduled: ScheduledTransaction[] = [
+      { id: 's', userId: 'u', accountId: 'card', type: 'expense', amount: 10_000, currency: 'UAH', description: 'Rent', categoryId: 'food', tags: [], nextDate: new Date(2026, 11, 16), recurrence: 'monthly', isActive: true, createdAt: T0, updatedAt: T0 },
+    ];
+    const data = build({ accounts, transactions });
+    const withScheduled = build({ accounts, transactions, scheduled });
+    expect(balancesBase(data, 'UAH', now)).toEqual({ liquid: 1200, total: 1200 + 4000 });
+    expect(balancesBase(withScheduled, 'UAH', now)).toEqual(balancesBase(data, 'UAH', now));
+  });
+
+  it('takes the transfer fee from the source account', () => {
+    const accounts = [acc('a', 'UAH', 900), acc('b', 'UAH', 100)];
+    const transactions = [
+      tx('a', 'expense', 100, new Date(2026, 11, 1), { categoryId: 'tout', pairId: 'p', fee: 5 }),
+      tx('b', 'income', 100, new Date(2026, 11, 1), { categoryId: 'tin', pairId: 'p' }),
+    ];
+    const data = build({ accounts, transactions });
+    expect(accountBalance(data, accounts[0], now)).toBe(895);
+    expect(accountBalance(data, accounts[1], now)).toBe(100);
+    expect(periodTotals(data, periodOf('month', now), 'UAH', undefined, now)).toEqual({ income: 0, expense: 0, net: 0 });
+  });
+});
+
+describe('buildFeed', () => {
+  it('keeps a stable order when date and time are equal: the one created later first', () => {
+    const at = new Date(2026, 11, 10, 9, 30);
+    const first = tx('a', 'expense', 1, at, { createdAt: new Date(2026, 11, 10, 9, 31) });
+    const second = tx('a', 'expense', 2, at, { createdAt: new Date(2026, 11, 10, 9, 32) });
+    const data = build({ accounts: [acc('a', 'UAH', 0)], transactions: [first, second] });
+    expect(buildFeed(data).map((i) => i.id)).toEqual([second.id, first.id]);
+    expect(buildFeed(build({ accounts: [acc('a', 'UAH', 0)], transactions: [second, first] })).map((i) => i.id)).toEqual([second.id, first.id]);
+  });
+
+  it('shows a transfer pair as one item and groups by day with signed totals', () => {
+    const accounts = [acc('a', 'UAH', 0), acc('b', 'USD', 0)];
+    const d = new Date(2026, 11, 10, 10);
+    const data = build({
+      accounts,
+      transactions: [
+        tx('a', 'expense', 400, d, { categoryId: 'tout', pairId: 'p', fee: 10 }),
+        tx('b', 'income', 9.5, d, { categoryId: 'tin', pairId: 'p', currency: 'USD' }),
+        tx('a', 'income', 1000, new Date(2026, 11, 10, 8), { categoryId: 'salary' }),
+      ],
+    });
+    const feed = buildFeed(data);
+    expect(feed.map((i) => i.type)).toEqual(['transfer', 'tx']);
+    const [day] = groupByDay(data, feed, 'UAH');
+    expect(day.total).toBe(1000 - 10);
+    expect(groupByDay(data, feed, 'UAH', 'a')[0].total).toBe(1000 - 410);
+    const tr = feed[0].type === 'transfer' ? feed[0].tr : null;
+    expect(transferSides(data, tr!, 'UAH')).toMatchObject({ send: { amount: 400, fee: 10, currency: 'UAH' }, receive: { amount: 9.5, currency: 'USD' } });
+  });
+});
+
+describe('runwayForecast', () => {
+  it('Available / average spend of the 3 full months before now, income ignored', () => {
+    const accounts = [acc('a', 'UAH', 30_000)];
+    const transactions = [
+      tx('a', 'expense', 9_000, new Date(2026, 8, 10)),
+      tx('a', 'expense', 10_000, new Date(2026, 9, 10)),
+      tx('a', 'expense', 11_000, new Date(2026, 10, 10)),
+      tx('a', 'income', 50_000, new Date(2026, 10, 1), { categoryId: 'salary' }),
+      tx('a', 'expense', 99_000, new Date(2026, 11, 1)), // this month: not in the basis
+      tx('a', 'expense', 50_000, new Date(2026, 7, 1)), // 4 months ago: not in the basis
+    ];
+    const r = runwayForecast(build({ accounts, transactions }), 'UAH', now);
+    expect(r.current.burn).toBe(10_000);
+    expect(r.current.months).toBeCloseTo(3);
+    expect(r.liquid).toBe(30_000);
+  });
+
+  it('caps budgeted categories at their limit in the budget forecast', () => {
+    const accounts = [acc('a', 'UAH', 30_000)];
+    const transactions = [new Date(2026, 8, 5), new Date(2026, 9, 5), new Date(2026, 10, 5)].map((d) => tx('a', 'expense', 10_000, d));
+    const budgets: Budget[] = [{ id: 'b', userId: 'u', categoryId: 'food', amount: 6_000, period: 'month', startDate: T0, alertThreshold: 80, isActive: true, createdAt: T0, updatedAt: T0 }];
+    const r = runwayForecast(build({ accounts, transactions, budgets }), 'UAH', now);
+    expect(r.current.burn).toBe(10_000);
+    expect(r.budget.burn).toBe(6_000);
+    expect(r.budget.months).toBeCloseTo(5);
+  });
+
+  it('is endless without spending', () => {
+    const r = runwayForecast(build({ accounts: [acc('a', 'UAH', 100)] }), 'UAH', now);
+    expect(r.current.months).toBe(Infinity);
+    expect(r.current.runsOut).toBeNull();
+  });
+});
+
+describe('transferLosses', () => {
+  const accounts = [acc('usd', 'USD', 0), acc('uah', 'UAH', 0), acc('uah2', 'UAH', 0)];
+  const d = new Date(2026, 11, 3);
+  const pair = (id: string, from: string, to: string, amountFrom: number, amountTo: number, extra: Partial<Transaction> = {}) => [
+    tx(from, 'expense', amountFrom, d, { categoryId: 'tout', pairId: id, ...extra }),
+    tx(to, 'income', amountTo, d, { categoryId: 'tin', pairId: id }),
+  ];
+
+  it('counts the spread against the saved market rate, plus the fee', () => {
+    // Market 40 UAH per USD; got 39 → lost 100 UAH, plus a 1 USD fee (40 UAH).
+    const data = build({ accounts, transactions: pair('p', 'usd', 'uah', 100, 3900, { marketRate: 40, fee: 1 }) });
+    const r = transferLosses(data, periodOf('month', now), 'UAH');
+    expect(r.total).toBe(-140);
+    expect(r.items[0]).toMatchObject({ converted: true, hasRate: true });
+    expect(r.items[0].spreadPct).toBeCloseTo(-2.5);
+  });
+
+  it('a transfer without a saved market rate loses nothing', () => {
+    const data = build({ accounts, transactions: pair('p', 'usd', 'uah', 100, 3000, { fee: 1 }) });
+    const r = transferLosses(data, periodOf('month', now), 'UAH');
+    expect(r.total).toBe(0);
+    expect(r.items[0].hasRate).toBe(false);
+  });
+
+  it('a same-currency transfer loses only its fee', () => {
+    const data = build({ accounts, transactions: pair('p', 'uah', 'uah2', 500, 500, { fee: 7 }) });
+    expect(transferLosses(data, periodOf('month', now), 'UAH').total).toBe(-7);
+  });
+});
+
+describe('occurrences', () => {
+  const s = (repeat: 'once' | 'weekly' | 'monthly' | 'yearly' | 'daily', nextDate: Date, endDate?: Date) => ({ repeat, nextDate, endDate });
+
+  it('monthly keeps the day of month: 31 Jan → 28 Feb → 31 Mar', () => {
+    const dates = occurrences(s('monthly', new Date(2027, 0, 31)), new Date(2027, 0, 1), new Date(2027, 3, 30));
+    expect(dates.map((d) => [d.getMonth(), d.getDate()])).toEqual([[0, 31], [1, 28], [2, 31], [3, 30]]);
+  });
+
+  it('honours the end date, «once» and weekly steps', () => {
+    expect(occurrences(s('weekly', new Date(2027, 0, 1), new Date(2027, 0, 20)), new Date(2026, 11, 31), new Date(2027, 1, 1))).toHaveLength(3);
+    expect(occurrences(s('once', new Date(2027, 0, 1)), new Date(2026, 11, 31), new Date(2028, 0, 1))).toHaveLength(1);
+    expect(nextOccurrence(s('once', new Date(2026, 0, 1)), now)).toBeNull();
+    expect(nextOccurrence(s('yearly', new Date(2024, 1, 29)), now)).toEqual(new Date(2027, 1, 28));
+  });
+
+  it('older daily documents still give a date a day', () => {
+    expect(occurrences(s('daily', new Date(2026, 11, 16)), now, new Date(2026, 11, 20))).toHaveLength(5);
+  });
+
+  it('upcoming lists scheduled occurrences and future transactions, soonest first, never executed', () => {
+    const data = build({
+      accounts: [acc('a', 'UAH', 0)],
+      transactions: [tx('a', 'expense', 50, new Date(2026, 11, 18))],
+      scheduled: [{ id: 's', userId: 'u', accountId: 'a', type: 'expense', amount: 10, currency: 'UAH', description: 'Gym', categoryId: 'food', tags: [], nextDate: new Date(2026, 11, 16), recurrence: 'weekly', isActive: true, createdAt: T0, updatedAt: T0 }],
+    });
+    expect(upcoming(data, new Date(2026, 11, 31), now).map((i) => [i.source, i.date.getDate()])).toEqual([
+      ['scheduled', 16], ['future', 18], ['scheduled', 23], ['scheduled', 30],
+    ]);
+  });
+});
+
+describe('budgetState', () => {
+  const accounts = [acc('a', 'UAH', 0)];
+  const budget = (amount: number, extra: Partial<Budget> = {}): Budget => ({ id: 'b', userId: 'u', categoryId: 'food', amount, period: 'month', startDate: T0, alertThreshold: 80, isActive: true, createdAt: T0, updatedAt: T0, ...extra });
+  const spend = (amount: number) => [tx('a', 'expense', amount, new Date(2026, 11, 2))];
+  const state = (amount: number, spent: number, extra: Partial<Budget> = {}) => {
+    const data = build({ accounts, transactions: spend(spent), budgets: [budget(amount, extra)] });
+    return budgetState(data, data.budgets[0], now);
+  };
+
+  it('over / ahead of pace / near / ok', () => {
+    // 15 Dec noon: ~46% of December gone.
+    expect(state(1000, 1000).status).toBe('over');
+    expect(state(1000, 700).status).toBe('ahead');
+    expect(state(1000, 300).status).toBe('ok');
+    const half = state(1000, 500);
+    expect(half.status).toBe('ok');
+    expect(half.left).toBe(500);
+    expect(half.daysLeft).toBe(17);
+    expect(half.perDay).toBeCloseTo(29.41, 2);
+  });
+
+  it('counts in the budget currency; older budgets without one use the base currency', () => {
+    expect(state(25, 400, { currency: 'USD' }).spent).toBe(10);
+    expect(state(1000, 400).budget.currency).toBe('UAH');
+  });
+
+  it('reads older day / year budgets as their monthly share and skips inactive ones', () => {
+    const data = build({
+      accounts,
+      budgets: [budget(100, { id: 'd', period: 'day' as Budget['period'] }), budget(1200, { id: 'y', period: 'year' as Budget['period'] }), budget(5, { id: 'off', isActive: false })],
+    });
+    expect(data.budgets.map((b) => [b.id, b.period, b.limit])).toEqual([['d', 'month', 3043.75], ['y', 'month', 100]]);
+  });
+
+  it('leaves analytics-excluded spending out of budgets and totals', () => {
+    const data = build({ accounts, transactions: [tx('a', 'expense', 300, new Date(2026, 11, 2), { excludeFromAnalytics: true })], budgets: [budget(1000)] });
+    expect(budgetState(data, data.budgets[0], now).spent).toBe(0);
+    expect(buildFeed(data)).toHaveLength(1);
+  });
+});
+
+describe('transfer pair', () => {
+  const usd = acc('usd', 'USD', 0);
+  const uah = acc('uah', 'UAH', 0);
+  const eur = acc('eur', 'EUR', 0);
+
+  it('creates both legs with the market rate on Transfer Out', () => {
+    const { out, in: inLeg } = transferPairCreate(
+      { from: usd, to: uah, amountFrom: 100, amountTo: 3900, fee: 1, date: now },
+      { pairId: 'p', outCategoryId: 'tout', inCategoryId: 'tin' },
+      RATES,
+    );
+    expect(out).toMatchObject({ accountId: 'usd', type: 'expense', amount: 100, fee: 1, marketRate: 40, exchangeRate: 1, pairId: 'p', categoryId: 'tout', currency: 'USD' });
+    expect(inLeg).toMatchObject({ accountId: 'uah', type: 'income', amount: 3900, exchangeRate: 1 / 40, pairId: 'p', categoryId: 'tin' });
+    expect(inLeg).not.toHaveProperty('marketRate');
+  });
+
+  it('updates amount, account, date and fee on both sides; the market rate changes only with the currency pair', () => {
+    const d = new Date(2026, 11, 1);
+    const data = build({
+      accounts: [usd, uah, eur],
+      transactions: [
+        tx('usd', 'expense', 100, d, { categoryId: 'tout', pairId: 'p', marketRate: 41, fee: 1, currency: 'USD' }),
+        tx('uah', 'income', 4000, d, { categoryId: 'tin', pairId: 'p' }),
+      ],
+    });
+    const tr = data.transfers[0];
+    const later = new Date(2026, 11, 2);
+    const same = transferPairUpdate(tr, { amountFrom: 110, amountTo: 4400, date: later, fee: null }, data.accounts, RATES);
+    expect(same.out).toMatchObject({ amount: 110, date: later, accountId: 'usd', fee: undefined });
+    expect(same.out).not.toHaveProperty('marketRate');
+    expect(same.in).toMatchObject({ amount: 4400, date: later, accountId: 'uah' });
+
+    const moved = transferPairUpdate(tr, { toAccount: eur, amountTo: 80 }, data.accounts, RATES);
+    expect(moved.in).toMatchObject({ accountId: 'eur', currency: 'EUR', amount: 80, description: 'From usd' });
+    expect(moved.out).toMatchObject({ marketRate: 0.8, description: 'To eur' });
+    expect(() => transferPairUpdate(tr, { toAccount: usd }, data.accounts, RATES)).toThrow();
+  });
+});
+
+describe('categories and wishlists', () => {
+  it('Transfer In / Out never show in pickers', () => {
+    expect(pickableCategories(CATS).map((c) => c.id)).toEqual(['food', 'salary']);
+  });
+
+  it('wish totals and runway after a purchase', () => {
+    const t = wishTotals({ rates: RATES }, [
+      { price: 10, currency: 'USD', status: 'confirmed' },
+      { price: 400, currency: 'UAH', status: 'wish' },
+      { price: 1, currency: 'USD', status: 'bought' },
+    ], 'UAH');
+    expect(t).toEqual({ confirmed: 400, wish: 400, open: 800, bought: 40, count: 2 });
+    const data = build({
+      accounts: [acc('a', 'UAH', 30_000)],
+      transactions: [new Date(2026, 8, 5), new Date(2026, 9, 5), new Date(2026, 10, 5)].map((d) => tx('a', 'expense', 10_000, d)),
+    });
+    expect(wishRunway(data, 'UAH', 10_000, now)).toEqual({ before: 3, after: 2, short: false });
+  });
+});
