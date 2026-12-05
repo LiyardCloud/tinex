@@ -2,7 +2,6 @@
 import { MoreHorizontal, Plus, Wallet, ArrowRight, Tag as TagIcon } from 'lucide-react';
 import PageLoader from '@/shared/components/ui/PageLoader';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
@@ -19,10 +18,11 @@ import { cn } from '@/shared/utils/cn';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useAddDialog } from '@/modules/transactions';
 
 
 export default function AccountsPage() {
-  const router = useRouter();
+  const { open: openEdit } = useAddDialog();
   const { user, authLoading } = useAuth();
   const { accounts, transactions, categories, dataLoading, refreshAccounts } = useAppData();
   const [showAddAccount, setShowAddAccount] = useState(false);
@@ -184,7 +184,7 @@ export default function AccountsPage() {
                   return (
                     <div
                       key={transaction.id}
-                      onClick={() => router.push(`/transactions/${transaction.id}`)}
+                      onClick={() => openEdit({ editId: transaction.id })}
                       className="flex items-center gap-3 p-3 relative overflow-hidden hover:bg-muted/30 transition-colors cursor-pointer"
                     >
                       {/* Side gradient bar */}

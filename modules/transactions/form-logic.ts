@@ -24,8 +24,6 @@ export function pickerAccounts(data: FinanceData, now: Date = new Date(), keep: 
   return [...active, ...kept].map((a) => ({ ...a, balance: accountBalance(data, a, now) }));
 }
 
-/** USD per 1 unit of the currency: the `exchangeRate` a transaction stores (same rule as the transfer legs). */
-export const usdRateOf = (rates: Record<string, number>, c: Currency): number => (c === 'USD' ? 1 : rates[c] ? 1 / rates[c] : 1);
 
 /** The account a new entry starts on: the asked one, else the default, else the first active one. */
 export function startAccountId(data: FinanceData, accounts: AccountView[], preferred?: string): string {
