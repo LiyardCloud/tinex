@@ -58,4 +58,11 @@ describe('account currency conversion (ST1)', () => {
     expect(balancesBase(after, 'UAH')).toEqual(before);
     expect(accountBalance(after, after.accountById.get('mono')!)).toBeCloseTo(accountBalance(data, accounts[0]) / 40, 2);
   });
+
+  it('an account without history converts its balance and scheduled payments too', () => {
+    const empty = acc('fresh', 'UAH', 4000);
+    const sched = [{ ...scheduled[0], id: 's2', accountId: 'fresh', amount: 400 } as ScheduledTransaction];
+    const d = buildFinanceData({ accounts: [empty], transactions: [], categories: CATS, scheduled: sched, rates: RATES, baseCurrency: 'UAH' });
+    expect(accountConversion(d, empty, 'USD')).toEqual({ accountId: 'fresh', currency: 'USD', balance: 100, transactions: [], scheduled: [{ id: 's2', amount: 10, currency: 'USD' }] });
+  });
 });

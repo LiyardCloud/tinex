@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, ChevronDown, Trash2 } from "lucide-react";
 import {
@@ -122,6 +122,7 @@ function AccountForm({
   const [v, setV] = useState(start.v);
   const set = (patch: Partial<typeof v>) => setV((s) => ({ ...s, ...patch }));
   const formId = useId();
+  const created = useRef<string | null>(null);
   const used = account ? accountUsage(data, account.id) : { transactions: 0, transfers: 0 };
   const items = used.transactions + used.transfers;
   /** Has history: a new currency converts it (ST1). Without history the currency simply changes. */
@@ -142,26 +143,31 @@ function AccountForm({
   const save = async () => {
     const fields = { name: v.name.trim(), type: v.type, isSaving: v.saving };
     if (!account) {
-      const id = await create.mutateAsync({
-        ...fields,
-        currency: v.currency,
-        balance: amount,
-        color: COLORS[data.accounts.length % COLORS.length],
-        isDefault: v.isDefault,
-      });
+      // A retry after a failed «make default» must not add the account a second time.
+      const id =
+        created.current ??
+        (await create.mutateAsync({
+          ...fields,
+          currency: v.currency,
+          balance: amount,
+          color: COLORS[data.accounts.length % COLORS.length],
+          isDefault: v.isDefault,
+        }));
+      created.current = id;
       if (v.isDefault && data.accounts.length > 0) await setDefault.mutateAsync(id);
       return "Account added";
     }
     const becameDefault = v.isDefault && !account.isDefault;
     const defaultField = !v.isDefault && account.isDefault ? { isDefault: false } : {};
-    if (converting) {
+    if (v.currency !== account.currency) {
+      // Any currency change restates the stored balance and the scheduled payments; with history it also
+      // converts the transactions (the warning above names them).
       const plan = accountConversion(data, account, v.currency);
       // The converted balance, moved by whatever the person typed on top of it.
       plan.balance = round2(plan.balance + (amount - round2(conv(data, start.now, account.currency, v.currency))));
       await convert.mutateAsync({ plan, fields: { ...fields, ...defaultField } });
     } else {
-      const was = v.currency === account.currency ? start.now : round2(conv(data, start.now, account.currency, v.currency));
-      await update.mutateAsync({ id: account.id, ...fields, ...defaultField, currency: v.currency, balance: round2(account.balance + (amount - was)) });
+      await update.mutateAsync({ id: account.id, ...fields, ...defaultField, balance: round2(account.balance + (amount - start.now)) });
     }
     if (becameDefault) await setDefault.mutateAsync(account.id);
     return converting ? `Converted to ${v.currency}` : "Changes saved";
