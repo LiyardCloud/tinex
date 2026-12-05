@@ -157,8 +157,9 @@ export class BackupRepository {
     }
 
     const categoryIds = new Map<string, string>();
+    const withParent: Array<[Record<string, unknown>, string]> = [];
     for (const c of d.categories) {
-      const id = add(FIREBASE_COLLECTIONS.CATEGORIES, {
+      const data: Record<string, unknown> = {
         userId,
         name: str(c.name, 'Category'),
         type: str(c.type, 'expense'),
@@ -167,8 +168,14 @@ export class BackupRepository {
         color: str(c.color, '#6b7280'),
         isDefault: c.isDefault === true,
         ...stamps(c),
-      });
-      categoryIds.set(str(c.id), id);
+      };
+      categoryIds.set(str(c.id), add(FIREBASE_COLLECTIONS.CATEGORIES, data));
+      if (str(c.parentId)) withParent.push([data, str(c.parentId)]);
+    }
+    // main still reads parentId (subcategories); writes run after this, so the mapped id lands in the batch.
+    for (const [data, parent] of withParent) {
+      const mapped = categoryIds.get(parent);
+      if (mapped) data.parentId = mapped;
     }
 
     const tagIds = new Map<string, string>();
@@ -193,6 +200,7 @@ export class BackupRepository {
         date: ts(t.date) ?? now,
         tags: strings(t.tags).map((id) => tagIds.get(id) ?? id),
         ...opt('sourceName', t.sourceName),
+        ...opt('sourceId', t.sourceId),
         ...opt('merchantName', t.merchantName),
         ...opt('notes', t.notes),
         ...(typeof t.excludeFromAnalytics === 'boolean' ? { excludeFromAnalytics: t.excludeFromAnalytics } : {}),

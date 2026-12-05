@@ -54,7 +54,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     setOptions(null);
   };
 
-  const blocked = !!options?.typeToConfirm && typed !== options.typeToConfirm;
+  const blocked = !!options?.typeToConfirm && typed.trim().toLowerCase() !== options.typeToConfirm.toLowerCase();
 
   return (
     <ConfirmContext.Provider value={confirm}>
