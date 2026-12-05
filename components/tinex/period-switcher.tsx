@@ -158,20 +158,25 @@ export function periodQuery(p: Period): string {
   return `unit=${p.unit}${ago ? `&ago=${ago}` : ""}`;
 }
 
+/** Reads back what `periodQuery` wrote; null when the query names no period. */
+export function periodFromQuery(q: URLSearchParams): Period | null {
+  const unit = q.get("unit");
+  const from = q.get("from");
+  const to = q.get("to");
+  if (unit === "custom" && from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    return customPeriod(new Date(`${from}T00:00`), new Date(`${to}T00:00`));
+  }
+  if (!unit || !UNITS.includes(unit as PeriodUnit)) return null;
+  const ago = Number(q.get("ago") ?? 0) || 0;
+  return shiftPeriod(periodOf(unit as PeriodUnit), -ago);
+}
+
 /** Period state that `?unit=week|month|quarter|year&ago=N` or `?unit=custom&from=&to=` can preset (links and board shots). Defaults to this month. */
 export function usePeriodFromUrl(): [Period, (p: Period) => void] {
   const [p, setP] = useState<Period>(() => periodOf("month"));
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const unit = q.get("unit");
-    const from = q.get("from");
-    const to = q.get("to");
-    if (unit === "custom" && from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
-      setP(customPeriod(new Date(`${from}T00:00`), new Date(`${to}T00:00`)));
-      return;
-    }
-    const ago = Number(q.get("ago") ?? 0) || 0;
-    setP(shiftPeriod(periodOf(unit && UNITS.includes(unit as PeriodUnit) ? (unit as PeriodUnit) : "month"), -ago));
+    const q = periodFromQuery(new URLSearchParams(window.location.search));
+    if (q) setP(q);
   }, []);
   return [p, setP];
 }

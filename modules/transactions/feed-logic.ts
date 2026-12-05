@@ -8,7 +8,6 @@ import {
   type FinanceData,
   type FinanceTx,
   groupByDay,
-  marketRateOf,
   round2,
   signedAmount,
   type TransferView,
@@ -129,12 +128,15 @@ export function txTitle(data: FinanceData, tx: Pick<FinanceTx, 'description' | '
   return tx.description.trim() || data.categories.find((c) => c.id === tx.categoryId)?.name || 'Transaction';
 }
 
-/** Rate got vs the market rate, in percent; the saved market rate of the transfer, else today's. Null for one currency. */
+/**
+ * Rate got vs the market rate saved with the transfer, in percent. Null for one currency and for older transfers
+ * saved without a market rate: their loss is unknown (AN1), today's rate would invent one.
+ */
 export function transferMarketDelta(data: FinanceData, tr: TransferView, base: Currency): number | null {
   const from = currencyOf(data, tr.fromAccountId, base);
   const to = currencyOf(data, tr.toAccountId, base);
-  if (from === to || !tr.amountFrom || !tr.amountTo) return null;
-  const market = tr.amountFrom * (tr.marketRate ?? marketRateOf(data.rates, from, to));
+  if (from === to || !tr.amountFrom || !tr.amountTo || !tr.marketRate) return null;
+  const market = tr.amountFrom * tr.marketRate;
   return market ? ((tr.amountTo - market) / market) * 100 : null;
 }
 

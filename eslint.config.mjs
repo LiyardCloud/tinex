@@ -31,7 +31,6 @@ const NATIVE_DIALOGS = ["alert", "confirm", "prompt"];
 // Screens not yet ported to v2: raw elements only warn there. Each port epic removes its
 // screen from this list; TNX-101 deletes the list. New files are never added to it.
 const LEGACY_SCREENS = [
-  "app/analytics/page.tsx",
   "app/auth/page.tsx",
   "app/budgets/page.tsx",
   "app/categories/page.tsx",
@@ -42,7 +41,6 @@ const LEGACY_SCREENS = [
   "app/scheduled/page.tsx",
   "app/settings/page.tsx",
   "app/transactions/category/[[]id]/page.tsx",
-  "app/analytics/transfers/page.tsx",
   "app/wishlists/[[]id]/page.tsx",
   "app/wishlists/page.tsx",
 ];
@@ -60,8 +58,6 @@ const REPOSITORY_IMPORTS = {
 // Screens that still import repositories directly (before TNX-88). Each port epic moves its screen to
 // hooks/data and removes it from this list; new files are never added to it.
 const LEGACY_REPOSITORY_IMPORTS = [
-  "app/analytics/page.tsx",
-  "app/analytics/transfers/page.tsx",
   "app/budgets/page.tsx",
   "app/categories/page.tsx",
   "app/import/preview/page.tsx",

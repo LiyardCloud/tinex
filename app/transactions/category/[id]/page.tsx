@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAppData } from '@/app/_providers/AppDataProvider';
 import { useAddDialog } from '@/modules/transactions/add-dialog';
+import { periodFromQuery } from '@/components/tinex/period-switcher';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import PageHeader from '@/shared/components/layout/PageHeader';
@@ -106,6 +107,9 @@ function CategoryTransactionsContent() {
       const end = new Date(urlEndDate);
       return { start, end };
     }
+    // Analytics links carry the v2 period (`unit=…&ago=…` or a custom range): open on the same span.
+    const period = periodFromQuery(new URLSearchParams(searchParams.toString()));
+    if (period) return { start: period.start, end: new Date(period.end.getTime() - 1) };
 
     return getWeekDates(new Date());
   });
