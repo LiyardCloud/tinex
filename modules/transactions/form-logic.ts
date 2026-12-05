@@ -11,10 +11,21 @@ export function splitDate(d?: Date): { date: string; time: string } {
   return { date: `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`, time: `${pad(x.getHours())}:${pad(x.getMinutes())}` };
 }
 
-/** Active accounts with the balance the pickers show (today, without future-dated entries). */
-export function pickerAccounts(data: FinanceData, now: Date = new Date()): AccountView[] {
-  return activeAccounts(data).map((a) => ({ ...a, balance: accountBalance(data, a, now) }));
+/**
+ * Active accounts with the balance the pickers show (today, without future-dated entries). `keep`: accounts an
+ * edited entry already sits on stay in the list even when archived, so the form shows them as they are.
+ */
+export function pickerAccounts(data: FinanceData, now: Date = new Date(), keep: (string | undefined)[] = []): AccountView[] {
+  const active = activeAccounts(data);
+  const kept = keep.flatMap((id) => {
+    const a = id ? data.accountById.get(id) : undefined;
+    return a && !active.some((x) => x.id === a.id) ? [a] : [];
+  });
+  return [...active, ...kept].map((a) => ({ ...a, balance: accountBalance(data, a, now) }));
 }
+
+/** USD per 1 unit of the currency: the `exchangeRate` a transaction stores (same rule as the transfer legs). */
+export const usdRateOf = (rates: Record<string, number>, c: Currency): number => (c === 'USD' ? 1 : rates[c] ? 1 / rates[c] : 1);
 
 /** The account a new entry starts on: the asked one, else the default, else the first active one. */
 export function startAccountId(data: FinanceData, accounts: AccountView[], preferred?: string): string {

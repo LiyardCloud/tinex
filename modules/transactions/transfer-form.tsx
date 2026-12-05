@@ -53,7 +53,7 @@ export function TransferForm({
 }) {
   const formId = useId();
   const side = useFormSide();
-  const accounts = useMemo(() => pickerAccounts(data), [data]);
+  const accounts = useMemo(() => pickerAccounts(data, undefined, [initial?.fromAccountId, initial?.toAccountId]), [data, initial?.fromAccountId, initial?.toAccountId]);
   const [start] = useState(() => {
     const fromId = initial?.fromAccountId ?? startAccountId(data, accounts, defaultFromId);
     return {
