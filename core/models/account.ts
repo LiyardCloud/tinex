@@ -105,6 +105,8 @@ export interface AccountConversionPlan {
   currency: Currency;
   /** New stored balance, in the new currency. */
   balance: number;
+  /** Units of the new currency per 1 unit of the old one: for documents the client did not load (paused scheduled payments). */
+  rate: number;
   transactions: { id: string; amount?: number; currency?: Currency; fee?: number; exchangeRate?: number; marketRate?: number }[];
   scheduled: { id: string; amount: number; currency: Currency }[];
 }

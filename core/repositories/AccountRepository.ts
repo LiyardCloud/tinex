@@ -173,9 +173,16 @@ export class AccountRepository {
       query(collection(db, FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS), where('userId', '==', userId), where('accountId', '==', id)),
     );
 
-    // Partner legs leave their own accounts: undo their effect on those balances.
+    // Partner legs leave their own accounts: undo their effect on those balances. Legs whose account is gone
+    // (orphans left by the old delete) are only deleted: updating a missing document would fail the batch.
     const back = new Map<string, number>();
     for (const p of partners) back.set(p.accountId, (back.get(p.accountId) ?? 0) + (p.type === 'income' ? -p.amount : p.amount));
+    // (Rules deny reading a missing document, so the user's accounts are listed instead of read one by one.)
+    if (back.size > 0) {
+      const mine = await getDocs(query(collection(db, this.collectionName), where('userId', '==', userId)));
+      const ids = new Set(mine.docs.map((d) => d.id));
+      for (const accountId of [...back.keys()]) if (!ids.has(accountId)) back.delete(accountId);
+    }
 
     const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [
       ...own.docs.map((d) => (b: ReturnType<typeof writeBatch>) => b.delete(d.ref)),
@@ -194,7 +201,24 @@ export class AccountRepository {
   async applyConversion(plan: AccountConversionPlan, fields: Partial<Omit<UpdateAccountInput, 'id' | 'currency' | 'balance'>> = {}): Promise<void> {
     const now = Timestamp.fromDate(new Date());
     const txCol = FIREBASE_COLLECTIONS.TRANSACTIONS;
+    // The client loads only active scheduled payments; paused ones of this account move at the same rate.
+    const account = await getDoc(doc(db, this.collectionName, plan.accountId));
+    const planned = new Set(plan.scheduled.map((s) => s.id));
+    const paused = account.exists()
+      ? (
+          await getDocs(
+            query(
+              collection(db, FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS),
+              where('userId', '==', account.data().userId),
+              where('accountId', '==', plan.accountId),
+            ),
+          )
+        ).docs.filter((d) => !planned.has(d.id))
+      : [];
     const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [
+      ...paused.map((d) => (b: ReturnType<typeof writeBatch>) =>
+        b.update(d.ref, { amount: Math.round((d.data().amount as number) * plan.rate * 100) / 100, currency: plan.currency, updatedAt: now }),
+      ),
       ...plan.transactions.map(({ id, ...patch }) => (b: ReturnType<typeof writeBatch>) => b.update(doc(db, txCol, id), { ...patch, updatedAt: now })),
       ...plan.scheduled.map(({ id, ...patch }) => (b: ReturnType<typeof writeBatch>) =>
         b.update(doc(db, FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS, id), { ...patch, updatedAt: now }),

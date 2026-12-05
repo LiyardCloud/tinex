@@ -99,5 +99,5 @@ export function accountConversion(data: FinanceData, account: Account, to: Curre
     }
   }
   const scheduled = data.scheduled.filter((s) => s.accountId === account.id).map((s) => ({ id: s.id, amount: c(s.amount), currency: to }));
-  return { accountId: account.id, currency: to, balance: c(account.balance), transactions, scheduled };
+  return { accountId: account.id, currency: to, balance: c(account.balance), rate: unit, transactions, scheduled };
 }
