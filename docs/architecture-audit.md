@@ -2,7 +2,7 @@
 
 Date: 2026-12-05, branch `v2` after the Landing port (d9ecd75). Epic TNX-100.
 
-How it was measured: a script walked every `.ts/.tsx/.js/.mjs` file outside `prototype/`, `node_modules/`, `.next*/`, `tmp/`, `test-data/` (321 files, 1 602 import lines, all resolved) and built the import graph. «Dead» = not reachable from any `app/**/{page,layout,route,error,not-found}` file; barrel `index.ts` imports are followed name by name. Line counts include blank lines. ESLint: `npx eslint . -f json`.
+How it was measured: a script walked every `.ts/.tsx/.js/.mjs` file outside `prototype/`, `node_modules/`, `.next*/`, `tmp/`, `test-data/` (321 files incl. 12 `.js/.mjs` scripts and configs, 1 602 import lines, all resolved; the module map counts the 309 `.ts/.tsx` ones) and built the import graph. «Dead» = not reachable from any `app/**/{page,layout,route,error,not-found}` file; barrel `index.ts` imports are followed name by name. Line counts include blank lines. ESLint: `npx eslint . -f json`.
 
 ## Summary
 
@@ -49,7 +49,7 @@ How it was measured: a script walked every `.ts/.tsx/.js/.mjs` file outside `pro
 | shared/utils | 4 | 368 |
 | shared/hooks | 1 | 93 |
 | __tests__ | 21 | 2 453 |
-| **Total (with scripts)** | **309** | **38 504** |
+| **Total ts/tsx (with scripts, tests)** | **309** | **38 504** |
 
 Main dependency edges (import lines):
 
