@@ -33,6 +33,12 @@ export function PeriodSwitcher({
   className?: string;
 }) {
   const [picking, setPicking] = useState(false);
+  // A new key per opening: the dialog's fields start from the current range every time.
+  const [pickKey, setPickKey] = useState(0);
+  const openPicker = () => {
+    setPickKey((k) => k + 1);
+    setPicking(true);
+  };
   const isCustom = value.unit === "custom";
   // A custom range may end in the future; stop once it reaches today.
   const atNow = isCustom ? value.end > new Date() : isCurrentPeriod(value);
@@ -53,7 +59,7 @@ export function PeriodSwitcher({
           </SegmentedControlItem>
         ))}
         {custom && (
-          <SegmentedControlItem className={cn(fullOnMobile && "max-md:flex-1")} data-checked={isCustom ? "" : undefined} aria-pressed={isCustom} onClick={() => setPicking(true)}>
+          <SegmentedControlItem className={cn(fullOnMobile && "max-md:flex-1")} data-checked={isCustom ? "" : undefined} aria-pressed={isCustom} onClick={openPicker}>
             Custom
           </SegmentedControlItem>
         )}
@@ -63,7 +69,7 @@ export function PeriodSwitcher({
           <ChevronLeft />
         </Button>
         {isCustom ? (
-          <button type="button" onClick={() => setPicking(true)} aria-label={`${label}, change dates`} className="min-w-36 rounded-md px-2 py-1 text-center font-medium text-sm tabular-nums underline decoration-dotted underline-offset-4 outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
+          <button type="button" onClick={openPicker} aria-label={`${label}, change dates`} className="min-w-36 rounded-md px-2 py-1 text-center font-medium text-sm tabular-nums underline decoration-dotted underline-offset-4 outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring">
             {label}
           </button>
         ) : (
@@ -73,7 +79,7 @@ export function PeriodSwitcher({
           <ChevronRight />
         </Button>
       </div>
-      {custom && <CustomRangeDialog open={picking} onOpenChange={setPicking} value={value} onApply={onChange} />}
+      {custom && <CustomRangeDialog key={pickKey} open={picking} onOpenChange={setPicking} value={value} onApply={onChange} />}
     </div>
   );
 }
@@ -87,16 +93,11 @@ function CustomRangeDialog({ open, onOpenChange, value, onApply }: { open: boole
     return dayKey(d);
   };
   const formId = useId();
-  const [from, setFrom] = useState(dayKey(value.start));
-  const [to, setTo] = useState(lastDay(value));
-  useEffect(() => {
-    if (!open) return;
-    setFrom(dayKey(value.start));
+  const [from, setFrom] = useState(() => dayKey(value.start));
+  const [to, setTo] = useState(() => {
     const last = lastDay(value);
-    setTo(last > today ? today : last);
-    // Only when the dialog opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    return last > today ? today : last;
+  });
   const valid = !!from && !!to && from <= to && to <= today;
   const range = valid ? customPeriod(new Date(`${from}T00:00`), new Date(`${to}T00:00`)) : null;
   const apply = (e: React.FormEvent) => {

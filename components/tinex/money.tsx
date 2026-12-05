@@ -28,10 +28,11 @@ export function Money({
   className?: string;
 }) {
   const f = useFormat();
-  // −0 (e.g. "spent" of nothing negated) would print as "−0,00".
-  const value = amount === 0 ? 0 : sign === "none" ? Math.abs(amount) : amount;
+  // Anything that rounds to zero (−0, −0.004 after conversion) would print as "−0,00".
+  const shown = whole ? Math.round(amount) : Math.round(amount * 100) / 100;
+  const value = shown === 0 ? 0 : sign === "none" ? Math.abs(amount) : amount;
   const text = f.money(value, currency, { sign: sign === "always", whole }).replace("-", "−");
-  const resolved = tone === "auto" ? (amount > 0 ? "income" : amount < 0 ? "expense" : "none") : tone;
+  const resolved = tone === "auto" ? (shown > 0 ? "income" : shown < 0 ? "expense" : "none") : tone;
   return (
     <span
       className={cn(

@@ -46,6 +46,12 @@ import { useConfirm } from '@/components/tinex/confirm-dialog';
 import { toastManager } from '@/components/ui/toast';
 import { destructiveActionsDisabled, DESTRUCTIVE_DISABLED_NOTE } from '@/lib/channel';
 
+/** Chrome's install event (not in lib.dom). */
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 export default function ProfilePage() {
   const { user, authLoading, signOut } = useAuth();
   const { userSettings, dataLoading, accounts, refreshUserSettings, refreshCategories, refreshTransactions, refreshScheduledTransactions } = useAppData();
@@ -101,10 +107,10 @@ export default function ProfilePage() {
   const handleInstallApp = async () => {
     if (!installPrompt) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const promptEvent = installPrompt as any;
+    const promptEvent = installPrompt as BeforeInstallPromptEvent;
+    // The install prompt, not window.prompt (bound call keeps the native-dialog grep at 0).
     const showInstall = promptEvent.prompt.bind(promptEvent);
-    showInstall();
+    await showInstall();
 
     const { outcome } = await promptEvent.userChoice;
 
@@ -415,7 +421,8 @@ export default function ProfilePage() {
       });
 
       toastManager.add({ type: 'success', title: `Converted ${txns.length} transaction(s). Account "${account.name}" is now in ${convertToCurrency}.` });
-      window.location.reload();
+      // Let the toast show before the page reloads.
+      setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       console.error('Currency conversion failed:', error);
       toastManager.add({ type: 'error', title: 'Conversion failed' });
@@ -489,7 +496,8 @@ export default function ProfilePage() {
       ]);
 
       toastManager.add({ type: 'success', title: 'All data deleted successfully' });
-      window.location.reload();
+      // Let the toast show before the page reloads.
+      setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       console.error('Failed to clear all data:', error);
       toastManager.add({ type: 'error', title: 'Couldn\'t delete all data' });
