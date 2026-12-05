@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Button } from '@/shared/components/ui';
-import Input from '@/shared/components/ui/Input';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { CreateAccountInput, AccountType, Currency, ACCOUNT_TYPES, CURRENCIES, getAccountDefaults } from '@/core/models';
 import { cn } from '@/shared/utils/cn';
 
@@ -53,9 +53,13 @@ export default function AddAccountForm({ onSubmit, onCancel }: AddAccountFormPro
           {...register('name', {
             required: 'Account name is required',
           })}
-          error={errors.name?.message}
+          nativeInput
+          aria-invalid={errors.name ? true : undefined}
           disabled={loading}
         />
+        {errors.name && (
+          <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>
+        )}
       </div>
 
       {/* Account Type */}
@@ -108,9 +112,13 @@ export default function AddAccountForm({ onSubmit, onCancel }: AddAccountFormPro
           {...register('balance', {
             required: 'Initial balance is required',
           })}
-          error={errors.balance?.message}
+          nativeInput
+          aria-invalid={errors.balance ? true : undefined}
           disabled={loading}
         />
+        {errors.balance && (
+          <p className="mt-1 text-xs text-destructive">{errors.balance.message}</p>
+        )}
       </div>
 
       {/* Default Account Checkbox */}
@@ -163,7 +171,7 @@ export default function AddAccountForm({ onSubmit, onCancel }: AddAccountFormPro
         >
           Cancel
         </Button>
-        <Button type="submit" className="flex-1" isLoading={loading} disabled={loading}>
+        <Button type="submit" className="flex-1" loading={loading} disabled={loading}>
           Create Account
         </Button>
       </div>

@@ -12,7 +12,7 @@
  * - PATCH: Bug fixes, small improvements
  */
 
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "2.0.0";
 
 export interface ChangelogEntry {
   version: string;
@@ -21,6 +21,7 @@ export interface ChangelogEntry {
   changes: {
     type: "feature" | "improvement" | "fix" | "breaking";
     text: string;
+    title?: string; // Short bold line above the text in "What's New" (optional)
     isHighlight?: boolean; // Show in "What's New" popup
   }[];
 }
@@ -34,6 +35,29 @@ export interface ChangelogEntry {
  * 3. Mark important changes with isHighlight: true
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2.0.0",
+    date: "2026-12-05",
+    title: "Tinex 2.0 — a new look",
+    changes: [
+      { type: "feature", title: "A calmer Home", text: "Balance, runway and only what needs attention. Transactions moved to their own page.", isHighlight: true },
+      { type: "improvement", title: "One Add for everything", text: "Expense, income and transfer in one dialog. Press N on desktop.", isHighlight: true },
+      { type: "improvement", title: "Transfers in two currencies", text: "Enter what you sent and what arrived — the loss on the rate is shown.", isHighlight: true },
+      { type: "feature", title: "Runway", text: "How many months your money lasts at your usual spending.", isHighlight: true },
+      { type: "improvement", text: "New design on every screen: dark and light themes, desktop sidebar, phone bottom bar" },
+      { type: "improvement", text: "Transactions: filters in the address bar, day totals, summary and spending by category" },
+      { type: "improvement", text: "Accounts: Available and Savings, archive instead of delete, change currency with the history converted" },
+      { type: "improvement", text: "Analytics: period switcher with custom ranges, insights, income sources, Runway over time, FX loss on transfers" },
+      { type: "improvement", text: "Budgets: rings on Home, a «today» mark on the bar, history by period" },
+      { type: "breaking", text: "Scheduled payments are a forecast now: they never change a balance until you add the transaction" },
+      { type: "improvement", text: "Categories: category page with its history, merge one category into another" },
+      { type: "improvement", text: "Import: Monobank CSV and PrivatBank PDF with a review step, «Already imported» rows and Undo" },
+      { type: "feature", text: "Settings: number format, export and restore a backup, What's new" },
+      { type: "improvement", text: "Wishlists: Wish / Confirmed / Bought, shop links and the Runway impact of what you plan to buy" },
+      { type: "feature", text: "A new welcome page for signed-out visitors" },
+      { type: "breaking", text: "Trustee PDF and HomeBank QIF import are no longer offered on the Import page" },
+    ],
+  },
   {
     version: "1.3.0",
     date: "2026-02-28",

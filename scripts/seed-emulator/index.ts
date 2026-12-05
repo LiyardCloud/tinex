@@ -1,10 +1,10 @@
-// npm run seed — fills the local Firebase emulators with the prototype's data in production format.
+// npm run seed — fills the local Firebase emulators with the prototype's data (./mock) in production format.
 // Emulator only: it connects to the emulator hosts before any request and refuses non-demo projects.
 // Every run wipes the emulator first, so the data is always the same.
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
 import { Timestamp, connectFirestoreEmulator, doc, getFirestore, writeBatch } from 'firebase/firestore';
-import { createSeed } from '../../prototype/src/lib/mock/seed';
+import { createSeed } from './mock/seed';
 import { APP_VERSION } from '../../shared/config/version';
 import { FIREBASE_COLLECTIONS } from '../../shared/config/constants';
 import { toProduction, type Doc, type SeedDocs } from './transform';

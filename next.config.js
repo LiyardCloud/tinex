@@ -12,16 +12,16 @@ const nextConfig = {
   },
   webpack: (config, { isServer, dev }) => {
     if (dev) {
-      // Harness output (tmp/: screenshots, logs) and the separate prototype app are not part of
-      // this app; watching them made the dev server recompile mid-screenshot (epic visual stage).
+      // Harness output (tmp/: screenshots, logs) is not part of this app; watching it made the
+      // dev server recompile mid-screenshot (epic visual stage).
       const prev = config.watchOptions?.ignored;
-      const extra = ['**/tmp/**', '**/prototype/**'];
+      const extra = ['**/tmp/**'];
       const ignored = Array.isArray(prev)
         ? [...prev, ...extra]
         : typeof prev === 'string'
           ? [prev, ...extra]
           : prev instanceof RegExp
-            ? new RegExp(`${prev.source}|[\\/](tmp|prototype)[\\/]`)
+            ? new RegExp(`${prev.source}|[\\/]tmp[\\/]`)
             : extra;
       config.watchOptions = { ...config.watchOptions, ignored };
     }

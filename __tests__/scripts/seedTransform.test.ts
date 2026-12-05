@@ -1,4 +1,4 @@
-import { createSeed } from '../../prototype/src/lib/mock/seed';
+import { createSeed } from '../../scripts/seed-emulator/mock/seed';
 import { toProduction, TRANSFER_IN_ID, TRANSFER_OUT_ID } from '../../scripts/seed-emulator/transform';
 
 const now = new Date('2026-12-05T12:00:00Z');

@@ -19,7 +19,7 @@ report by hand — the script refuses out-of-order stages and ties results to co
 ```bash
 npm run epic -- start TNX-N --title "<ticket title>" [--merge review|auto] [--base main]
 ```
-Creates `feat/TNX-N-<slug>` from fresh `v2` and `tmp/epics/TNX-N/plan.md` from the template.
+Creates `feat/TNX-N-<slug>` from fresh `main` (the base since the 2.0 release) and `tmp/epics/TNX-N/plan.md` from the template.
 
 **plan** — fill `tmp/epics/TNX-N/plan.md`, then `npm run epic -- plan TNX-N`:
 - «Тікет»: paste the ticket text (acceptance criteria as `- [ ] …`).
@@ -32,13 +32,13 @@ Creates `feat/TNX-N-<slug>` from fresh `v2` and `tmp/epics/TNX-N/plan.md` from t
 - Reuse catalog components; never re-create a button, card, sheet, money or date formatter.
 - Data only through the query/mutation hooks; every mutation invalidates all affected query keys.
   No `core/repositories` imports in `app/` or components.
-- Firestore model fields may only be added (v2 shares production data until release).
+- Firestore model fields may only be added (old backups and cached data must keep loading).
 - Commit. Results of check/visual/review are tied to the commit.
 
 **check** — `npm run epic -- check TNX-N`: type-check, lint, jest, harness self-tests, build, new components
 in catalog and not duplicated, no new repository imports, no removed model fields. Log: `tmp/epics/TNX-N/check.log`.
 
-**visual** — `npm run epic -- visual TNX-N`: starts the Firebase emulators, seeds them (`npm run seed`), signs in as the seed user, then shoots prototype (:3100) and v2 (:3200, `dev:emu`) at 390/1440 px × themes. Any request to production Firebase fails the stage.
+**visual** — `npm run epic -- visual TNX-N`: starts the Firebase emulators, seeds them (`npm run seed`), signs in as the seed user, then shoots the prototype (:3100, copy in `../tinex-prototype-v2`, tag `prototype-v2-final`) and v2 (:3200, `dev:emu`) at 390/1440 px × themes. Any request to production Firebase fails the stage.
 Fails on v2 horizontal overflow, console errors, wrong theme class. Open `tmp/epics/TNX-N/visual.html`
 and compare the pairs yourself; fix visible deviations from the prototype.
 

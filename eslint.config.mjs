@@ -89,9 +89,15 @@ const eslintConfig = [
     files: ["app/**", "components/**", "lib/**", "hooks/**"],
     rules: {
       "no-restricted-syntax": ["error", ...RAW_ELEMENTS, ...INTL_FORMATTERS],
+    },
+  },
+  {
+    // The legacy UI kit (shared/components) was removed in TNX-101; it must not come back.
+    files: ["app/**", "components/**", "lib/**", "hooks/**", "modules/**", "shared/**"],
+    rules: {
       "no-restricted-imports": [
-        "warn",
-        { patterns: [{ group: ["@/shared/components/*"], message: "Legacy UI (removed in TNX-101): use components/ui or components/tinex." }] },
+        "error",
+        { patterns: [{ group: ["@/shared/components", "@/shared/components/*", "**/shared/components", "**/shared/components/*"], message: "Legacy UI was removed in TNX-101: use components/ui or components/tinex." }] },
       ],
     },
   },
@@ -135,7 +141,6 @@ const eslintConfig = [
       "build/**",
       "coverage/**",
       "next-env.d.ts",
-      "prototype/**",
       "tmp/**",
       "public/sw.js",
       "test-*.js",

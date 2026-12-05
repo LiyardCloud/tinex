@@ -98,8 +98,20 @@ export function WhatsNew() {
                 <li key={c.text} className="flex gap-3">
                   <IconTile icon={look.icon} color={look.color} size="sm" />
                   <div className="min-w-0">
-                    <p className="text-sm">{c.text}</p>
-                    <span className="mt-1 inline-block rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{look.tag}</span>
+                    {c.title ? (
+                      <>
+                        <p className="flex items-center gap-2 font-medium text-sm">
+                          {c.title}
+                          <span className="rounded-full bg-muted px-1.5 py-px font-normal text-[10px] text-muted-foreground">{look.tag}</span>
+                        </p>
+                        <p className="mt-0.5 text-muted-foreground text-xs">{c.text}</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm">{c.text}</p>
+                        <span className="mt-1 inline-block rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{look.tag}</span>
+                      </>
+                    )}
                   </div>
                 </li>
               );

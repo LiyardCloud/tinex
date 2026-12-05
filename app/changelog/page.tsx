@@ -1,11 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { Sparkles, Wrench, Bug, AlertTriangle } from 'lucide-react';
-import PageHeader from '@/shared/components/layout/PageHeader';
+import { PageBody, PageHeader } from '@/components/tinex/page-header';
+import { dateFmt } from '@/lib/date-format';
+import { cn } from '@/lib/utils';
 import { CHANGELOG, APP_VERSION, getChangeTypeConfig } from '@/shared/config/version';
-import { cn } from '@/shared/utils/cn';
-import { format, parseISO } from 'date-fns';
 
 const typeIcons = {
   feature: Sparkles,
@@ -14,17 +13,17 @@ const typeIcons = {
   breaking: AlertTriangle,
 };
 
-export default function ChangelogPage() {
-  const router = useRouter();
+/** «Mar 5, 2026»-style short date from the changelog's YYYY-MM-DD, read as a local date. */
+const entryDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : dateFmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+};
 
+export default function ChangelogPage() {
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <PageHeader
-        title="Changelog"
-        description={`Current version: ${APP_VERSION}`}
-        onBack={() => router.back()}
-      />
-      <div className="container max-w-2xl mx-auto p-4">
+    <>
+      <PageHeader title="Changelog" description={`Current version: ${APP_VERSION}`} backHref="/settings" />
+      <PageBody className="max-w-2xl">
 
         {/* Changelog Entries */}
         <div className="space-y-6">
@@ -48,7 +47,7 @@ export default function ChangelogPage() {
                     )}
                   </div>
                   <span className="text-sm text-muted-foreground">
-                    {format(parseISO(entry.date), 'MMM d, yyyy')}
+                    {entryDate(entry.date)}
                   </span>
                 </div>
                 {entry.title && (
@@ -74,7 +73,10 @@ export default function ChangelogPage() {
                         <Icon className="h-3.5 w-3.5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm">{change.text}</span>
+                        <span className="text-sm">
+                          {change.title && <span className="font-medium">{change.title}. </span>}
+                          {change.text}
+                        </span>
                       </div>
                     </div>
                   );
@@ -90,8 +92,7 @@ export default function ChangelogPage() {
             <p className="text-muted-foreground">No changelog entries yet.</p>
           </div>
         )}
-      </div>
-
-    </div>
+      </PageBody>
+    </>
   );
 }

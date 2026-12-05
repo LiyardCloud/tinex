@@ -278,31 +278,7 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* ---- Legacy animations for not-yet-ported pages (shared/components/ui), removed in TNX-101 ---- */
-@keyframes sheet-up {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-@keyframes sheet-down {
-  from { transform: translateY(0); }
-  to   { transform: translateY(100%); }
-}
-@keyframes fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes fade-out {
-  from { opacity: 1; }
-  to   { opacity: 0; }
-}
-@keyframes action-pop {
-  from { opacity: 0; transform: translateY(12px) scale(0.95); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes action-pop-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to   { opacity: 0; transform: translateY(8px) scale(0.97); }
-}
+/* ---- Swipe navigation animation (shared/hooks/useSwipeNavigation sets html[data-swipe]) ---- */
 @keyframes slide-in-from-right {
   from { transform: translateX(100%); }
   to   { transform: translateX(0); }
@@ -317,15 +293,6 @@ html[data-swipe="left"] main {
 }
 html[data-swipe="right"] main {
   animation: slide-in-from-left 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-}
-
-@keyframes expand-down {
-  from { max-height: 0; opacity: 0; }
-  to   { max-height: 600px; opacity: 1; }
-}
-@keyframes collapse-up {
-  from { max-height: 600px; opacity: 1; }
-  to   { max-height: 0; opacity: 0; }
 }
 
 /* Legacy utilities used by not-yet-ported pages (removed in TNX-101). */

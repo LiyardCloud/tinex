@@ -2,25 +2,6 @@
 
 This module provides spending analysis and insights functionality.
 
-## Components
-
-### SpendingInsights
-Displays trend analysis and spending recommendations based on chart data.
-
-**Props:**
-- `chartData`: Array of weekly spending data
-- `currency`: Base currency for formatting
-
-**Usage:**
-```tsx
-import { SpendingInsights } from '@/modules/analytics';
-
-<SpendingInsights
-  chartData={chartData}
-  currency={userSettings.baseCurrency}
-/>
-```
-
 ## Utilities
 
 ### analyzeSpendingTrend(chartData)

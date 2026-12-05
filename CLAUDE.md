@@ -8,7 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TineX is a personal finance management application built with Next.js 15 (App Router), React 19, TypeScript, Firebase, Tailwind CSS 4 and Recharts 3; UI kit is coss ui on `@base-ui/react` (`components/ui`). It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark/light, mobile-first UI.
 
-**Branches**: until the v2 release, port epics target `v2` (own Vercel preview); `main` stays production. The v2 deploy runs on production Firebase, so data changes may only add fields (no removals or renames).
+**Branches**: v2 is released (2.0.0); work branches start from and PRs target `main` (production). The `v2` branch is frozen. Data changes may only add fields (no removals or renames): old backups and cached data must keep loading.
+
+**Prototype**: the approved v2 prototype left the repo at tag `prototype-v2-final`; a copy lives in `../tinex-prototype-v2/` (run `npm install` there; the epic `visual` stage starts it on :3100). The emulator seed keeps a frozen copy of its mock data in `scripts/seed-emulator/mock/`.
 
 ## Development Commands
 
@@ -218,8 +220,8 @@ await Promise.all([
 ### Adding a New Page
 
 1. Create `app/[pagename]/page.tsx` with `'use client'` directive
-2. Check auth with `onAuthStateChanged`, include `<BottomNav />`, use `pb-20` for bottom nav space
-3. Add navigation link in `BottomNav.tsx` or Settings page
+2. Check auth with `onAuthStateChanged`; the app shell (`components/tinex/app-shell.tsx`) adds the navigation; use `PageHeader` / `PageBody` from `components/tinex/page-header.tsx`
+3. Add navigation link in `lib/nav.ts` or Settings page
 
 ## Environment Variables
 
@@ -227,17 +229,19 @@ Set Firebase vars in `.env.local`. Dev fallbacks exist in `lib/firebase.ts`.
 
 ## Testing Approach
 
-- `npm test` — jest (`__tests__/**/*.test.ts`, node environment). Unit tests for pure logic: `__tests__/modules/finance/` (every calculation, plus parity with the prototype on the seed), parsers, currency service, seed transform.
+- `npm test` — jest (`__tests__/**/*.test.ts`, node environment). Unit tests for pure logic: `__tests__/modules/finance/` (every calculation, plus golden numbers on the seed — `seed-golden.test.ts`, taken from the approved prototype), parsers, currency service, seed transform.
 - `npm run test:epic` — self-tests of the epic harness.
 - New calculations or pure helpers come with tests in `__tests__/` next to the matching path. Screens are checked by the harness `visual` stage and in the browser on the emulator (`npm run dev:emu`).
 
 ## Styling Conventions
 
-TailwindCSS dark theme. Use `cn()` from `shared/utils/cn.ts` for conditional classes. Lucide React for icons. Shared components in `shared/components/ui/`.
+TailwindCSS dark theme. Use `cn()` from `lib/utils.ts` for conditional classes. Lucide React for icons. Shared components in `components/ui/` and `components/tinex/` (see Component catalog).
 
 ## Version & Changelog
 
-See `shared/config/version.ts` for version number and `CHANGELOG` array. Update both when releasing. Use `window.__showWhatsNew?.()` in browser console to test the popup.
+See `shared/config/version.ts` for version number and `CHANGELOG` array. Use `window.__showWhatsNew?.()` in browser console to test the popup.
+
+**Rule: every final PR that changes behaviour for the user updates `CHANGELOG`** — add the change to the top entry (or start a new version entry and bump `APP_VERSION`; that also drops the persisted query cache). `isHighlight` changes (with a short `title`) appear in What's new, at most 4. Internal refactors, tests and tooling need no entry. The PR template (`.github/pull_request_template.md`) asks for it.
 
 ## Component catalog
 
@@ -380,24 +384,18 @@ Static demo data (USD + one EUR account, dates around `now`, fallback rates, no 
 | Calendar (date picker) | `components/ui/calendar.tsx` |
 | Sidebar primitives (desktop shell) | `components/ui/sidebar.tsx` |
 
-### Legacy (not-yet-ported pages only; removed in TNX-101 — never use in v2 screens)
+### Legacy (only the unlinked QIF import pages use it — never use in v2 screens)
 
 | Group | Files |
 |---|---|
 | `modules/accounts` | `modules/accounts/AddAccountForm.tsx` |
-| `modules/ai-chat` | `modules/ai-chat/AIChatSidebar.tsx` |
-| `modules/analytics` | `modules/analytics/PresetSelector.tsx`, `modules/analytics/SpendingInsights.tsx` |
-| `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` (no longer used after TNX-93) |
-| `modules/transactions` | `modules/transactions/AddScheduledForm.tsx` (no longer used after TNX-94) |
-| `modules/wishlists` | `modules/wishlists/AddWishlistForm.tsx`, `modules/wishlists/AddWishlistItemForm.tsx`, `modules/wishlists/EditWishlistItemForm.tsx` |
-| `shared/components` | `shared/components/layout/BottomNav.tsx`, `shared/components/layout/PageHeader.tsx`, `shared/components/layout/SideMenu.tsx`, `shared/components/ui/AccountSelect.tsx`, `shared/components/ui/BottomSheet.tsx`, `shared/components/ui/Button.tsx`, `shared/components/ui/Card.tsx`, `shared/components/ui/CategorySelect.tsx`, `shared/components/ui/FAB.tsx`, `shared/components/ui/HorizontalScrollContainer.tsx`, `shared/components/ui/Input.tsx`, `shared/components/ui/InstallPWA.tsx`, `shared/components/ui/Modal.tsx`, `shared/components/ui/PageLoader.tsx`, `shared/components/ui/Toast.tsx`, `shared/components/ui/TransactionListItem.tsx`, `shared/components/ui/WhatsNewPopup.tsx`, `shared/components/ui/WishlistItem.tsx` |
 
 ## Epic harness (v2 port)
 
 Every v2 port epic (TNX-85…TNX-101) goes through fixed stages, run by `scripts/epic.mjs`; skipping a stage is refused. Details: `.claude/skills/port-epic/SKILL.md`.
 
 ```bash
-npm run epic -- start TNX-N --title "<ticket title>" [--base v2|main] [--merge review|auto]
+npm run epic -- start TNX-N --title "<ticket title>" [--base main] [--merge review|auto]
 npm run epic -- plan TNX-N      # tmp/epics/TNX-N/plan.md filled
 npm run epic -- check TNX-N     # type-check, lint, jest, build, catalog/duplicates, repository imports, additive models
 npm run epic -- visual TNX-N    # prototype | v2 screenshots, 390/1440 × themes
@@ -409,6 +407,6 @@ npm run epic -- board [--open]  # tmp/epics/board.html: every epic, stage pipeli
 ```
 
 - check/visual/review are tied to the commit they ran on; any new commit means re-running them before `pr`.
-- Base is `v2` for port epics; `--merge=auto` is refused for base `main`.
-- Until v2 is released it shares production Firebase: Firestore model fields may only be added (the `check` stage enforces it for `core/models`).
+- Base is `main` (default since the 2.0 release); `--merge=auto` is refused for base `main`.
+- Firestore model fields may only be added (the `check` stage enforces it for `core/models`).
 - Local-only dirty files (e.g. a modified `lib/firebase.ts`) go in `tmp/epics/local.json`: `{ "allowDirty": ["lib/firebase.ts"] }`.

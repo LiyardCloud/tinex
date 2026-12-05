@@ -1,8 +1,8 @@
-// Maps the prototype's mock data (prototype/src/lib/mock/seed.ts) to the production Firestore models,
+// Maps the prototype's mock data (./mock/seed.ts, frozen at tag prototype-v2-final) to the production Firestore models,
 // so the emulator shows the same accounts, transactions and numbers as the prototype.
 // Pure: no Firebase. Dates stay Date objects; index.ts converts them to Timestamps.
-import type { MockData, Currency as ProtoCurrency } from '../../prototype/src/lib/mock/types';
-import { RATES_TO_UAH } from '../../prototype/src/lib/rates';
+import type { MockData, Currency as ProtoCurrency } from './mock/types';
+import { RATES_TO_UAH } from './mock/rates';
 import { SYSTEM_CATEGORIES } from '../../core/models/category';
 
 export const TRANSFER_OUT_ID = 'cat-transfer-out';

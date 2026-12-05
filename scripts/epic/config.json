@@ -1,14 +1,10 @@
 {
-  "defaultBase": "v2",
+  "defaultBase": "main",
   "componentPattern": "^(components|shared|modules)/.+\\.(tsx|jsx)$|(^|/)_?components/.+\\.(tsx|jsx)$",
   "componentExclude": [
-    "prototype/",
     "node_modules/"
   ],
-  "legacyComponentDirs": [
-    "shared/components/ui/",
-    "shared/components/layout/"
-  ],
+  "legacyComponentDirs": [],
   "repositoryGuardedDirs": [
     "app/"
   ],
@@ -100,7 +96,7 @@
     },
     "apps": {
       "prototype": {
-        "cwd": "prototype",
+        "cwd": "../tinex-prototype-v2",
         "cmd": [
           "npm",
           "run",
