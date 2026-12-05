@@ -5,6 +5,10 @@
     "prototype/",
     "node_modules/"
   ],
+  "legacyComponentDirs": [
+    "shared/components/ui/",
+    "shared/components/layout/"
+  ],
   "repositoryGuardedDirs": [
     "app/"
   ],
