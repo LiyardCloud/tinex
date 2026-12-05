@@ -10,6 +10,7 @@ import { Category } from '@/core/models';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { MoreHorizontal } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
+import { pickableCategories } from '@/modules/finance';
 
 interface CategorySelectProps {
   categories: Category[];
@@ -52,6 +53,8 @@ export default function CategorySelect({
     };
   }, [showDropdown]);
 
+  // Transfer In / Out are bookkeeping for transfers, never a choice.
+  const options = pickableCategories(categories);
   const selectedCategory = categories.find((c) => c.id === value);
 
   const handleSelect = (categoryId: string) => {
@@ -117,12 +120,12 @@ export default function CategorySelect({
       {/* Dropdown menu */}
       {showDropdown && (
         <div className="absolute z-10 mt-1 w-full rounded-md border border-border bg-background shadow-lg max-h-60 overflow-auto">
-          {categories.length === 0 ? (
+          {options.length === 0 ? (
             <div className="px-3 py-4 text-sm text-muted-foreground text-center">
               No categories available
             </div>
           ) : (
-            categories.map((cat) => {
+            options.map((cat) => {
               const IconComponent =
                 CATEGORY_ICONS[cat.icon as keyof typeof CATEGORY_ICONS] || MoreHorizontal;
               return (

@@ -10,7 +10,8 @@ import AccountSelect from '@/shared/components/ui/AccountSelect';
 import { Account, Category, CURRENCIES, SYSTEM_CATEGORIES } from '@/core/models';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
 import { transactionRepository } from '@/core/repositories/TransactionRepository';
-import { getExchangeRate } from '@/shared/services/currencyService';
+import { fetchExchangeRates } from '@/shared/services/currencyService';
+import { transferPairCreate } from '@/modules/finance';
 import { cn } from '@/shared/utils/cn';
 import Toast from '@/shared/components/ui/Toast';
 import { createPortal } from 'react-dom';
@@ -135,49 +136,19 @@ export default function AddTransferForm({ onSuccess, onCancel, accounts, onLoadi
       const toAmount = Math.abs(Number(data.toAmount));
       const fee = data.fee ? Math.abs(Number(data.fee)) : undefined;
 
-      // Generate a shared pairId to link both transactions
-      const pairId = crypto.randomUUID();
-
-      // Fetch exchange rates for both accounts relative to a common base
-      const fromExchangeRate = await getExchangeRate(fromAcc.currency, 'USD');
-      const toExchangeRate = await getExchangeRate(toAcc.currency, 'USD');
-
-      // Create Transfer Out transaction
-      await transactionRepository.create(
-        auth.currentUser!.uid,
-        {
-          accountId: fromAccountId,
-          type: 'expense',
-          amount: fromAmount,
-          description: `To ${toAcc.name}`,
-          date: dateTime,
-          categoryId: transferOutCategory.id,
-          tags: [],
-          notes: data.notes || undefined,
-          fee,
-          exchangeRate: fromExchangeRate,
-          pairId,
-        },
-        fromAcc.currency
+      // Both legs come from modules/finance: Transfer Out carries the market rate of this moment,
+      // so the transfer loss can be counted later (older transfers without it count no loss).
+      const rates = await fetchExchangeRates();
+      const pair = transferPairCreate(
+        { from: fromAcc, to: toAcc, amountFrom: fromAmount, amountTo: toAmount, fee, date: dateTime, notes: data.notes || undefined },
+        { pairId: crypto.randomUUID(), outCategoryId: transferOutCategory.id, inCategoryId: transferInCategory.id },
+        rates,
       );
-
-      // Create Transfer In transaction
-      await transactionRepository.create(
-        auth.currentUser!.uid,
-        {
-          accountId: toAccountId,
-          type: 'income',
-          amount: toAmount,
-          description: `From ${fromAcc.name}`,
-          date: dateTime,
-          categoryId: transferInCategory.id,
-          tags: [],
-          notes: data.notes || undefined,
-          exchangeRate: toExchangeRate,
-          pairId,
-        },
-        toAcc.currency
-      );
+      const uid = auth.currentUser!.uid;
+      const { currency: outCurrency, ...outLeg } = pair.out;
+      const { currency: inCurrency, ...inLeg } = pair.in;
+      await transactionRepository.create(uid, outLeg, outCurrency);
+      await transactionRepository.create(uid, inLeg, inCurrency);
 
       setSuccessMessage('Transfer added successfully!');
       reset({

@@ -1,0 +1,101 @@
+'use client';
+
+/**
+ * Query hooks: the only way screens read Firestore. Repositories are imported here and in mutations.ts only
+ * (ESLint bans `@/core/repositories/*` in app/ and components/). Keys: app/_providers/queryKeys.ts.
+ */
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/app/_providers/AuthProvider';
+import { QUERY_KEYS } from '@/app/_providers/queryKeys';
+import { accountRepository } from '@/core/repositories/AccountRepository';
+import { budgetRepository } from '@/core/repositories/BudgetRepository';
+import { categoryRepository } from '@/core/repositories/CategoryRepository';
+import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
+import { tagRepository } from '@/core/repositories/TagRepository';
+import { transactionRepository } from '@/core/repositories/TransactionRepository';
+import { userSettingsRepository } from '@/core/repositories/UserSettingsRepository';
+import { wishlistItemRepository } from '@/core/repositories/WishlistItemRepository';
+import { wishlistRepository } from '@/core/repositories/WishlistRepository';
+
+/** Signed-in user's id, or '' (queries stay disabled until there is one). */
+export function useUid(): string {
+  return useAuth().user?.uid ?? '';
+}
+
+// Data is fresh as soon as a mutation invalidates it; staleTime 0 also refetches in the background on mount.
+const LIVE = { staleTime: 0 } as const;
+
+export function useTransactionsQuery() {
+  const uid = useUid();
+  return useQuery({ queryKey: QUERY_KEYS.transactions(uid), queryFn: () => transactionRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+}
+
+export function useAccountsQuery() {
+  const uid = useUid();
+  return useQuery({ queryKey: QUERY_KEYS.accounts(uid), queryFn: () => accountRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+}
+
+export function useCategoriesQuery() {
+  const uid = useUid();
+  return useQuery({
+    queryKey: QUERY_KEYS.categories(uid),
+    queryFn: async () => {
+      const cats = await categoryRepository.getByUserId(uid);
+      if (cats.length > 0) return cats;
+      // getDocs can return an empty cached snapshot when offline. Seed defaults only when the server
+      // confirms the user has no categories — otherwise they get duplicated.
+      let hasOnServer: boolean;
+      try {
+        hasOnServer = await categoryRepository.hasAnyOnServer(uid);
+      } catch {
+        return cats;
+      }
+      if (!hasOnServer) await categoryRepository.createDefaultCategories(uid);
+      return categoryRepository.getByUserId(uid);
+    },
+    enabled: !!uid,
+    ...LIVE,
+  });
+}
+
+export function useTagsQuery() {
+  const uid = useUid();
+  return useQuery({ queryKey: QUERY_KEYS.tags(uid), queryFn: () => tagRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+}
+
+export function useUserSettingsQuery() {
+  const uid = useUid();
+  return useQuery({ queryKey: QUERY_KEYS.userSettings(uid), queryFn: () => userSettingsRepository.getOrCreate(uid), enabled: !!uid, ...LIVE });
+}
+
+export function useScheduledQuery() {
+  const uid = useUid();
+  return useQuery({
+    queryKey: QUERY_KEYS.scheduledTransactions(uid),
+    queryFn: () => scheduledTransactionRepository.getByUserId(uid),
+    enabled: !!uid,
+    ...LIVE,
+  });
+}
+
+export function useBudgetsQuery() {
+  const uid = useUid();
+  return useQuery({ queryKey: QUERY_KEYS.budgets(uid), queryFn: () => budgetRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+}
+
+export function useWishlistsQuery() {
+  const uid = useUid();
+  // Wishlist models hold Firestore Timestamps, which do not survive the JSON cache: kept in memory only.
+  return useQuery({ queryKey: QUERY_KEYS.wishlists(uid), queryFn: () => wishlistRepository.getAll(uid), enabled: !!uid, meta: { persist: false }, ...LIVE });
+}
+
+export function useWishlistItemsQuery() {
+  const uid = useUid();
+  return useQuery({
+    queryKey: QUERY_KEYS.wishlistItems(uid),
+    queryFn: () => wishlistItemRepository.getByUserId(uid),
+    enabled: !!uid,
+    meta: { persist: false },
+    ...LIVE,
+  });
+}

@@ -3,7 +3,7 @@
 import { Plus, LogOut, Wallet, TrendingUp, TrendingDown, Loader2, ArrowUpRight } from "lucide-react";
 import PageLoader from '@/shared/components/ui/PageLoader';
 import UpcomingTransactionsWidget from "@/modules/transactions/UpcomingTransactionsWidget";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ import TransactionListItem from "@/shared/components/ui/TransactionListItem";
 import WhatsNewPopup from "@/shared/components/ui/WhatsNewPopup";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { useAppData } from "@/app/_providers/AppDataProvider";
+import { useFinanceData } from "@/hooks/data";
+import { balancesBase } from "@/modules/finance";
 
 import { transactionRepository } from "@/core/repositories/TransactionRepository";
 import { wishlistItemRepository } from "@/core/repositories/WishlistItemRepository";
@@ -25,13 +27,10 @@ import {
   WishlistItem,
   SYSTEM_CATEGORIES,
   CURRENCIES,
-  ScheduledTransaction,
   Account,
 } from "@/core/models";
 import { getAccountBalanceBreakdown } from "@/modules/accounts/accountBalance";
-import { scheduledTransactionRepository, advanceNextDate } from "@/core/repositories/ScheduledTransactionRepository";
 import {
-  convertMultipleCurrencies,
   convertCurrency,
   formatCurrency,
 } from "@/shared/services/currencyService";
@@ -44,7 +43,7 @@ const getCurrencySymbol = (currency: string) => {
 
 export default function DashboardPage() {
   const { user, authLoading, signOut } = useAuth();
-  const { transactions, accounts, categories, tags, userSettings, scheduledTransactions, dataLoading, refreshTransactions, refreshAccounts, refreshScheduledTransactions } = useAppData();
+  const { transactions, accounts, categories, tags, userSettings, scheduledTransactions, dataLoading, refreshTransactions } = useAppData();
   const [showAddTransaction, setShowAddTransaction] = useState(false);
   const [addTransactionLoading, setAddTransactionLoading] = useState(false);
   const [showAddTransfer, setShowAddTransfer] = useState(false);
@@ -56,8 +55,11 @@ export default function DashboardPage() {
     transactionCount: 0,
   });
   const [allAccounts, setAllAccounts] = useState<(Account & { currentBalance?: number })[]>(accounts);
-  const [totalBalance, setTotalBalance] = useState<number>(0);
-  const [availableBalance, setAvailableBalance] = useState<number>(0); // excludes future txns, confirmed wishlists, saving accounts
+  // Available / Total: one calculation for every screen (modules/finance); scheduled payments never change them.
+  const { data: finance, base: financeBase } = useFinanceData();
+  const balances = useMemo(() => (finance ? balancesBase(finance, financeBase) : { total: 0, liquid: 0 }), [finance, financeBase]);
+  const totalBalance = balances.total;
+  const availableBalance = balances.liquid;
   const [upcomingIncome, setUpcomingIncome] = useState<number>(0);
   const [upcomingSpent, setUpcomingSpent] = useState<number>(0);
   const router = useRouter();
@@ -85,29 +87,12 @@ export default function DashboardPage() {
       );
       setAllAccounts(sortedAccounts);
 
-      // Total balance
-      let accountsBalance = 0;
-      if (accounts.length > 0) {
-        accountsBalance = await convertMultipleCurrencies(
-          accounts.map((acc) => ({ amount: acc.balance, currency: acc.currency })),
-          baseCurrency
-        );
-      }
-
-      // Future transactions — their impact is already baked into accountsBalance
-      // (account balance updates immediately on create regardless of date)
+      // Future transactions: shown as upcoming income / spent
       const now = new Date();
       const futureTxns = transactions.filter((txn) => {
         const txnDate = txn.date instanceof Date ? txn.date : (txn.date as { toDate: () => Date }).toDate();
         return txnDate > now;
       });
-      let futureImpact = 0;
-      for (const txn of futureTxns) {
-        const convertedAmount = await convertCurrency(txn.amount, txn.currency, baseCurrency);
-        if (txn.type === "income") futureImpact += convertedAmount;
-        else if (txn.type === "expense") futureImpact -= convertedAmount;
-      }
-
       // Wishlist confirmed items (still fetched locally — not in context)
       const allWishlistItems = await wishlistItemRepository.getByUserId(user!.uid);
       const confirmedItems = allWishlistItems.filter((item: WishlistItem) => item.isConfirmed);
@@ -118,29 +103,16 @@ export default function DashboardPage() {
         confirmedWishlistTotal += convertedAmount;
       }
 
-      // Saving accounts — only positive balances are reserved. A negative saving balance
-      // means money was spent from savings that wasn't there, so it reduces available funds.
-      const savingAccounts = accounts.filter((acc) => acc.isSaving);
-      let savingAccountsTotal = 0;
-      if (savingAccounts.length > 0) {
-        savingAccountsTotal = await convertMultipleCurrencies(
-          savingAccounts.map((acc) => ({ amount: Math.max(0, acc.balance), currency: acc.currency })),
-          baseCurrency
-        );
-      }
-
-      // Scheduled transactions due this month — not yet baked into accountsBalance
+      // Scheduled payments due this month: a forecast for the upcoming figures only
       const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
       const thisMonthScheduled = scheduledTransactions.filter(
         (s) => s.nextDate >= now && s.nextDate <= monthEnd
       );
-      let scheduledExpenseImpact = 0;
       let scheduledIncomeUpcoming = 0;
       let scheduledExpenseUpcoming = 0;
       for (const s of thisMonthScheduled) {
         const convertedAmount = await convertCurrency(s.amount, s.currency, baseCurrency);
         if (s.type === "expense") {
-          scheduledExpenseImpact += convertedAmount;
           scheduledExpenseUpcoming += convertedAmount;
         } else if (s.type === "income") {
           scheduledIncomeUpcoming += convertedAmount;
@@ -158,11 +130,6 @@ export default function DashboardPage() {
       setUpcomingIncome(futureIncomeUpcoming + scheduledIncomeUpcoming);
       setUpcomingSpent(futureExpenseUpcoming + scheduledExpenseUpcoming + confirmedWishlistTotal);
 
-      // totalBalance = current real state (undo future txns impact)
-      // availableBalance = minus upcoming expenses (scheduled this month) and reserved funds
-      // income scheduled is intentionally excluded — don't show money not yet received
-      setTotalBalance(accountsBalance - futureImpact);
-      setAvailableBalance(accountsBalance - confirmedWishlistTotal - savingAccountsTotal - scheduledExpenseImpact);
 
       // Month stats
       const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -213,36 +180,6 @@ export default function DashboardPage() {
       throw error;
     }
   };
-
-  const handleExecuteScheduled = useCallback(async (s: ScheduledTransaction) => {
-    if (!user) return;
-    try {
-      await transactionRepository.create(
-        user.uid,
-        {
-          accountId: s.accountId,
-          type: s.type,
-          amount: s.amount,
-          description: s.description,
-          categoryId: s.categoryId,
-          date: new Date(),
-          tags: s.tags,
-          fee: s.fee,
-        },
-        s.currency,
-      );
-      if (s.recurrence === 'once') {
-        await scheduledTransactionRepository.update({ id: s.id, isActive: false, lastExecutedAt: new Date() });
-      } else {
-        const nextDate = advanceNextDate(s.nextDate, s.recurrence);
-        const expired = s.endDate ? nextDate > s.endDate : false;
-        await scheduledTransactionRepository.update({ id: s.id, nextDate, isActive: !expired, lastExecutedAt: new Date() });
-      }
-      await Promise.all([refreshTransactions(), refreshAccounts(), refreshScheduledTransactions()]);
-    } catch (e) {
-      console.error('Failed to execute scheduled transaction', e);
-    }
-  }, [user, refreshTransactions, refreshAccounts, refreshScheduledTransactions]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -417,7 +354,6 @@ export default function DashboardPage() {
           transactions={transactions}
           accounts={accounts}
           categories={categories}
-          onExecute={handleExecuteScheduled}
           onViewAll={() => router.push('/scheduled')}
         />
 

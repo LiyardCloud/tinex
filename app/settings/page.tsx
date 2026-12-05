@@ -247,6 +247,7 @@ export default function ProfilePage() {
           ...(a.color && { color: a.color }),
           ...(a.icon && { icon: a.icon }),
           ...(a.isSaving !== undefined && { isSaving: a.isSaving }),
+          ...(a.archived && { archived: true }),
           ...(a.notes && { notes: a.notes }),
           createdAt: ts(a.createdAt) ?? Timestamp.now(),
           updatedAt: ts(a.updatedAt) ?? Timestamp.now(),
@@ -306,6 +307,7 @@ export default function ProfilePage() {
         if (t.excludeFromAnalytics !== undefined) txData.excludeFromAnalytics = t.excludeFromAnalytics;
         if (t.exchangeRate !== undefined) txData.exchangeRate = t.exchangeRate;
         if (t.fee !== undefined) txData.fee = t.fee;
+        if (t.marketRate !== undefined) txData.marketRate = t.marketRate;
         if (newPairId) txData.pairId = newPairId;
         await addDoc(collection(db, FIREBASE_COLLECTIONS.TRANSACTIONS), txData);
       }
@@ -316,6 +318,7 @@ export default function ProfilePage() {
         await addDoc(collection(db, FIREBASE_COLLECTIONS.BUDGETS), {
           userId: user.uid, categoryId: newCategoryId, amount: b.amount,
           period: b.period, startDate: ts(b.startDate) ?? Timestamp.now(),
+          ...(b.currency && { currency: b.currency }),
           alertThreshold: b.alertThreshold ?? 80, isActive: b.isActive ?? true,
           ...(b.endDate && { endDate: ts(b.endDate) }),
           createdAt: ts(b.createdAt) ?? Timestamp.now(),

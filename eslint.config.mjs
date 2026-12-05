@@ -51,6 +51,39 @@ const LEGACY_SCREENS = [
   "app/wishlists/page.tsx",
 ];
 
+// Data goes through hooks/data (TanStack Query) only: no repository imports in screens and components.
+const REPOSITORY_IMPORTS = {
+  patterns: [
+    {
+      group: ["@/core/repositories/*", "**/core/repositories/*"],
+      message: "Read and write data through the query / mutation hooks in hooks/data, not repositories.",
+    },
+  ],
+};
+
+// Screens that still import repositories directly (before TNX-88). Each port epic moves its screen to
+// hooks/data and removes it from this list; new files are never added to it.
+const LEGACY_REPOSITORY_IMPORTS = [
+  "app/accounts/[[]id]/page.tsx",
+  "app/accounts/page.tsx",
+  "app/analytics/page.tsx",
+  "app/analytics/transfers/page.tsx",
+  "app/budgets/page.tsx",
+  "app/categories/page.tsx",
+  "app/dashboard/page.tsx",
+  "app/import/preview/page.tsx",
+  "app/import/qif/page.tsx",
+  "app/import/qif/preview/page.tsx",
+  "app/scheduled/page.tsx",
+  "app/settings/page.tsx",
+  "app/tags/page.tsx",
+  "app/transactions/[[]id]/page.tsx",
+  "app/transactions/category/[[]id]/page.tsx",
+  "app/transactions/page.tsx",
+  "app/wishlists/[[]id]/page.tsx",
+  "app/wishlists/page.tsx",
+];
+
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
@@ -93,6 +126,15 @@ const eslintConfig = [
         { patterns: [{ group: ["@/shared/components/*"], message: "Legacy UI (removed in TNX-101): use components/ui or components/tinex." }] },
       ],
     },
+  },
+  {
+    files: ["app/**", "components/**", "lib/**"],
+    ignores: ["app/_providers/**"],
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", REPOSITORY_IMPORTS] },
+  },
+  {
+    files: LEGACY_REPOSITORY_IMPORTS,
+    rules: { "@typescript-eslint/no-restricted-imports": ["warn", REPOSITORY_IMPORTS] },
   },
   {
     // The kit and the Tinex parts are where raw elements live.

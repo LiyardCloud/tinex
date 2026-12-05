@@ -12,6 +12,8 @@ export interface Account {
   icon?: string;
   isDefault: boolean;
   isSaving?: boolean;
+  /** Hidden from lists, pickers and balances; its history stays. */
+  archived?: boolean;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +28,7 @@ export interface CreateAccountInput {
   icon?: string;
   isDefault?: boolean;
   isSaving?: boolean;
+  archived?: boolean;
   notes?: string;
 }
 
@@ -39,6 +42,7 @@ export interface UpdateAccountInput {
   icon?: string;
   isDefault?: boolean;
   isSaving?: boolean;
+  archived?: boolean;
   notes?: string;
 }
 

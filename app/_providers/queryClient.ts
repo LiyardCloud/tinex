@@ -1,4 +1,16 @@
-import { QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, type Query, QueryClient } from '@tanstack/react-query';
+import { APP_VERSION } from '@/shared/config/version';
+
+/**
+ * Bump when the shape of cached data changes (models, query results). Together with the app version it is the
+ * persisted-cache buster: after a release or a schema change the old localStorage cache is dropped, not shown.
+ * 2 — finance core (marketRate, archived, budget currency, budgets / wishlists queries).
+ */
+export const DATA_SCHEMA_VERSION = 2;
+export const CACHE_BUSTER = `${APP_VERSION}+schema${DATA_SCHEMA_VERSION}`;
+
+/** Queries opt out of localStorage with `meta: { persist: false }` (e.g. Firestore Timestamps do not survive JSON). */
+export const shouldPersistQuery = (query: Query) => defaultShouldDehydrateQuery(query) && query.meta?.persist !== false;
 
 export function makeQueryClient() {
   return new QueryClient({

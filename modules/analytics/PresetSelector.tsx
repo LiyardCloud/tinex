@@ -7,6 +7,7 @@ import Modal from '@/shared/components/ui/Modal';
 import { AnalyticsPreset, Category, ALL_CATEGORIES_PRESET_ID } from '@/core/models';
 import { cn } from '@/lib/utils';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
+import { pickableCategories } from '@/modules/finance';
 
 interface PresetSelectorProps {
   presets: AnalyticsPreset[];
@@ -44,8 +45,8 @@ export default function PresetSelector({
   };
 
   // Filter categories for selection (only expense categories typically matter for analytics)
-  const expenseCategories = categories.filter((c) => c.type === 'expense');
-  const incomeCategories = categories.filter((c) => c.type === 'income');
+  const expenseCategories = pickableCategories(categories).filter((c) => c.type === 'expense');
+  const incomeCategories = pickableCategories(categories).filter((c) => c.type === 'income');
 
   const handleSelectPreset = (presetId: string | null) => {
     onSelectPreset(presetId);

@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import PageLoader from '@/shared/components/ui/PageLoader';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useFinanceData } from '@/hooks/data';
+import { transferLosses } from '@/modules/finance';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
@@ -319,69 +321,12 @@ function AnalyticsContent() {
     calculateIgnoredTotal();
   }, [ignoredTransactions, userSettings]);
 
-  // Calculate transfer losses
-  // This is the difference between actual balance and what it would be without transfers
-  const [transferLoss, setTransferLoss] = useState(0);
-
-  useEffect(() => {
-    const calculateTransferLoss = async () => {
-      if (!userSettings || accounts.length === 0) {
-        setTransferLoss(0);
-        return;
-      }
-
-      // Get actual current balance (from accounts)
-      let actualBalance = 0;
-      for (const account of accounts) {
-        const convertedBalance = await convertCurrency(
-          account.balance,
-          account.currency,
-          userSettings.baseCurrency
-        );
-        actualBalance += convertedBalance;
-      }
-
-      // Calculate theoretical balance (without transfers)
-      // Start from actual balance and add back transfer effects
-      let theoreticalBalance = actualBalance;
-
-      // Get transfer transactions
-      const systemCategoryIds = categories
-        .filter(cat =>
-          cat.name === SYSTEM_CATEGORIES.TRANSFER_OUT ||
-          cat.name === SYSTEM_CATEGORIES.TRANSFER_IN
-        )
-        .map(cat => cat.id);
-
-      const transferTxns = transactions.filter((t) =>
-        systemCategoryIds.includes(t.categoryId)
-      );
-
-      // Add back the transfer effects to see what balance would be without them
-      for (const txn of transferTxns) {
-        const convertedAmount = await convertCurrency(
-          txn.amount,
-          txn.currency,
-          userSettings.baseCurrency
-        );
-        // Reverse the transfer effect
-        theoreticalBalance -= (txn.type === 'income' ? convertedAmount : -convertedAmount);
-      }
-
-      // The difference is the loss (or gain) from transfers
-      const loss = actualBalance - theoreticalBalance;
-      setTransferLoss(loss);
-
-      console.log('[Analytics] Transfer loss calculation:', {
-        actualBalance,
-        theoreticalBalance,
-        loss,
-        transferCount: transferTxns.length,
-      });
-    };
-
-    calculateTransferLoss();
-  }, [accounts, transactions, categories, userSettings]);
+  // Transfer loss in the period: one calculation for every screen (modules/finance).
+  const { data: finance, base: financeBase } = useFinanceData();
+  const transferLoss = useMemo(
+    () => (finance ? transferLosses(finance, { unit: 'custom', start, end }, financeBase).total : 0),
+    [finance, financeBase, start, end],
+  );
 
   // Convert transactions to base currency whenever period or transactions change
   useEffect(() => {
@@ -1051,7 +996,7 @@ function AnalyticsContent() {
                 <div className="text-xs text-muted-foreground pt-2 border-t">
                   <p>
                     {transferLoss < 0
-                      ? 'This represents the difference between your actual balance and what it would be without any transfers. Common causes: currency exchange rate losses, transfer fees, or timing of conversions.'
+                      ? 'Received amount vs the market rate saved at the time of each transfer in this period, fees included. Transfers saved before the rate was stored count as 0.'
                       : 'You gained money from favorable exchange rates during transfers between accounts.'}
                   </p>
                 </div>

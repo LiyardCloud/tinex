@@ -18,6 +18,7 @@ import { CURRENCIES } from '@/core/models/account';
 import { cn } from '@/shared/utils/cn';
 import { X, MoreHorizontal } from 'lucide-react';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
+import { pickableCategories } from '@/modules/finance';
 
 export const ADD_SCHEDULED_FORM_ID = 'add-scheduled-form';
 
@@ -31,7 +32,7 @@ interface AddScheduledFormProps {
   onLoadingChange?: (loading: boolean) => void;
 }
 
-const RECURRENCES: RecurrenceType[] = ['once', 'daily', 'weekly', 'monthly', 'yearly'];
+const RECURRENCES: RecurrenceType[] = ['once', 'weekly', 'monthly', 'yearly'];
 
 export default function AddScheduledForm({
   onSubmit,
@@ -50,7 +51,7 @@ export default function AddScheduledForm({
   const [selectedCurrency, setSelectedCurrency] = useState<string>(initialData?.currency || 'USD');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(initialData?.categoryId || '');
   const [selectedTags, setSelectedTags] = useState<string[]>(initialData?.tags || []);
-  const [recurrence, setRecurrence] = useState<RecurrenceType>(initialData?.recurrence || 'monthly');
+  const [recurrence, setRecurrence] = useState<RecurrenceType>(initialData?.recurrence && RECURRENCES.includes(initialData.recurrence) ? initialData.recurrence : 'monthly');
 
   const { register, handleSubmit, formState: { errors }, setValue } = useForm<
     Omit<CreateScheduledTransactionInput, 'nextDate' | 'endDate' | 'recurrence'> & {
@@ -104,7 +105,7 @@ export default function AddScheduledForm({
     }
   };
 
-  const filteredCategories = categories.filter((c) => c.type === type);
+  const filteredCategories = pickableCategories(categories).filter((c) => c.type === type);
   const currencySymbol = CURRENCIES.find((c) => c.value === selectedCurrency)?.symbol || '$';
   const today = new Date().toISOString().split('T')[0];
 

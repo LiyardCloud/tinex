@@ -24,10 +24,9 @@ import {
 } from "@/shared/components/ui/Card";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { useAppData } from "@/app/_providers/AppDataProvider";
-import {
-  formatCurrency,
-  convertCurrency,
-} from "@/shared/services/currencyService";
+import { convertWith, formatCurrency } from "@/shared/services/currencyService";
+import { useFinanceData } from "@/hooks/data";
+import { transferLosses, transferPairs } from "@/modules/finance";
 import { Currency, SYSTEM_CATEGORIES, Transaction } from "@/core/models";
 import { transactionRepository } from "@/core/repositories/TransactionRepository";
 import { cn } from "@/shared/utils/cn";
@@ -55,7 +54,7 @@ interface TransferPair {
   sentBase: number;
   receivedBase: number;
   feeBase: number; // fee in base currency (0 if no fee)
-  diff: number; // receivedBase - sentBase - feeBase  (negative = loss)
+  diff: number; // transferLosses lossBase: vs saved market rate, fee included (negative = loss)
   diffPct: number; // diff / sentBase * 100
   actualRate: number; // receivedAmount / sentAmount  (same currencies = 0)
   marketRate: number; // market rate between the two currencies at the time
@@ -231,94 +230,38 @@ export default function TransferAnalyticsPage() {
     }
   };
 
-  // ── Convert pairs to base currency and compute stats ────────────────────
-  const [pairs, setPairs] = useState<TransferPair[]>([]);
-  const [loadingPairs, setLoadingPairs] = useState(false);
-
-  useEffect(() => {
-    if (!userSettings || rawPairs.length === 0) {
-      setPairs([]);
-      return;
+  // ── Losses: one calculation for every screen (modules/finance) ──────────
+  // Loss counts only against the market rate saved on Transfer Out; older pairs without it show 0.
+  const { data: finance, base: financeBase, loading: loadingPairs } = useFinanceData();
+  const pairs = useMemo((): TransferPair[] => {
+    if (!finance) return [];
+    const all = { unit: "custom" as const, start: new Date(0), end: new Date(8.64e15) };
+    const lossById = new Map(transferLosses(finance, all, financeBase).items.map((i) => [i.transfer.id, i]));
+    const result: TransferPair[] = [];
+    for (const { out, in: inTxn } of rawPairs) {
+      const loss = out.pairId ? lossById.get(out.pairId) : undefined;
+      if (!loss) continue;
+      const tr = loss.transfer;
+      const sentBase = convertWith(finance.rates, tr.amountFrom, out.currency, financeBase);
+      result.push({
+        outTxn: out,
+        inTxn,
+        sentAmount: out.amount,
+        sentCurrency: out.currency,
+        receivedAmount: inTxn.amount,
+        receivedCurrency: inTxn.currency,
+        sentBase,
+        receivedBase: convertWith(finance.rates, tr.amountTo, inTxn.currency, financeBase),
+        feeBase: convertWith(finance.rates, tr.fee, out.currency, financeBase),
+        diff: loss.lossBase,
+        diffPct: loss.spreadPct,
+        actualRate: loss.converted && tr.amountFrom > 0 ? tr.amountTo / tr.amountFrom : 0,
+        marketRate: loss.converted ? (tr.marketRate ?? 0) : 0,
+        date: tr.date,
+      });
     }
-
-    let cancelled = false;
-    setLoadingPairs(true);
-
-    const compute = async () => {
-      const result: TransferPair[] = [];
-
-      for (const { out, in: inTxn } of rawPairs) {
-        // Use stored exchangeRate (currency → baseCurrency) when available for historical accuracy.
-        // exchangeRate = how many baseCurrency per 1 txnCurrency.
-        // Fall back to current rate via convertCurrency for old transactions without stored rate.
-        const sentBase =
-          out.exchangeRate !== undefined
-            ? out.amount * out.exchangeRate
-            : await convertCurrency(out.amount, out.currency, baseCurrency);
-        const receivedBase =
-          inTxn.exchangeRate !== undefined
-            ? inTxn.amount * inTxn.exchangeRate
-            : await convertCurrency(inTxn.amount, inTxn.currency, baseCurrency);
-
-        // Include fees in the loss calculation (fee is in outCurrency)
-        const feeBase = out.fee
-          ? out.exchangeRate !== undefined
-            ? out.fee * out.exchangeRate
-            : await convertCurrency(out.fee, out.currency, baseCurrency)
-          : 0;
-
-        const diff = receivedBase - sentBase - feeBase;
-        const diffPct = sentBase !== 0 ? (diff / sentBase) * 100 : 0;
-
-        // Actual rate (only meaningful if currencies differ)
-        const actualRate =
-          out.currency !== inTxn.currency && out.amount !== 0
-            ? inTxn.amount / out.amount
-            : 0;
-
-        // Market rate = how many inCurrency per 1 outCurrency at time of transfer.
-        // Both exchangeRates are stored as (baseCurrency per 1 currency).
-        // marketRate = out.exchangeRate / inTxn.exchangeRate
-        // Show only if both transactions have stored rates (new transactions).
-        const hasStoredRates =
-          out.exchangeRate !== undefined && inTxn.exchangeRate !== undefined;
-        const marketRate =
-          out.currency !== inTxn.currency &&
-          hasStoredRates &&
-          inTxn.exchangeRate! > 0
-            ? out.exchangeRate! / inTxn.exchangeRate!
-            : 0;
-
-        result.push({
-          outTxn: out,
-          inTxn,
-          sentAmount: out.amount,
-          sentCurrency: out.currency,
-          receivedAmount: inTxn.amount,
-          receivedCurrency: inTxn.currency,
-          sentBase,
-          receivedBase,
-          feeBase,
-          diff,
-          diffPct,
-          actualRate,
-          marketRate,
-          date: out.date,
-        });
-      }
-
-      if (!cancelled) {
-        result.sort((a, b) => a.date.getTime() - b.date.getTime());
-        setPairs(result);
-        setLoadingPairs(false);
-      }
-    };
-
-    compute();
-    return () => {
-      cancelled = true;
-    };
-  }, [rawPairs, userSettings, baseCurrency]);
+    return result.sort((x, y) => x.date.getTime() - y.date.getTime());
+  }, [finance, financeBase, rawPairs]);
 
   // ── Total loss ───────────────────────────────────────────────────────────
   const totalLoss = useMemo(
@@ -336,17 +279,14 @@ export default function TransferAnalyticsPage() {
 
   // ── By currency pair ─────────────────────────────────────────────────────
   const byPair = useMemo((): CurrencyPairStat[] => {
-    const map = new Map<string, CurrencyPairStat>();
-    for (const p of pairs) {
-      if (p.sentCurrency === p.receivedCurrency) continue; // same currency = no FX loss
-      const key = `${p.sentCurrency} → ${p.receivedCurrency}`;
-      const existing = map.get(key) || { pair: key, totalLoss: 0, count: 0 };
-      existing.totalLoss += p.diff;
-      existing.count += 1;
-      map.set(key, existing);
-    }
-    return [...map.values()].sort((a, b) => a.totalLoss - b.totalLoss);
-  }, [pairs]);
+    if (!finance) return [];
+    const all = { unit: "custom" as const, start: new Date(0), end: new Date(8.64e15) };
+    return transferPairs(finance, transferLosses(finance, all, financeBase).items, financeBase).map((r) => ({
+      pair: r.pair,
+      totalLoss: r.lossBase,
+      count: r.count,
+    }));
+  }, [finance, financeBase]);
 
   // ── Running cumulative loss chart ────────────────────────────────────────
   const chartData = useMemo((): ChartPoint[] => {

@@ -1,0 +1,64 @@
+import type { Account, Currency } from '@/core/models';
+import { conv, type FinanceData, round2 } from './data';
+
+/** Savings are capital, not money to spend this month. The flag, not the type, decides (A1). */
+export const isLiquid = (a: Account) => !a.isSaving && !a.archived;
+
+/** Accounts that show in lists, pickers and balances. Archived ones keep only their history. */
+export const activeAccounts = (data: Pick<FinanceData, 'accounts'>) => data.accounts.filter((a) => !a.archived);
+
+/** The account Add starts with: the default one, else the first active one. */
+export const defaultAccount = (data: Pick<FinanceData, 'accounts'>): Account | undefined =>
+  activeAccounts(data).find((a) => a.isDefault) ?? activeAccounts(data)[0];
+
+/** How much history an account has (delete / archive dialog). */
+export function accountUsage(data: FinanceData, id: string) {
+  return {
+    transactions: data.transactions.filter((t) => t.accountId === id).length,
+    transfers: data.transfers.filter((t) => t.fromAccountId === id || t.toAccountId === id).length,
+  };
+}
+
+/** What points at a category (merge / delete, C1). */
+export function categoryUsage(data: FinanceData, id: string) {
+  return {
+    transactions: data.transactions.filter((t) => t.categoryId === id).length,
+    scheduled: data.scheduled.filter((s) => s.categoryId === id).length,
+    budget: data.budgets.find((b) => b.categoryId === id),
+  };
+}
+
+/**
+ * Balance at `at`, in the account currency. The stored balance already holds every transaction, future-dated
+ * ones too (TransactionRepository), so entries after `at` are taken back out. Transfer fees are not in the
+ * stored balance; they are taken from the source account here (prototype rule: the fee leaves the account).
+ */
+export function accountBalance(data: FinanceData, account: Account, at: Date = new Date()): number {
+  const t0 = at.getTime();
+  let sum = account.balance;
+  for (const t of data.transactions) {
+    if (t.accountId !== account.id || t.date.getTime() <= t0) continue;
+    sum -= t.type === 'income' ? t.amount : -t.amount;
+  }
+  for (const tr of data.transfers) {
+    const past = tr.date.getTime() <= t0;
+    if (tr.fromAccountId === account.id) sum += past ? -tr.fee : tr.amountFrom;
+    if (tr.toAccountId === account.id && !past) sum -= tr.amountTo;
+  }
+  return round2(sum);
+}
+
+/**
+ * Available = active accounts that are not savings; Total = every active account. Scheduled payments are
+ * never subtracted (02.12, option A): they are a forecast, not money gone.
+ */
+export function balancesBase(data: FinanceData, base: Currency, now: Date = new Date()) {
+  let total = 0;
+  let liquid = 0;
+  for (const a of activeAccounts(data)) {
+    const v = conv(data, accountBalance(data, a, now), a.currency, base);
+    total += v;
+    if (isLiquid(a)) liquid += v;
+  }
+  return { total: round2(total), liquid: round2(liquid) };
+}

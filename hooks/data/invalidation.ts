@@ -1,0 +1,74 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { type EntityKey, QUERY_KEYS } from '@/app/_providers/queryKeys';
+
+/**
+ * What each mutation makes stale. Declared once, explicitly: a mutation that changes money elsewhere names every
+ * entity it touches (a transaction moves an account balance; a category merge rewrites transactions, scheduled
+ * payments and budgets), so every screen shows fresh data without a reload.
+ */
+export const INVALIDATES = {
+  createTransaction: ['transactions', 'accounts'],
+  updateTransaction: ['transactions', 'accounts'],
+  deleteTransaction: ['transactions', 'accounts'],
+  createTransfer: ['transactions', 'accounts'],
+  updateTransfer: ['transactions', 'accounts'],
+  deleteTransfer: ['transactions', 'accounts'],
+
+  createAccount: ['accounts'],
+  updateAccount: ['accounts'],
+  setDefaultAccount: ['accounts'],
+  deleteAccount: ['accounts', 'transactions'],
+
+  createCategory: ['categories'],
+  updateCategory: ['categories'],
+  deleteCategory: ['categories', 'transactions', 'scheduledTransactions', 'budgets'],
+  mergeCategories: ['categories', 'transactions', 'scheduledTransactions', 'budgets'],
+
+  createTag: ['tags'],
+  updateTag: ['tags'],
+  deleteTag: ['tags', 'transactions'],
+
+  createBudget: ['budgets'],
+  updateBudget: ['budgets'],
+  deleteBudget: ['budgets'],
+
+  createScheduled: ['scheduledTransactions'],
+  updateScheduled: ['scheduledTransactions'],
+  deleteScheduled: ['scheduledTransactions'],
+
+  createWishlist: ['wishlists'],
+  updateWishlist: ['wishlists'],
+  deleteWishlist: ['wishlists', 'wishlistItems'],
+  createWishlistItem: ['wishlistItems'],
+  updateWishlistItem: ['wishlistItems'],
+  deleteWishlistItem: ['wishlistItems'],
+
+  updateSettings: ['userSettings'],
+} as const satisfies Record<string, readonly EntityKey[]>;
+
+export type MutationName = keyof typeof INVALIDATES;
+
+/** Marks the mutation's entities stale and refetches them, inactive ones too (the next screen opens fresh). */
+export function invalidateFor(queryClient: QueryClient, uid: string, name: MutationName): Promise<void> {
+  const keys: readonly EntityKey[] = INVALIDATES[name];
+  return Promise.all(
+    keys.map((k) => queryClient.invalidateQueries({ queryKey: QUERY_KEYS[k](uid), refetchType: 'all' })),
+  ).then(() => undefined);
+}
+
+/** Mutation options with the declared invalidation; used by every mutation hook in hooks/data. */
+export function withInvalidation<TVars, TResult>(
+  queryClient: QueryClient,
+  uid: string | null,
+  name: MutationName,
+  run: (uid: string, vars: TVars) => Promise<TResult>,
+) {
+  return {
+    mutationKey: [name],
+    mutationFn: (vars: TVars) => {
+      if (!uid) return Promise.reject(new Error('Not signed in'));
+      return run(uid, vars);
+    },
+    onSuccess: () => (uid ? invalidateFor(queryClient, uid, name) : undefined),
+  };
+}

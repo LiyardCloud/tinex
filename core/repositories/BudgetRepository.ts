@@ -25,7 +25,7 @@ export class BudgetRepository {
       categoryId: input.categoryId,
       period: input.period,
       amount: input.amount,
-      currency,
+      currency: input.currency ?? currency,
       startDate: Timestamp.fromDate(input.startDate || new Date()),
       alertThreshold: input.alertThreshold || 80,
       isActive: true,
@@ -119,6 +119,7 @@ export class BudgetRepository {
 
     if (input.amount !== undefined) updateData.amount = input.amount;
     if (input.period !== undefined) updateData.period = input.period;
+    if (input.currency !== undefined) updateData.currency = input.currency;
     if (input.categoryId !== undefined) updateData.categoryId = input.categoryId;
     if (input.startDate !== undefined) updateData.startDate = Timestamp.fromDate(input.startDate);
     if (input.endDate !== undefined) updateData.endDate = Timestamp.fromDate(input.endDate);
@@ -166,6 +167,7 @@ export class BudgetRepository {
       userId: data.userId,
       categoryId: data.categoryId,
       amount: data.amount,
+      ...(data.currency ? { currency: data.currency } : {}),
       period: data.period,
       startDate: data.startDate?.toDate() || new Date(),
       endDate: data.endDate?.toDate(),
