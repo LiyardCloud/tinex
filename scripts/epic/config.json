@@ -1,0 +1,130 @@
+{
+  "defaultBase": "v2",
+  "componentPattern": "^(components|shared|modules)/.+\\.(tsx|jsx)$|(^|/)_?components/.+\\.(tsx|jsx)$",
+  "componentExclude": [
+    "prototype/",
+    "node_modules/"
+  ],
+  "repositoryGuardedDirs": [
+    "app/"
+  ],
+  "modelsDir": "core/models",
+  "checkCommands": [
+    {
+      "name": "type-check",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "type-check"
+      ]
+    },
+    {
+      "name": "lint",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "lint"
+      ]
+    },
+    {
+      "name": "test",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "--silent"
+      ]
+    },
+    {
+      "name": "test-epic",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "test:epic"
+      ]
+    },
+    {
+      "name": "build",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "build"
+      ]
+    }
+  ],
+  "visual": {
+    "viewports": {
+      "mobile": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "isMobile": true,
+        "hasTouch": true
+      },
+      "desktop": {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    "settleMs": 1800,
+    "ignoreConsole": [
+      "favicon",
+      "Download the React DevTools"
+    ],
+    "emulator": null,
+    "apps": {
+      "prototype": {
+        "cwd": "prototype",
+        "cmd": [
+          "npm",
+          "run",
+          "dev",
+          "--",
+          "-p",
+          "3100"
+        ],
+        "url": "http://localhost:3100",
+        "themes": [
+          "dark",
+          "light"
+        ],
+        "initScript": {
+          "localStorageKey": "tinex-proto:prefs",
+          "value": {
+            "theme": "{theme}",
+            "baseCurrency": "UAH",
+            "locale": "uk-UA"
+          }
+        }
+      },
+      "v2": {
+        "cwd": ".",
+        "cmd": [
+          "npm",
+          "run",
+          "dev",
+          "--",
+          "-p",
+          "3200"
+        ],
+        "url": "http://localhost:3200",
+        "themes": [
+          "dark"
+        ],
+        "initScript": null
+      }
+    }
+  },
+  "review": {
+    "cmd": "claude",
+    "timeoutMs": 1800000,
+    "allowedTools": "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+  }
+}
