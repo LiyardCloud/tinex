@@ -1,22 +1,23 @@
 'use client';
 
-import { createContext, useCallback, useContext } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthProvider';
+import { setPrefs, usePrefs } from '@/lib/prefs';
 import { QUERY_KEYS } from './queryKeys';
-import { transactionRepository } from '@/core/repositories/TransactionRepository';
-import { accountRepository } from '@/core/repositories/AccountRepository';
-import { categoryRepository } from '@/core/repositories/CategoryRepository';
-import { tagRepository } from '@/core/repositories/TagRepository';
-import { userSettingsRepository } from '@/core/repositories/UserSettingsRepository';
-import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
-import { Transaction, Account, Category, Tag, UserSettings, ScheduledTransaction } from '@/core/models';
+import {
+  useAccountsQuery,
+  useCategoriesQuery,
+  useScheduledQuery,
+  useTransactionsQuery,
+  useUserSettingsQuery,
+} from '@/hooks/data/queries';
+import { Transaction, Account, Category, UserSettings, ScheduledTransaction } from '@/core/models';
 
 interface AppDataContextValue {
   transactions: Transaction[];
   accounts: Account[];
   categories: Category[];
-  tags: Tag[];
   userSettings: UserSettings | null;
   scheduledTransactions: ScheduledTransaction[];
   dataLoading: boolean;
@@ -24,7 +25,6 @@ interface AppDataContextValue {
   refreshTransactions: () => Promise<void>;
   refreshAccounts: () => Promise<void>;
   refreshCategories: () => Promise<void>;
-  refreshTags: () => Promise<void>;
   refreshUserSettings: () => Promise<void>;
   refreshScheduledTransactions: () => Promise<void>;
 }
@@ -36,67 +36,30 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const uid = user?.uid ?? null;
 
-  const { data: transactions = [], isLoading: txLoading } = useQuery({
-    queryKey: QUERY_KEYS.transactions(uid ?? ''),
-    queryFn: () => transactionRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
+  // Legacy context for not-yet-ported screens: the same queries as hooks/data, so both stay in sync.
+  const { data: transactions = [], isLoading: txLoading } = useTransactionsQuery();
+  const { data: accounts = [], isLoading: accLoading } = useAccountsQuery();
+  const { data: categories = [], isLoading: catLoading } = useCategoriesQuery();
+  const { data: userSettings = null, isLoading: settingsLoading } = useUserSettingsQuery();
 
-  const { data: accounts = [], isLoading: accLoading } = useQuery({
-    queryKey: QUERY_KEYS.accounts(uid ?? ''),
-    queryFn: () => accountRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: categories = [], isLoading: catLoading } = useQuery({
-    queryKey: QUERY_KEYS.categories(uid ?? ''),
-    queryFn: async () => {
-      const cats = await categoryRepository.getByUserId(uid!);
-      if (cats.length === 0) {
-        // getDocs can return an empty cached snapshot when offline. Seed defaults only
-        // when the server confirms the user has no categories — otherwise they get duplicated.
-        let hasOnServer: boolean;
-        try {
-          hasOnServer = await categoryRepository.hasAnyOnServer(uid!);
-        } catch {
-          return cats;
-        }
-        if (!hasOnServer) {
-          await categoryRepository.createDefaultCategories(uid!);
-        }
-        return categoryRepository.getByUserId(uid!);
-      }
-      return cats;
-    },
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: tags = [], isLoading: tagLoading } = useQuery({
-    queryKey: QUERY_KEYS.tags(uid ?? ''),
-    queryFn: () => tagRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: userSettings = null, isLoading: settingsLoading } = useQuery({
-    queryKey: QUERY_KEYS.userSettings(uid ?? ''),
-    queryFn: () => userSettingsRepository.getOrCreate(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: scheduledTransactions = [], isLoading: schedLoading } = useQuery({
-    queryKey: QUERY_KEYS.scheduledTransactions(uid ?? ''),
-    queryFn: () => scheduledTransactionRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
+  // Money formatting reads the local prefs; base currency and number format are the user's settings (Settings,
+  // TNX-97), so they follow the account across devices and sign-ins. Copy them into the prefs whenever they differ;
+  // Settings saves through useUpdateSettings, which updates the cached settings first.
+  const prefs = usePrefs();
+  const settingsBase = userSettings?.baseCurrency;
+  const settingsLocale = userSettings?.numberFormat;
+  useEffect(() => {
+    if (settingsBase && settingsBase !== prefs.baseCurrency) setPrefs({ baseCurrency: settingsBase });
+  }, [settingsBase, prefs.baseCurrency]);
+  useEffect(() => {
+    if (settingsLocale && settingsLocale !== prefs.locale) setPrefs({ locale: settingsLocale });
+  }, [settingsLocale, prefs.locale]);
+  const { data: allScheduled, isLoading: schedLoading } = useScheduledQuery();
+  // The query also returns ended (inactive) payments for v2 «Ended»; legacy screens keep seeing active ones only.
+  const scheduledTransactions = useMemo(() => (allScheduled ?? []).filter((s) => s.isActive), [allScheduled]);
 
   // True only on first load (no cached data yet); false instantly when cache is warm
-  const dataLoading = !!uid && (txLoading || accLoading || catLoading || tagLoading || settingsLoading || schedLoading);
+  const dataLoading = !!uid && (txLoading || accLoading || catLoading || settingsLoading || schedLoading);
 
   const refreshTransactions = useCallback(async () => {
     if (!uid) return;
@@ -114,11 +77,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const refreshCategories = useCallback(async () => {
     if (!uid) return;
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.categories(uid) });
-  }, [queryClient, uid]);
-
-  const refreshTags = useCallback(async () => {
-    if (!uid) return;
-    await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tags(uid) });
   }, [queryClient, uid]);
 
   const refreshUserSettings = useCallback(async () => {
@@ -142,7 +100,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         transactions,
         accounts,
         categories,
-        tags,
         userSettings,
         scheduledTransactions,
         dataLoading,
@@ -150,7 +107,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         refreshTransactions,
         refreshAccounts,
         refreshCategories,
-        refreshTags,
         refreshUserSettings,
         refreshScheduledTransactions,
       }}

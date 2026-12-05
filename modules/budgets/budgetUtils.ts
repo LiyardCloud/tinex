@@ -5,10 +5,13 @@
 
 import { BudgetPeriod } from '@/core/models';
 
+/** Periods found in Firestore: v2 offers week / month only, older budgets may still be day / year. */
+type StoredBudgetPeriod = BudgetPeriod | 'day' | 'year';
+
 /**
  * Get the start and end dates for the current period
  */
-export function getCurrentPeriodDates(period: BudgetPeriod, referenceDate: Date = new Date()): {
+export function getCurrentPeriodDates(period: StoredBudgetPeriod, referenceDate: Date = new Date()): {
   start: Date;
   end: Date;
 } {
@@ -58,7 +61,7 @@ export function getCurrentPeriodDates(period: BudgetPeriod, referenceDate: Date 
 /**
  * Get the label for a budget period
  */
-export function getPeriodLabel(period: BudgetPeriod): string {
+export function getPeriodLabel(period: StoredBudgetPeriod): string {
   switch (period) {
     case 'day':
       return 'Daily';

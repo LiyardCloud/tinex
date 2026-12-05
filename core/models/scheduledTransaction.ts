@@ -1,9 +1,11 @@
 import { Currency } from './account';
 import { TransactionType } from './transaction';
 
-export type RecurrenceType = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+/** v2 repeat options (S1): no daily. Older documents may still hold `daily`; they are read as is, never migrated. */
+export type RecurrenceType = 'once' | 'weekly' | 'monthly' | 'yearly';
 
-export const RECURRENCE_LABELS: Record<RecurrenceType, string> = {
+/** Labels of stored values, older daily ones included. */
+export const RECURRENCE_LABELS: Record<string, string> = {
   once:    'Once',
   daily:   'Daily',
   weekly:  'Weekly',
@@ -28,6 +30,7 @@ export interface ScheduledTransaction {
   endDate?: Date;
   // Status
   isActive: boolean;
+  /** Legacy v1 field (the old «run now» button). Kept only because model fields are never removed before the v2 release; v2 neither reads nor writes it. */
   lastExecutedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -57,7 +60,11 @@ export interface UpdateScheduledTransactionInput {
   fee?: number;
   nextDate?: Date;
   recurrence?: RecurrenceType;
-  endDate?: Date;
+  /** `null` removes the end date. */
+  endDate?: Date | null;
+  /** Currency of the amount: the account's, set again when the payment moves to another account. */
+  currency?: Currency;
   isActive?: boolean;
+  /** Legacy v1 field, see ScheduledTransaction. */
   lastExecutedAt?: Date;
 }

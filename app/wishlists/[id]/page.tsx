@@ -1,383 +1,124 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import BottomNav from '@/shared/components/layout/BottomNav';
-import { useAuth } from '@/app/_providers/AuthProvider';
-import PageHeader from '@/shared/components/layout/PageHeader';
-import { Card, CardContent, CardHeader } from '@/shared/components/ui/Card';
-import { Button } from '@/shared/components/ui';
-import Modal from '@/shared/components/ui/Modal';
-import AddWishlistItemForm from '@/modules/wishlists/AddWishlistItemForm';
-import EditWishlistItemForm from '@/modules/wishlists/EditWishlistItemForm';
-import WishlistItemComponent from '@/shared/components/ui/WishlistItem';
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  Check,
-  X,
-} from 'lucide-react';
-import { wishlistRepository } from '@/core/repositories/WishlistRepository';
-import { wishlistItemRepository } from '@/core/repositories/WishlistItemRepository';
-import { categoryRepository } from '@/core/repositories/CategoryRepository';
-import { userSettingsRepository } from '@/core/repositories/UserSettingsRepository';
-import {
-  Wishlist,
-  WishlistItem,
-  CreateWishlistItemInput,
-  UpdateWishlistItemInput,
-  Category,
-  UserSettings,
-  CURRENCIES,
-} from '@/core/models';
-import {
-  calculateTotalAmount,
-  calculateConfirmedAmount,
-} from '@/shared/utils/wishlistCalculations';
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Gift, Pencil, Plus } from "lucide-react";
+import { IconTile } from "@/components/tinex/icon-tile";
+import { EmptyState, LoadError, ScreenSkeleton } from "@/components/tinex/states";
+import { Button } from "@/components/ui/button";
+import type { Currency } from "@/core/models";
+import { useFinanceData } from "@/hooks/data";
+import { iconByName } from "@/lib/icons";
+import type { FinanceData, WishView } from "@/modules/finance";
+import { useWishlists, WishGroups, WishItemDialog, WishlistDialog, type WishlistView, WishSummary } from "@/modules/wishlists";
 
-export default function WishlistDetailPage() {
-  const params = useParams();
-  const wishlistId = params.id as string;
-  const { user, authLoading } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [wishlist, setWishlist] = useState<Wishlist | null>(null);
-  const [items, setItems] = useState<WishlistItem[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
-  const [totalAmount, setTotalAmount] = useState(0);
-  const [confirmedAmount, setConfirmedAmount] = useState(0);
-  const [showAddItemModal, setShowAddItemModal] = useState(false);
-  const [editingItem, setEditingItem] = useState<WishlistItem | null>(null);
-  const [editingName, setEditingName] = useState(false);
-  const [newName, setNewName] = useState('');
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!user?.uid) return;
-    loadData(user.uid);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, wishlistId]);
-
-  const loadData = async (userId: string) => {
-    setLoading(true);
-    try {
-      const [wishlistData, itemsData, categoriesData, settingsData] = await Promise.all([
-        wishlistRepository.getById(wishlistId),
-        wishlistItemRepository.getByWishlistId(wishlistId),
-        categoryRepository.getByUserId(userId),
-        userSettingsRepository.get(userId),
-      ]);
-
-      if (!wishlistData || wishlistData.userId !== userId) {
-        router.push('/wishlists');
-        return;
-      }
-
-      setWishlist(wishlistData);
-      setItems(itemsData);
-      setCategories(categoriesData);
-      setUserSettings(settingsData);
-      setNewName(wishlistData.name);
-
-      // Calculate totals
-      const userCurrency = settingsData?.baseCurrency || 'USD';
-      const total = await calculateTotalAmount(itemsData, userCurrency);
-      const confirmed = await calculateConfirmedAmount(itemsData, userCurrency);
-      setTotalAmount(total);
-      setConfirmedAmount(confirmed);
-    } catch (error) {
-      console.error('Failed to load wishlist:', error);
-    } finally {
-      setLoading(false);
-    }
+/**
+ * One wishlist (W1). Prod: Total Amount and Confirmed cards, a full-width Add Item
+ * button, Confirmed and Wishlist sections, a tap toggled Confirmed.
+ * Here: the same summary as the overview but for this list (with the Runway line), Confirmed /
+ * Wishes / Bought; the star toggles Confirmed, the row opens Edit. Desktop: summary in the rail.
+ */
+export default function WishlistPage() {
+  const finance = useFinanceData();
+  const wishes = useWishlists();
+  const { id } = useParams<{ id: string }>();
+  const list = wishes.lists?.find((w) => w.id === id);
+  const error = finance.error || wishes.error;
+  const retry = () => {
+    finance.retry();
+    wishes.retry();
   };
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-28 md:max-w-6xl md:px-8 md:pt-10 md:pb-10">
+      {error ? (
+        <LoadError onRetry={retry} />
+      ) : !finance.data || !wishes.lists ? (
+        <ScreenSkeleton rows={4} />
+      ) : list ? (
+        <ListView data={finance.data} base={finance.base} list={list} lists={wishes.lists} items={wishes.items} />
+      ) : (
+        <EmptyState
+          icon={Gift}
+          title="List not found"
+          description="It may have been deleted."
+          className="py-16"
+          action={
+            <Button size="sm" variant="outline" render={<Link href="/wishlists" />}>
+              Back to wishlists
+            </Button>
+          }
+        />
+      )}
+    </div>
+  );
+}
 
-  const handleAddItem = async (data: CreateWishlistItemInput) => {
-    if (!user) return;
-
-    try {
-      await wishlistItemRepository.create(user.uid, wishlistId, data);
-      await loadData(user.uid);
-      setShowAddItemModal(false);
-    } catch (error) {
-      console.error('Failed to add item:', error);
-    }
-  };
-
-  const handleToggleConfirmed = async (itemId: string) => {
-    if (!user) return;
-
-    try {
-      await wishlistItemRepository.toggleConfirmed(itemId);
-      await loadData(user.uid);
-    } catch (error) {
-      console.error('Failed to toggle confirmed:', error);
-    }
-  };
-
-  const handleEditItem = async (data: UpdateWishlistItemInput) => {
-    if (!user || !editingItem) return;
-
-    try {
-      await wishlistItemRepository.update(editingItem.id, data);
-      await loadData(user.uid);
-      setEditingItem(null);
-    } catch (error) {
-      console.error('Failed to update item:', error);
-    }
-  };
-
-  const handleDeleteItem = async () => {
-    if (!user || !editingItem) return;
-
-    try {
-      await wishlistItemRepository.delete(editingItem.id);
-      await loadData(user.uid);
-      setEditingItem(null);
-    } catch (error) {
-      console.error('Failed to delete item:', error);
-    }
-  };
-
-  const handleSaveName = async () => {
-    if (!user || !wishlist) return;
-
-    try {
-      await wishlistRepository.update(wishlist.id, { name: newName });
-      await loadData(user.uid);
-      setEditingName(false);
-    } catch (error) {
-      console.error('Failed to update name:', error);
-    }
-  };
-
-  const handleDeleteWishlist = async () => {
-    if (!user || !wishlist) return;
-    if (!confirm('Are you sure you want to delete this wishlist? All items will be deleted.'))
-      return;
-
-    try {
-      await wishlistItemRepository.deleteAllForWishlist(wishlist.id);
-      await wishlistRepository.delete(wishlist.id);
-      router.push('/wishlists');
-    } catch (error) {
-      console.error('Failed to delete wishlist:', error);
-    }
-  };
-
-  const getCurrencySymbol = (currency: string) => {
-    return CURRENCIES.find((c) => c.value === currency)?.symbol || currency;
-  };
-
-  if (authLoading || loading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="container max-w-2xl mx-auto p-4 pb-20">
-          <p className="text-center text-muted-foreground">Loading...</p>
-        </div>
-        <BottomNav />
-      </div>
-    );
-  }
-
-  if (!wishlist) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="container max-w-2xl mx-auto p-4 pb-20">
-          <p className="text-center text-muted-foreground">Wishlist not found</p>
-        </div>
-        <BottomNav />
-      </div>
-    );
-  }
-
-  const userCurrency = userSettings?.baseCurrency || 'USD';
-  const currencySymbol = getCurrencySymbol(userCurrency);
+function ListView({ data, base, list, lists, items }: { data: FinanceData; base: Currency; list: WishlistView; lists: WishlistView[]; items: WishView[] }) {
+  const [editing, setEditing] = useState(false);
+  // The last opened item stays while the dialog closes, so its title does not flip to «New wish».
+  const [dialog, setDialog] = useState<{ open: boolean; item?: WishView }>({ open: false });
+  const openItem = (item?: WishView) => setDialog({ open: true, item });
+  const own = useMemo(() => items.filter((i) => i.wishlistId === list.id), [items, list.id]);
+  const summary = <WishSummary data={data} base={base} items={own} />;
+  const add = (
+    <Button size="sm" variant="outline" onClick={() => openItem()}>
+      <Plus />
+      Add wish
+    </Button>
+  );
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <PageHeader
-        title={editingName ? '' : wishlist.name}
-        description={wishlist.description || undefined}
-        onBack={() => router.push('/wishlists')}
-        rightElement={
-          editingName ? (
-            <div className="flex items-center gap-1">
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="text-sm font-medium bg-transparent border-b border-primary focus:outline-none px-1"
-                autoFocus
-              />
-              <button
-                onClick={handleSaveName}
-                className="p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors"
-              >
-                <Check className="h-4 w-4 text-success" />
-              </button>
-              <button
-                onClick={() => { setNewName(wishlist.name); setEditingName(false); }}
-                className="p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors"
-              >
-                <X className="h-4 w-4 text-destructive" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setEditingName(true)}
-                className="p-1.5 hover:bg-white/[0.06] rounded-lg transition-colors text-muted-foreground hover:text-foreground"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-              <button
-                onClick={handleDeleteWishlist}
-                className="p-1.5 hover:bg-destructive/10 rounded-lg transition-colors text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          )
-        }
-      />
-      <div className="container max-w-2xl mx-auto p-4">
-
-        {/* Statistics */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <Card>
-            <CardHeader className="pb-2">
-              <p className="text-sm text-muted-foreground">Total Amount</p>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold text-primary">
-                {currencySymbol}
-                {totalAmount.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <p className="text-sm text-muted-foreground">Confirmed</p>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold text-success">
-                {currencySymbol}
-                {confirmedAmount.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Add Item Button */}
-        <Button onClick={() => setShowAddItemModal(true)} className="w-full mb-4">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Item
+    <>
+      <header className="mb-6 flex items-center gap-3">
+        <Button variant="ghost" size="icon" aria-label="Back to wishlists" render={<Link href="/wishlists" />}>
+          <ArrowLeft />
         </Button>
+        <IconTile icon={iconByName(list.icon)} color={list.color} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-heading font-semibold text-2xl tracking-tight">{list.name}</h1>
+          {list.description && <p className="truncate text-muted-foreground text-xs">{list.description}</p>}
+        </div>
+        <span className="hidden md:block">{own.length > 0 && add}</span>
+        <Button variant="outline" size="icon" aria-label="Edit list" onClick={() => setEditing(true)}>
+          <Pencil />
+        </Button>
+      </header>
 
-        {/* Items List */}
-        {items.length === 0 ? (
-          <Card>
-            <CardContent className="p-8 text-center">
-              <p className="text-muted-foreground">No items yet</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-6">
-            {/* Confirmed Items Section */}
-            {items.filter(item => item.isConfirmed).length > 0 && (
-              <div>
-                <h2 className="text-sm font-semibold text-success mb-2 px-1">Confirmed</h2>
-                <Card>
-                  <CardContent className="p-0">
-                    <div className="divide-y divide-border">
-                      {items
-                        .filter(item => item.isConfirmed)
-                        .map((item) => {
-                          const category = categories.find((c) => c.id === item.categoryId);
-                          return (
-                            <WishlistItemComponent
-                              key={item.id}
-                              item={item}
-                              category={category}
-                              onClick={() => handleToggleConfirmed(item.id)}
-                              onEdit={(e) => {
-                                e.stopPropagation();
-                                setEditingItem(item);
-                              }}
-                            />
-                          );
-                        })}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            {/* Other Items Section */}
-            {items.filter(item => !item.isConfirmed).length > 0 && (
-              <div>
-                <h2 className="text-sm font-semibold text-muted-foreground mb-2 px-1">Wishlist</h2>
-                <Card>
-                  <CardContent className="p-0">
-                    <div className="divide-y divide-border">
-                      {items
-                        .filter(item => !item.isConfirmed)
-                        .map((item) => {
-                          const category = categories.find((c) => c.id === item.categoryId);
-                          return (
-                            <WishlistItemComponent
-                              key={item.id}
-                              item={item}
-                              category={category}
-                              onClick={() => handleToggleConfirmed(item.id)}
-                              onEdit={(e) => {
-                                e.stopPropagation();
-                                setEditingItem(item);
-                              }}
-                            />
-                          );
-                        })}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
+      {own.length === 0 ? (
+        <EmptyState
+          icon={Gift}
+          title="Nothing here yet"
+          description="Add what you want to buy for this list. Star it when you plan to buy it soon."
+          className="py-16"
+          action={
+            <Button size="sm" onClick={() => openItem()}>
+              <Plus />
+              Add wish
+            </Button>
+          }
+        />
+      ) : (
+        <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start md:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="md:hidden">{summary}</div>
+            <div className="md:hidden [&>button]:w-full">{add}</div>
+            <WishGroups data={data} items={own} base={base} onOpen={(i) => openItem(i)} />
           </div>
-        )}
-      </div>
-
-      <BottomNav />
-
-      {/* Add Item Modal */}
-      <Modal isOpen={showAddItemModal} onClose={() => setShowAddItemModal(false)}>
-        <div className="p-6">
-          <h2 className="text-xl font-semibold mb-4">Add Item</h2>
-          <AddWishlistItemForm
-            categories={categories}
-            onSubmit={handleAddItem}
-            defaultCurrency={userCurrency}
-          />
+          <aside className="hidden flex-col gap-4 md:sticky md:top-10 md:flex">{summary}</aside>
         </div>
-      </Modal>
+      )}
 
-      {/* Edit Item Modal */}
-      <Modal isOpen={editingItem !== null} onClose={() => setEditingItem(null)}>
-        <div className="p-6">
-          <h2 className="text-xl font-semibold mb-4">Edit Item</h2>
-          {editingItem && (
-            <EditWishlistItemForm
-              item={editingItem}
-              categories={categories}
-              onSubmit={handleEditItem}
-              onDelete={handleDeleteItem}
-              onCancel={() => setEditingItem(null)}
-            />
-          )}
-        </div>
-      </Modal>
-    </div>
+      <WishlistDialog open={editing} onOpenChange={setEditing} list={list} itemCount={own.length} />
+      <WishItemDialog
+        open={dialog.open}
+        onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
+        data={data}
+        base={base}
+        lists={lists}
+        item={dialog.item}
+        listId={list.id}
+      />
+    </>
   );
 }

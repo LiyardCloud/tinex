@@ -48,6 +48,8 @@ export class TransactionRepository {
     if (input.exchangeRate !== undefined) transaction.exchangeRate = input.exchangeRate;
     if (input.fee !== undefined) transaction.fee = input.fee;
     if (input.pairId !== undefined) transaction.pairId = input.pairId;
+    if (input.marketRate !== undefined) transaction.marketRate = input.marketRate;
+    if (input.importId) transaction.importId = input.importId;
 
     const docRef = await addDoc(collection(db, this.collectionName), transaction);
 
@@ -346,6 +348,8 @@ export class TransactionRepository {
       exchangeRate: data.exchangeRate,
       fee: data.fee,
       pairId: data.pairId,
+      marketRate: data.marketRate,
+      importId: data.importId,
       createdAt: data.createdAt?.toDate() || new Date(),
       updatedAt: data.updatedAt?.toDate() || new Date(),
     };

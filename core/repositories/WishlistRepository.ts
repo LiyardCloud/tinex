@@ -42,6 +42,8 @@ class WishlistRepository {
       userId,
       name: input.name,
       description: input.description || '',
+      ...(input.icon ? { icon: input.icon } : {}),
+      ...(input.color ? { color: input.color } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -52,8 +54,10 @@ class WishlistRepository {
 
   async update(id: string, input: UpdateWishlistInput): Promise<void> {
     const docRef = doc(db, this.collectionName, id);
+    // Firestore rejects undefined values: only the fields that are set.
+    const fields = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined));
     await updateDoc(docRef, {
-      ...input,
+      ...fields,
       updatedAt: Timestamp.now(),
     });
   }

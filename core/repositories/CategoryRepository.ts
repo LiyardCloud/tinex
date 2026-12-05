@@ -28,13 +28,12 @@ export class CategoryRepository {
       name: input.name,
       type: input.type,
       icon: input.icon,
+      ...(input.iconName ? { iconName: input.iconName } : {}),
       color: input.color,
       isDefault: false,
       createdAt: Timestamp.fromDate(new Date()),
       updatedAt: Timestamp.fromDate(new Date()),
     };
-
-    if (input.parentId) category.parentId = input.parentId;
 
     const docRef = await addDoc(collection(db, this.collectionName), category);
     return docRef.id;
@@ -171,8 +170,8 @@ export class CategoryRepository {
       name: data.name,
       type: data.type,
       icon: data.icon,
+      ...(data.iconName ? { iconName: data.iconName } : {}),
       color: data.color,
-      parentId: data.parentId,
       isDefault: data.isDefault || false,
       createdAt: data.createdAt?.toDate() || new Date(),
       updatedAt: data.updatedAt?.toDate() || new Date(),

@@ -7,7 +7,7 @@ export const APP_DESCRIPTION = 'Personal Finance Manager';
 
 export const ROUTES = {
   HOME: '/',
-  DASHBOARD: '/dashboard',
+  DASHBOARD: '/',
   TRANSACTIONS: '/transactions',
   BUDGETS: '/budgets',
   CATEGORIES: '/categories',
@@ -24,6 +24,7 @@ export const FIREBASE_COLLECTIONS = {
   IMPORT_SOURCES: 'importSources',
   IMPORT_JOBS: 'importJobs',
   IMPORTED_TRANSACTIONS: 'importedTransactions',
+  IMPORT_BATCHES: 'importBatches',
   ACCOUNTS: 'accounts',
   TAGS: 'tags',
   WISHLISTS: 'wishlists',
@@ -66,6 +67,6 @@ export const FILE_UPLOAD = {
   },
 } as const;
 
-export const BUDGET_PERIODS = ['day', 'week', 'month', 'year'] as const;
+export const BUDGET_PERIODS = ['week', 'month'] as const;
 
 export const TRANSACTION_TYPES = ['income', 'expense', 'transfer'] as const;

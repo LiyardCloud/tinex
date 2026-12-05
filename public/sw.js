@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tinex-v1';
+const CACHE_NAME = 'tinex-v2';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/icon-192.png',

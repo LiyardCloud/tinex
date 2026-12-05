@@ -2,16 +2,13 @@
 
 import { PersistQueryClientProvider, PersistedClient } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
-import { makeQueryClient } from './queryClient';
+import { CACHE_BUSTER, makeQueryClient, shouldPersistQuery } from './queryClient';
 import { querySerializer } from './querySerializer';
 import { AuthProvider } from './AuthProvider';
 import { AppDataProvider } from './AppDataProvider';
-import { useSwipeNavigation } from '@/shared/hooks/useSwipeNavigation';
-
-function SwipeNavigationHandler() {
-  useSwipeNavigation();
-  return null;
-}
+import { ToastProvider } from '@/components/ui/toast';
+import { ConfirmProvider } from '@/components/tinex/confirm-dialog';
+import { AppShell } from '@/components/tinex/app-shell';
 
 // Singleton QueryClient — created once outside of render
 const queryClient = makeQueryClient();
@@ -35,12 +32,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
       persistOptions={{
         persister: persister!,
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        buster: CACHE_BUSTER,
+        dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
       }}
     >
       <AuthProvider queryClient={queryClient}>
         <AppDataProvider>
-          <SwipeNavigationHandler />
-          {children}
+          <ToastProvider position="top-center">
+            <ConfirmProvider>
+              <AppShell>{children}</AppShell>
+            </ConfirmProvider>
+          </ToastProvider>
         </AppDataProvider>
       </AuthProvider>
     </PersistQueryClientProvider>

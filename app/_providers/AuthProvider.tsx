@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { QueryClient } from '@tanstack/react-query';
 import { auth } from '@/lib/firebase';
+import { BARE_PATHS } from '@/lib/nav';
 
 interface AuthUser {
   uid: string;
@@ -40,7 +41,10 @@ export function AuthProvider({ children, queryClient }: AuthProviderProps) {
         });
       } else {
         setUser(null);
-        router.push('/auth');
+        // Signed-out Home goes to the landing; the landing and sign-in stay where they are.
+        const path = window.location.pathname;
+        if (path === '/') router.replace('/welcome');
+        else if (!BARE_PATHS.includes(path)) router.push('/auth');
       }
       setAuthLoading(false);
     });

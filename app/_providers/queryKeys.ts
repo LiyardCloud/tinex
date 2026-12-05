@@ -7,4 +7,13 @@ export const QUERY_KEYS = {
   tags:                   (userId: string) => [userId, 'tags']                   as const,
   userSettings:           (userId: string) => [userId, 'userSettings']           as const,
   scheduledTransactions:  (userId: string) => [userId, 'scheduledTransactions']  as const,
+  budgets:                (userId: string) => [userId, 'budgets']                as const,
+  wishlists:              (userId: string) => [userId, 'wishlists']              as const,
+  wishlistItems:          (userId: string) => [userId, 'wishlistItems']          as const,
+  importBatches:          (userId: string) => [userId, 'importBatches']          as const,
+  /** Hashes of imported statement rows; one query per source (bank) under it. */
+  importedTransactions:   (userId: string) => [userId, 'importedTransactions']   as const,
 } as const;
+
+/** Every entity with its own query (everything but `all`). */
+export type EntityKey = Exclude<keyof typeof QUERY_KEYS, 'all'>;

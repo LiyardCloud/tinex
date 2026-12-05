@@ -12,6 +12,8 @@ export interface Account {
   icon?: string;
   isDefault: boolean;
   isSaving?: boolean;
+  /** Hidden from lists, pickers and balances; its history stays. */
+  archived?: boolean;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +28,7 @@ export interface CreateAccountInput {
   icon?: string;
   isDefault?: boolean;
   isSaving?: boolean;
+  archived?: boolean;
   notes?: string;
 }
 
@@ -39,6 +42,7 @@ export interface UpdateAccountInput {
   icon?: string;
   isDefault?: boolean;
   isSaving?: boolean;
+  archived?: boolean;
   notes?: string;
 }
 
@@ -89,4 +93,20 @@ export function getAccountDefaults(type: AccountType): { icon: string; color: st
     icon: accountType?.defaultIcon || 'Wallet',
     color: accountType?.defaultColor || '#6b7280'
   };
+}
+
+/**
+ * Everything that changes when an account with history moves to another currency (ST1): the account, every
+ * transaction on it (transfer legs too, plus the market rate saved on the partner leg) and its scheduled
+ * payments. Built by `accountConversion` (modules/finance), written in one batch by the repository.
+ */
+export interface AccountConversionPlan {
+  accountId: string;
+  currency: Currency;
+  /** New stored balance, in the new currency. */
+  balance: number;
+  /** Units of the new currency per 1 unit of the old one: for documents the client did not load (paused scheduled payments). */
+  rate: number;
+  transactions: { id: string; amount?: number; currency?: Currency; fee?: number; exchangeRate?: number; marketRate?: number }[];
+  scheduled: { id: string; amount: number; currency: Currency }[];
 }

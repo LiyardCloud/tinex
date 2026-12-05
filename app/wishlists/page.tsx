@@ -1,207 +1,129 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import BottomNav from '@/shared/components/layout/BottomNav';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
-import { Button } from '@/shared/components/ui';
-import Modal from '@/shared/components/ui/Modal';
-import AddWishlistForm from '@/modules/wishlists/AddWishlistForm';
-import { Plus, ChevronDown } from 'lucide-react';
-import PageLoader from '@/shared/components/ui/PageLoader';
-import PageHeader from '@/shared/components/layout/PageHeader';
-import { wishlistRepository } from '@/core/repositories/WishlistRepository';
-import { wishlistItemRepository } from '@/core/repositories/WishlistItemRepository';
-import {
-  Wishlist,
-  WishlistItem,
-  CreateWishlistInput,
-  CURRENCIES,
-} from '@/core/models';
-import { calculateTotalAmount } from '@/shared/utils/wishlistCalculations';
-import { useAuth } from '@/app/_providers/AuthProvider';
-import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ChevronRight, Gift, Plus } from "lucide-react";
+import { IconTile } from "@/components/tinex/icon-tile";
+import { Money } from "@/components/tinex/money";
+import { EmptyState, LoadError, ScreenSkeleton } from "@/components/tinex/states";
+import { WidgetCard } from "@/components/tinex/widget-card";
+import { Button } from "@/components/ui/button";
+import type { Currency } from "@/core/models";
+import { useFinanceData } from "@/hooks/data";
+import { iconByName } from "@/lib/icons";
+import { type FinanceData, wishTotals, type WishView } from "@/modules/finance";
+import { listCountLabel, useWishlists, WishlistDialog, type WishlistView, WishSummary } from "@/modules/wishlists";
 
+/**
+ * Wishlists (W1). Prod: cards of lists (name, description, item count), a list page with Total and
+ * Confirmed cards, Confirmed / Wishlist sections; a tap toggled Confirmed.
+ * Here (decisions 01.12): lists, each with its own page and its own icon and colour (rev2: the
+ * one-page "flat" option was dropped). Confirmed stays ("planning to buy soon"), Bought is added;
+ * the summary shows what buying the confirmed ones does to Runway. Desktop: summary in the rail.
+ */
 export default function WishlistsPage() {
-  const router = useRouter();
-  const { user, authLoading } = useAuth();
-  const { userSettings, dataLoading } = useAppData();
-  const [wishlists, setWishlists] = useState<Wishlist[]>([]);
-  const [wishlistItems, setWishlistItems] = useState<Record<string, WishlistItem[]>>({});
-  const [wishlistTotals, setWishlistTotals] = useState<Record<string, number>>({});
-  const [wishlistsLoading, setWishlistsLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [expandedWishlists, setExpandedWishlists] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (user?.uid) {
-      loadData(user.uid);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
-
-  const loadData = async (userId: string) => {
-    setWishlistsLoading(true);
-    try {
-      const wishlistsData = await wishlistRepository.getAll(userId);
-      setWishlists(wishlistsData);
-
-      // Load items for each wishlist
-      const itemsMap: Record<string, WishlistItem[]> = {};
-      const totalsMap: Record<string, number> = {};
-
-      for (const wishlist of wishlistsData) {
-        const items = await wishlistItemRepository.getByWishlistId(wishlist.id);
-        itemsMap[wishlist.id] = items;
-
-        const userCurrency = userSettings?.baseCurrency || 'USD';
-        const total = await calculateTotalAmount(items, userCurrency);
-        totalsMap[wishlist.id] = total;
-      }
-
-      setWishlistItems(itemsMap);
-      setWishlistTotals(totalsMap);
-    } catch (error) {
-      console.error('Failed to load wishlists:', error);
-    } finally {
-      setWishlistsLoading(false);
-    }
+  const finance = useFinanceData();
+  const wishes = useWishlists();
+  const error = finance.error || wishes.error;
+  const retry = () => {
+    finance.retry();
+    wishes.retry();
   };
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-28 md:max-w-6xl md:px-8 md:pt-10 md:pb-10">
+      {error ? (
+        <LoadError onRetry={retry} />
+      ) : finance.data && wishes.lists ? (
+        <Wishlists data={finance.data} base={finance.base} lists={wishes.lists} items={wishes.items} />
+      ) : (
+        <ScreenSkeleton rows={4} />
+      )}
+    </div>
+  );
+}
 
-  const handleAddWishlist = async (data: CreateWishlistInput) => {
-    if (!user) return;
+function Wishlists({ data, base, lists, items }: { data: FinanceData; base: Currency; lists: WishlistView[]; items: WishView[] }) {
+  const [newList, setNewList] = useState(false);
+  const empty = lists.length === 0;
+  // Items of lists that no longer exist (deleted by the old app without its items) are not counted.
+  const shown = useMemo(() => {
+    const ids = new Set(lists.map((l) => l.id));
+    return items.filter((i) => ids.has(i.wishlistId));
+  }, [lists, items]);
+  const add = () => setNewList(true);
 
-    try {
-      await wishlistRepository.create(user.uid, data);
-      await loadData(user.uid);
-      setShowAddModal(false);
-    } catch (error) {
-      console.error('Failed to create wishlist:', error);
-    }
-  };
-
-  const getCurrencySymbol = (currency: string) => {
-    return CURRENCIES.find((c) => c.value === currency)?.symbol || currency;
-  };
-
-  const toggleExpanded = (wishlistId: string) => {
-    const newExpanded = new Set(expandedWishlists);
-    if (newExpanded.has(wishlistId)) {
-      newExpanded.delete(wishlistId);
-    } else {
-      newExpanded.add(wishlistId);
-    }
-    setExpandedWishlists(newExpanded);
-  };
-
-  if (authLoading || dataLoading || wishlistsLoading) return <PageLoader />;
-
-  const userCurrency = userSettings?.baseCurrency || 'USD';
-  const currencySymbol = getCurrencySymbol(userCurrency);
+  const summary = <WishSummary data={data} base={base} items={shown} />;
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <PageHeader
-        title="Wishlists"
-        description="Track items you want to buy"
-        rightElement={
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
-          >
-            <Plus className="h-4 w-4" />
-            New
-          </button>
-        }
-      />
-      <div className="container max-w-2xl mx-auto p-4">
-
-        {/* Wishlists */}
-        {wishlists.length === 0 ? (
-          <Card>
-            <CardContent className="p-8 text-center">
-              <p className="text-muted-foreground mb-4">No wishlists yet</p>
-              <Button onClick={() => setShowAddModal(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Create your first wishlist
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {wishlists.map((wishlist) => {
-              const items = wishlistItems[wishlist.id] || [];
-              const total = wishlistTotals[wishlist.id] || 0;
-              const isExpanded = expandedWishlists.has(wishlist.id);
-              const displayItems = isExpanded ? items : items.slice(0, 3);
-              const hasMore = items.length > 3;
-
-              return (
-                <Card key={wishlist.id} className="overflow-hidden">
-                  <CardHeader
-                    className="cursor-pointer hover:bg-muted/30 transition-colors"
-                    onClick={() => router.push(`/wishlists/${wishlist.id}`)}
-                  >
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">{wishlist.name}</CardTitle>
-                      <p className="text-lg font-semibold text-primary">
-                        {currencySymbol}
-                        {total.toFixed(2)}
-                      </p>
-                    </div>
-                  </CardHeader>
-
-                  {items.length > 0 && (
-                    <CardContent className="pt-0">
-                      <div className="space-y-2">
-                        {displayItems.map((item) => {
-                          const itemCurrencySymbol = getCurrencySymbol(item.currency);
-
-                          return (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between text-sm py-2 border-b border-border last:border-0"
-                            >
-                              <span className="text-foreground">{item.name}</span>
-                              <span className="text-muted-foreground">
-                                {itemCurrencySymbol}
-                                {item.amount.toFixed(2)}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {hasMore && !isExpanded && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleExpanded(wishlist.id);
-                          }}
-                          className="w-full mt-3 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center justify-center gap-1"
-                        >
-                          Show more ({items.length - 3} more)
-                          <ChevronDown className="h-3 w-3" />
-                        </button>
-                      )}
-                    </CardContent>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
+    <>
+      <header className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="font-heading font-semibold text-2xl tracking-tight">Wishlists</h1>
+        {!empty && (
+          <Button size="sm" variant="outline" onClick={add}>
+            <Plus />
+            New list
+          </Button>
         )}
-      </div>
+      </header>
 
-      <BottomNav />
-
-      {/* Add Wishlist Modal */}
-      <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)}>
-        <div className="p-6">
-          <h2 className="text-xl font-semibold mb-4">Create Wishlist</h2>
-          <AddWishlistForm onSubmit={handleAddWishlist} />
+      {empty ? (
+        <EmptyState
+          icon={Gift}
+          title="No wishlists yet"
+          description="Make a list for a goal — a trip, a home office, gifts — and add what you want to buy."
+          className="py-16"
+          action={
+            <Button size="sm" onClick={add}>
+              <Plus />
+              New list
+            </Button>
+          }
+        />
+      ) : (
+        <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start md:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="md:hidden">{summary}</div>
+            <Lists data={data} lists={lists} items={shown} base={base} />
+          </div>
+          <aside className="hidden flex-col gap-4 md:sticky md:top-10 md:flex">{summary}</aside>
         </div>
-      </Modal>
-    </div>
+      )}
+
+      <WishlistDialog open={newList} onOpenChange={setNewList} />
+    </>
+  );
+}
+
+/** One row per list: name, how many open wishes, open total and the confirmed (planned) part. */
+function Lists({ data, lists, items, base }: { data: FinanceData; lists: WishlistView[]; items: WishView[]; base: Currency }) {
+  return (
+    <WidgetCard title="Lists" action={<span className="text-muted-foreground text-xs">{lists.length}</span>} list>
+      {lists.map((w) => {
+        const own = items.filter((i) => i.wishlistId === w.id);
+        const t = wishTotals(data, own, base);
+        return (
+          <Link
+            key={w.id}
+            href={`/wishlists/${w.id}`}
+            className="flex items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <IconTile icon={iconByName(w.icon)} color={w.color} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium text-sm">{w.name}</span>
+              <span className="block truncate text-muted-foreground text-xs">{listCountLabel(t.count, own.length)}</span>
+            </span>
+            <span className="flex shrink-0 flex-col items-end">
+              <Money amount={t.open} currency={base} whole className="font-semibold text-sm" />
+              {t.confirmed > 0 && (
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  <Money amount={t.confirmed} currency={base} whole /> planned
+                </span>
+              )}
+            </span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
+        );
+      })}
+    </WidgetCard>
   );
 }

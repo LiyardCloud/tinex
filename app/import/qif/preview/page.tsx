@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import BottomNav from '@/shared/components/layout/BottomNav';
-import { Card, CardContent } from '@/shared/components/ui/Card';
-import { Button } from '@/shared/components/ui';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
   ChevronRight,
@@ -25,6 +24,7 @@ import { Category, Account, CURRENCIES, SYSTEM_CATEGORIES, CreateCategoryInput, 
 import { cn } from '@/shared/utils/cn';
 import { CATEGORY_ICONS, ICON_OPTIONS } from '@/shared/config/icons';
 import { matchCategoryByName } from '@/shared/utils/categoryMatcher';
+import { toastManager } from '@/components/ui/toast';
 
 const CATEGORY_COLORS = [
   '#ef4444', // red
@@ -309,7 +309,7 @@ export default function QIFPreviewPage() {
       (t) => t.selected
     );
     if (selectedTransactions.length === 0) {
-      alert('Please select at least one transaction to import');
+      toastManager.add({ type: 'info', title: 'Select at least one transaction to import' });
       return;
     }
 
@@ -386,7 +386,6 @@ export default function QIFPreviewPage() {
               date: txn.date,
               merchantName: txn.memo || description,
               categoryId: txn.categoryId || '',
-              tags: [],
             },
             currency
           );
@@ -427,7 +426,6 @@ export default function QIFPreviewPage() {
                     date: txn.date,
                     merchantName: pairedDescription,
                     categoryId: pairedCategoryId || '',
-                    tags: [],
                   },
                   targetAccount.currency
                 );
@@ -468,7 +466,7 @@ export default function QIFPreviewPage() {
       }
     } catch (error) {
       console.error('Error importing transactions:', error);
-      alert('Failed to import transactions');
+      toastManager.add({ type: 'error', title: "Couldn't import the transactions", description: 'Check your connection and try again.', actionProps: { children: 'Retry', onClick: () => void handleImportCurrentAccount() } });
     } finally {
       setImporting(false);
       setImportProgress({ current: 0, total: 0 });
@@ -485,7 +483,6 @@ export default function QIFPreviewPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">Loading...</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -496,7 +493,6 @@ export default function QIFPreviewPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">No data found</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -980,7 +976,6 @@ export default function QIFPreviewPage() {
         </>
       )}
 
-      <BottomNav />
     </div>
   );
 }

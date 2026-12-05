@@ -1,0 +1,527 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`modules/finance golden numbers on the seed Available and Total 1`] = `
+{
+  "available": 186642.19,
+  "total": 540090.13,
+}
+`;
+
+exports[`modules/finance golden numbers on the seed Budgets 1`] = `
+{
+  "limit": 25825,
+  "rows": [
+    [
+      "bud-2",
+      "over",
+      1011.03,
+      -311.03,
+    ],
+    [
+      "bud-4",
+      "ahead",
+      61.17,
+      88.83,
+    ],
+    [
+      "bud-1",
+      "ahead",
+      3161.63,
+      8838.37,
+    ],
+    [
+      "bud-3",
+      "ok",
+      114.29,
+      1885.71,
+    ],
+    [
+      "bud-5",
+      "ok",
+      0,
+      2500,
+    ],
+  ],
+  "spent": 6447.76,
+}
+`;
+
+exports[`modules/finance golden numbers on the seed Category breakdown, spending chart, insights 1`] = `
+{
+  "breakdown": [
+    [
+      "cat-rent",
+      16000,
+      16000,
+      1,
+    ],
+    [
+      "cat-groceries",
+      3161.63,
+      2680.64,
+      4,
+    ],
+    [
+      "cat-shopping",
+      2538.42,
+      4505.68,
+      1,
+    ],
+    [
+      "cat-cafe",
+      633.28,
+      0,
+      3,
+    ],
+    [
+      "cat-subs",
+      456.09,
+      456.09,
+      1,
+    ],
+    [
+      "cat-transport",
+      114.29,
+      88.05,
+      2,
+    ],
+  ],
+  "insights": [
+    "daily",
+    "up",
+    "down",
+    "largest",
+    "budgets",
+  ],
+  "spending": [
+    {
+      "label": "1 Dec",
+      "previous": 16000,
+      "spent": 20195.28,
+    },
+    {
+      "label": "2 Dec",
+      "previous": 3597.31,
+      "spent": 287.77,
+    },
+    {
+      "label": "3 Dec",
+      "previous": 2596.69,
+      "spent": 425.83,
+    },
+    {
+      "label": "4 Dec",
+      "previous": 1080.37,
+      "spent": 1096.14,
+    },
+    {
+      "label": "5 Dec",
+      "previous": 899.96,
+      "spent": 898.69,
+    },
+    {
+      "label": "6 Dec",
+      "previous": 1484.81,
+      "spent": null,
+    },
+    {
+      "label": "7 Dec",
+      "previous": 0,
+      "spent": null,
+    },
+    {
+      "label": "8 Dec",
+      "previous": 1080.14,
+      "spent": null,
+    },
+    {
+      "label": "9 Dec",
+      "previous": 77.22,
+      "spent": null,
+    },
+    {
+      "label": "10 Dec",
+      "previous": 2299.28,
+      "spent": null,
+    },
+    {
+      "label": "11 Dec",
+      "previous": 860.02,
+      "spent": null,
+    },
+    {
+      "label": "12 Dec",
+      "previous": 2490.77,
+      "spent": null,
+    },
+    {
+      "label": "13 Dec",
+      "previous": 1335.73,
+      "spent": null,
+    },
+    {
+      "label": "14 Dec",
+      "previous": 1086.73,
+      "spent": null,
+    },
+    {
+      "label": "15 Dec",
+      "previous": 0,
+      "spent": null,
+    },
+    {
+      "label": "16 Dec",
+      "previous": 154.29,
+      "spent": null,
+    },
+    {
+      "label": "17 Dec",
+      "previous": 1685.56,
+      "spent": null,
+    },
+    {
+      "label": "18 Dec",
+      "previous": 2252.06,
+      "spent": null,
+    },
+    {
+      "label": "19 Dec",
+      "previous": 416.13,
+      "spent": null,
+    },
+    {
+      "label": "20 Dec",
+      "previous": 880.26,
+      "spent": null,
+    },
+    {
+      "label": "21 Dec",
+      "previous": 89.12,
+      "spent": null,
+    },
+    {
+      "label": "22 Dec",
+      "previous": 3294.38,
+      "spent": null,
+    },
+    {
+      "label": "23 Dec",
+      "previous": 553.57,
+      "spent": null,
+    },
+    {
+      "label": "24 Dec",
+      "previous": 0,
+      "spent": null,
+    },
+    {
+      "label": "25 Dec",
+      "previous": 345.49,
+      "spent": null,
+    },
+    {
+      "label": "26 Dec",
+      "previous": 0,
+      "spent": null,
+    },
+    {
+      "label": "27 Dec",
+      "previous": 0,
+      "spent": null,
+    },
+    {
+      "label": "28 Dec",
+      "previous": 0,
+      "spent": null,
+    },
+    {
+      "label": "29 Dec",
+      "previous": 1544.49,
+      "spent": null,
+    },
+    {
+      "label": "30 Dec",
+      "previous": 745.47,
+      "spent": null,
+    },
+    {
+      "label": "31 Dec",
+      "previous": null,
+      "spent": null,
+    },
+  ],
+}
+`;
+
+exports[`modules/finance golden numbers on the seed Feed: items in order 1`] = `
+[
+  "tx-279",
+  "tx-278",
+  "tx-277",
+  "tx-221",
+  "tx-87",
+  "tr-223",
+  "tx-150",
+  "tx-45",
+  "tx-222",
+  "tx-43",
+  "tx-125",
+  "tx-76",
+  "tx-2",
+  "tx-209",
+  "tx-220",
+]
+`;
+
+exports[`modules/finance golden numbers on the seed Runway history 1`] = `
+[
+  {
+    "label": "1 Oct",
+    "value": 2.3,
+  },
+  {
+    "label": "8 Oct",
+    "value": 3.1,
+  },
+  {
+    "label": "15 Oct",
+    "value": 3.6,
+  },
+  {
+    "label": "22 Oct",
+    "value": 3.5,
+  },
+  {
+    "label": "29 Oct",
+    "value": 3.4,
+  },
+  {
+    "label": "5 Nov",
+    "value": 4.3,
+  },
+  {
+    "label": "12 Nov",
+    "value": 3.8,
+  },
+  {
+    "label": "19 Nov",
+    "value": 3.6,
+  },
+  {
+    "label": "26 Nov",
+    "value": 3.5,
+  },
+  {
+    "label": "3 Dec",
+    "value": 4.2,
+  },
+  {
+    "label": "5 Dec",
+    "value": 4.2,
+  },
+]
+`;
+
+exports[`modules/finance golden numbers on the seed Runway, both forecasts 1`] = `
+{
+  "budgetBurn": 44813.19,
+  "budgetMonths": 4.1649,
+  "burn": 44813.19,
+  "months": 4.1649,
+  "points": [
+    {
+      "budget": 186642.19,
+      "current": 186642.19,
+      "label": "Dec '26",
+    },
+    {
+      "budget": 141829,
+      "current": 141829,
+      "label": "Jan '27",
+    },
+    {
+      "budget": 97015.8,
+      "current": 97015.8,
+      "label": "Feb '27",
+    },
+    {
+      "budget": 52202.61,
+      "current": 52202.61,
+      "label": "Mar '27",
+    },
+    {
+      "budget": 7389.42,
+      "current": 7389.42,
+      "label": "Apr '27",
+    },
+    {
+      "budget": 0,
+      "current": 0,
+      "label": "May '27",
+    },
+    {
+      "budget": 0,
+      "current": 0,
+      "label": "Jun '27",
+    },
+  ],
+  "runsOut": "2027-04-09T21:00:00.000Z",
+}
+`;
+
+exports[`modules/finance golden numbers on the seed Scheduled and upcoming 1`] = `
+{
+  "leftThisMonth": 11742.84,
+  "perMonth": 26287.48,
+  "upcoming": [
+    [
+      "Yoga class",
+      "2026-12-07T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Pre-booked yoga",
+      "2026-12-08T07:00:00.000Z",
+      650,
+    ],
+    [
+      "Utilities",
+      "2026-12-12T07:00:00.000Z",
+      2400,
+    ],
+    [
+      "Yoga class",
+      "2026-12-14T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Dentist",
+      "2026-12-14T07:00:00.000Z",
+      2800,
+    ],
+    [
+      "Netflix",
+      "2026-12-18T07:00:00.000Z",
+      15.49,
+    ],
+    [
+      "Laptop instalment",
+      "2026-12-20T07:00:00.000Z",
+      4500,
+    ],
+    [
+      "Yoga class",
+      "2026-12-21T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Yoga class",
+      "2026-12-28T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Rent",
+      "2027-01-01T07:00:00.000Z",
+      16000,
+    ],
+    [
+      "Salary",
+      "2027-01-03T07:00:00.000Z",
+      1400,
+    ],
+    [
+      "Yoga class",
+      "2027-01-04T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Spotify",
+      "2027-01-05T07:00:00.000Z",
+      10.99,
+    ],
+    [
+      "Yoga class",
+      "2027-01-11T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Utilities",
+      "2027-01-12T07:00:00.000Z",
+      2400,
+    ],
+    [
+      "Netflix",
+      "2027-01-18T07:00:00.000Z",
+      15.49,
+    ],
+    [
+      "Yoga class",
+      "2027-01-18T07:00:00.000Z",
+      350,
+    ],
+    [
+      "Laptop instalment",
+      "2027-01-20T07:00:00.000Z",
+      4500,
+    ],
+    [
+      "Yoga class",
+      "2027-01-25T07:00:00.000Z",
+      350,
+    ],
+  ],
+}
+`;
+
+exports[`modules/finance golden numbers on the seed Spent and income of the month and last month 1`] = `
+{
+  "income": 58100,
+  "monthly": [
+    {
+      "expense": 43045.92,
+      "income": 88310.15,
+      "key": "2026-07-01",
+      "label": "Jul",
+    },
+    {
+      "expense": 44014.13,
+      "income": 94521.46,
+      "key": "2026-08-01",
+      "label": "Aug",
+    },
+    {
+      "expense": 47829.81,
+      "income": 58318.51,
+      "key": "2026-09-01",
+      "label": "Sep",
+    },
+    {
+      "expense": 39759.94,
+      "income": 88095.56,
+      "key": "2026-10-01",
+      "label": "Oct",
+    },
+    {
+      "expense": 46849.84,
+      "income": 58279.81,
+      "key": "2026-11-01",
+      "label": "Nov",
+    },
+    {
+      "expense": 22903.71,
+      "income": 58100,
+      "key": "2026-12-01",
+      "label": "Dec",
+    },
+  ],
+  "spent": 22903.71,
+  "spentLastMonth": 46849.84,
+}
+`;
+
+exports[`modules/finance golden numbers on the seed Transfer losses of the month and last month 1`] = `
+{
+  "lastMonth": -556.55,
+  "month": -469.52,
+}
+`;

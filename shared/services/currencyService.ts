@@ -15,7 +15,7 @@ let pendingFetch: Promise<Record<string, number>> | null = null;
  * The API route handles the CurrencyFreaks API call server-side
  * This keeps the API key secure and not exposed to the client
  */
-async function fetchExchangeRates(): Promise<Record<string, number>> {
+export async function fetchExchangeRates(): Promise<Record<string, number>> {
   // Check cache — expires when the provider publishes new rates
   if (exchangeRatesCache && Date.now() < exchangeRatesCache.expiresAt) {
     return exchangeRatesCache.rates;
@@ -61,7 +61,7 @@ async function fetchExchangeRates(): Promise<Record<string, number>> {
  * Fallback exchange rates (approximate values)
  * Used when API is unavailable
  */
-function getFallbackRates(): Record<string, number> {
+export function getFallbackRates(): Record<string, number> {
   return {
     USD: 1,
     EUR: 0.92,
@@ -75,6 +75,18 @@ function getFallbackRates(): Record<string, number> {
     SGD: 1.34,
     PLN: 4.02,
   };
+}
+
+/**
+ * Synchronous conversion with a rates table (1 USD = table[currency], as /api/currency returns it).
+ * Unknown currencies are left as is. Used by modules/finance and useFormat().toBase.
+ */
+export function convertWith(table: Record<string, number>, amount: number, from: string, to: string): number {
+  if (from === to) return amount;
+  const f = table[from];
+  const t = table[to];
+  if (!f || !t) return amount;
+  return (amount / f) * t;
 }
 
 /**

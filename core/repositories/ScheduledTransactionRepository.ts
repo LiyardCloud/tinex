@@ -8,6 +8,7 @@ import {
   query,
   where,
   Timestamp,
+  deleteField,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -17,32 +18,6 @@ import {
   RecurrenceType,
 } from '@/core/models';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
-
-/**
- * Advance nextDate by one recurrence interval.
- * Called after executing a recurring scheduled transaction.
- */
-export function advanceNextDate(current: Date, recurrence: RecurrenceType): Date {
-  const d = new Date(current);
-  switch (recurrence) {
-    case 'daily':
-      d.setDate(d.getDate() + 1);
-      break;
-    case 'weekly':
-      d.setDate(d.getDate() + 7);
-      break;
-    case 'monthly':
-      d.setMonth(d.getMonth() + 1);
-      break;
-    case 'yearly':
-      d.setFullYear(d.getFullYear() + 1);
-      break;
-    case 'once':
-      // No advance for one-time; caller sets isActive = false
-      break;
-  }
-  return d;
-}
 
 export class ScheduledTransactionRepository {
   private col = FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS;
@@ -63,9 +38,6 @@ export class ScheduledTransactionRepository {
       recurrence: data.recurrence as RecurrenceType,
       endDate: data.endDate ? (data.endDate as Timestamp).toDate() : undefined,
       isActive: data.isActive as boolean,
-      lastExecutedAt: data.lastExecutedAt
-        ? (data.lastExecutedAt as Timestamp).toDate()
-        : undefined,
       createdAt: (data.createdAt as Timestamp).toDate(),
       updatedAt: (data.updatedAt as Timestamp).toDate(),
     };
@@ -111,6 +83,12 @@ export class ScheduledTransactionRepository {
       .sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime());
   }
 
+  /** Every payment, ended (inactive) ones too: v2 lists those under «Ended». */
+  async getAllByUserId(userId: string): Promise<ScheduledTransaction[]> {
+    const snap = await getDocs(query(collection(db, this.col), where('userId', '==', userId)));
+    return snap.docs.map((d) => this.map(d.id, d.data() as Record<string, unknown>)).sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime());
+  }
+
   async getUpcoming(userId: string, days: number): Promise<ScheduledTransaction[]> {
     const cutoff = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     const all = await this.getByUserId(userId);
@@ -131,10 +109,9 @@ export class ScheduledTransactionRepository {
     if (rest.fee !== undefined) payload.fee = rest.fee;
     if (rest.nextDate !== undefined) payload.nextDate = Timestamp.fromDate(rest.nextDate);
     if (rest.recurrence !== undefined) payload.recurrence = rest.recurrence;
-    if (rest.endDate !== undefined) payload.endDate = Timestamp.fromDate(rest.endDate);
+    if (rest.endDate !== undefined) payload.endDate = rest.endDate === null ? deleteField() : Timestamp.fromDate(rest.endDate);
+    if (rest.currency !== undefined) payload.currency = rest.currency;
     if (rest.isActive !== undefined) payload.isActive = rest.isActive;
-    if (rest.lastExecutedAt !== undefined)
-      payload.lastExecutedAt = Timestamp.fromDate(rest.lastExecutedAt);
 
     await updateDoc(doc(db, this.col, id), payload);
   }

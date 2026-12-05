@@ -1,0 +1,163 @@
+{
+  "defaultBase": "main",
+  "componentPattern": "^(components|shared|modules)/.+\\.(tsx|jsx)$|(^|/)_?components/.+\\.(tsx|jsx)$",
+  "componentExclude": [
+    "node_modules/"
+  ],
+  "legacyComponentDirs": [],
+  "repositoryGuardedDirs": [
+    "app/"
+  ],
+  "modelsDir": "core/models",
+  "checkCommands": [
+    {
+      "name": "type-check",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "type-check"
+      ]
+    },
+    {
+      "name": "lint",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "lint"
+      ]
+    },
+    {
+      "name": "test",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "--silent"
+      ]
+    },
+    {
+      "name": "test-epic",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "test:epic"
+      ]
+    },
+    {
+      "name": "build",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "build"
+      ]
+    }
+  ],
+  "visual": {
+    "viewports": {
+      "mobile": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "isMobile": true,
+        "hasTouch": true
+      },
+      "desktop": {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    "settleMs": 1800,
+    "ignoreConsole": [
+      "favicon",
+      "Download the React DevTools"
+    ],
+    "emulator": {
+      "cwd": ".",
+      "cmd": [
+        "npm",
+        "run",
+        "emu"
+      ],
+      "url": "http://127.0.0.1:8080",
+      "reuse": true,
+      "seed": [
+        "npm",
+        "run",
+        "-s",
+        "seed"
+      ]
+    },
+    "apps": {
+      "prototype": {
+        "cwd": "../tinex-prototype-v2",
+        "cmd": [
+          "npm",
+          "run",
+          "dev",
+          "--",
+          "-p",
+          "3100"
+        ],
+        "url": "http://localhost:3100",
+        "themes": [
+          "dark",
+          "light"
+        ],
+        "initScript": {
+          "localStorageKey": "tinex-proto:prefs",
+          "value": {
+            "theme": "{theme}",
+            "baseCurrency": "UAH",
+            "locale": "uk-UA"
+          }
+        },
+        "reuse": true
+      },
+      "v2": {
+        "cwd": ".",
+        "cmd": [
+          "npm",
+          "run",
+          "dev:emu",
+          "--",
+          "-p",
+          "3200"
+        ],
+        "url": "http://localhost:3200",
+        "themes": [
+          "dark"
+        ],
+        "initScript": null,
+        "reuse": false,
+        "emulated": true,
+        "login": {
+          "path": "/auth",
+          "email": "demo@tinex.test",
+          "password": "tinex-demo-password",
+          "emailSelector": "input[type=\"email\"]",
+          "passwordSelector": "input[type=\"password\"]",
+          "submitSelector": "button[type=\"submit\"]"
+        },
+        "warmup": [
+          "/"
+        ]
+      }
+    }
+  },
+  "review": {
+    "cmd": "claude",
+    "timeoutMs": 1800000,
+    "allowedTools": "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)",
+    "extraArgs": [
+      "--setting-sources",
+      "project,local"
+    ]
+  }
+}

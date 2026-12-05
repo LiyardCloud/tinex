@@ -2,9 +2,9 @@ name: Tests
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, v2 ]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, develop, v2, "feat/**" ]
 
 jobs:
   test:
@@ -35,6 +35,9 @@ jobs:
 
     - name: Run tests
       run: npm test -- --coverage
+
+    - name: Run harness self-tests
+      run: npm run test:epic
 
     - name: Build project
       run: npm run build
