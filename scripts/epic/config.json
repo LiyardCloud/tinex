@@ -148,7 +148,10 @@
           "emailSelector": "input[type=\"email\"]",
           "passwordSelector": "input[type=\"password\"]",
           "submitSelector": "button[type=\"submit\"]"
-        }
+        },
+        "warmup": [
+          "/dashboard"
+        ]
       }
     }
   },

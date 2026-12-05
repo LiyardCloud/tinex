@@ -45,6 +45,28 @@ function initScriptFor(app, theme) {
 
 const PROD_FIREBASE_HOSTS = /(firestore|identitytoolkit|securetoken|firebaseinstallations)\.googleapis\.com/;
 
+/** Paths to compile before shooting: login page, the app's extra warm-up paths, then every route. */
+export function warmUpPaths(name, app, routes) {
+  const own = routes.map((r) => (name === 'prototype' ? r.prototype : r.v2));
+  return [...new Set([app.login?.path, ...(app.warmup || []), ...own].filter(Boolean))];
+}
+
+/**
+ * A dev server compiles a route on its first request. Two first compiles at once (the post-login
+ * redirect and the next goto) hit Next 15's "Expected clientReferenceManifest" invariant, so every
+ * path is requested once, one after another, before the screenshots.
+ */
+async function warmUp(name, app, routes, log) {
+  for (const p of warmUpPaths(name, app, routes)) {
+    try {
+      await fetch(app.url + p, { signal: AbortSignal.timeout(180_000) });
+    } catch (e) {
+      log(`${name}: warm-up ${p} failed: ${String(e).slice(0, 120)}`);
+    }
+  }
+  log(`${name}: warmed up`);
+}
+
 /** A "404 (Not Found)" console error for the route's own document when that document answered 404. */
 export function isExpectedNotFound(text, location, routeUrl, routeStatus) {
   if (!routeUrl || !/status of 404/.test(text)) return false;
@@ -152,7 +174,10 @@ export async function runVisual({ root, dir, routes, cfg, log }) {
       if (seeded.status !== 0) throw new Error(`emulator seed failed: ${(seeded.stderr || seeded.stdout || '').trim().slice(-300)}`);
       log((seeded.stdout || '').trim().split('\n')[0]);
     }
-    for (const [name, app] of Object.entries(cfg.apps)) stops.push(await ensureApp(name, app, root, log));
+    for (const [name, app] of Object.entries(cfg.apps)) {
+      stops.push(await ensureApp(name, app, root, log));
+      await warmUp(name, app, routes, log);
+    }
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || DEFAULT_CHROME, headless: true });
     try {
       for (const r of routes) {
