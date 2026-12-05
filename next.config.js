@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
+  // Dev badge overlaps the mobile bottom nav.
+  devIndicators: false,
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
