@@ -302,6 +302,13 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 |---|---|
 | Period summary (Spent vs previous, Income / Net / Saved), spending chart, insights, categories / income sources, Runway · today + over time, FX on transfers; transfers page summary and loss by pair | `modules/analytics/analytics-cards.tsx` |
 
+### `modules/budgets` — Budgets
+
+| Need | Component |
+|---|---|
+| Budget row (spent / limit, bar with the «today» mark, status line), the bar alone, status colour, period labels | `modules/budgets/budget-row.tsx` |
+| New / Edit budget dialog (category grid, Monthly / Weekly, limit with currency, «You spend ~X» hint); Delete with confirmation | `modules/budgets/budget-dialog.tsx` |
+
 ### `components/ui` — coss ui kit
 
 | Need | Component |
@@ -328,7 +335,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | `modules/accounts` | `modules/accounts/AddAccountForm.tsx` |
 | `modules/ai-chat` | `modules/ai-chat/AIChatSidebar.tsx` |
 | `modules/analytics` | `modules/analytics/PresetSelector.tsx`, `modules/analytics/SpendingInsights.tsx` |
-| `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` |
+| `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` (no longer used after TNX-93) |
 | `modules/transactions` | `modules/transactions/AddScheduledForm.tsx` |
 | `modules/wishlists` | `modules/wishlists/AddWishlistForm.tsx`, `modules/wishlists/AddWishlistItemForm.tsx`, `modules/wishlists/EditWishlistItemForm.tsx` |
 | `shared/components` | `shared/components/layout/BottomNav.tsx`, `shared/components/layout/PageHeader.tsx`, `shared/components/layout/SideMenu.tsx`, `shared/components/ui/AccountSelect.tsx`, `shared/components/ui/BottomSheet.tsx`, `shared/components/ui/Button.tsx`, `shared/components/ui/Card.tsx`, `shared/components/ui/CategorySelect.tsx`, `shared/components/ui/FAB.tsx`, `shared/components/ui/HorizontalScrollContainer.tsx`, `shared/components/ui/Input.tsx`, `shared/components/ui/InstallPWA.tsx`, `shared/components/ui/Modal.tsx`, `shared/components/ui/PageLoader.tsx`, `shared/components/ui/Toast.tsx`, `shared/components/ui/TransactionListItem.tsx`, `shared/components/ui/WhatsNewPopup.tsx`, `shared/components/ui/WishlistItem.tsx` |
