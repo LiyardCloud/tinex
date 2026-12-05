@@ -263,7 +263,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Account tile (carousel) and account row (list) | `components/tinex/account-card.tsx` |
 | Available / total balance hero, income / spent figure | `components/tinex/balance-hero.tsx` |
 | Filter chip and chip row | `components/tinex/chip.tsx` |
-| Period switcher with custom range dialog, period in the URL | `components/tinex/period-switcher.tsx` |
+| Period switcher with custom range dialog, period in the URL (`periodQuery` / `periodFromQuery`) | `components/tinex/period-switcher.tsx` |
 | Amount input, account picker, category picker, icon option cards (account type) | `components/tinex/pickers.tsx` |
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
@@ -295,6 +295,12 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Need | Component |
 |---|---|
 | Add / Edit account dialog (type, currency with conversion of the history, balance, Savings, Default), delete or archive (`DeleteAccountDialog`), archived strip with Restore (`ArchivedNote`) | `modules/accounts/account-dialog.tsx` |
+
+### `modules/analytics` — Analytics
+
+| Need | Component |
+|---|---|
+| Period summary (Spent vs previous, Income / Net / Saved), spending chart, insights, categories / income sources, Runway · today + over time, FX on transfers; transfers page summary and loss by pair | `modules/analytics/analytics-cards.tsx` |
 
 ### `components/ui` — coss ui kit
 
