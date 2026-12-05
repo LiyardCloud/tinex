@@ -25,11 +25,9 @@ import {
   WishlistItem,
   SYSTEM_CATEGORIES,
   CURRENCIES,
-  ScheduledTransaction,
   Account,
 } from "@/core/models";
 import { getAccountBalanceBreakdown } from "@/modules/accounts/accountBalance";
-import { scheduledTransactionRepository, advanceNextDate } from "@/core/repositories/ScheduledTransactionRepository";
 import {
   convertMultipleCurrencies,
   convertCurrency,
@@ -44,7 +42,7 @@ const getCurrencySymbol = (currency: string) => {
 
 export default function DashboardPage() {
   const { user, authLoading, signOut } = useAuth();
-  const { transactions, accounts, categories, tags, userSettings, scheduledTransactions, dataLoading, refreshTransactions, refreshAccounts, refreshScheduledTransactions } = useAppData();
+  const { transactions, accounts, categories, tags, userSettings, scheduledTransactions, dataLoading, refreshTransactions } = useAppData();
   const [showAddTransaction, setShowAddTransaction] = useState(false);
   const [addTransactionLoading, setAddTransactionLoading] = useState(false);
   const [showAddTransfer, setShowAddTransfer] = useState(false);
@@ -213,36 +211,6 @@ export default function DashboardPage() {
       throw error;
     }
   };
-
-  const handleExecuteScheduled = useCallback(async (s: ScheduledTransaction) => {
-    if (!user) return;
-    try {
-      await transactionRepository.create(
-        user.uid,
-        {
-          accountId: s.accountId,
-          type: s.type,
-          amount: s.amount,
-          description: s.description,
-          categoryId: s.categoryId,
-          date: new Date(),
-          tags: s.tags,
-          fee: s.fee,
-        },
-        s.currency,
-      );
-      if (s.recurrence === 'once') {
-        await scheduledTransactionRepository.update({ id: s.id, isActive: false, lastExecutedAt: new Date() });
-      } else {
-        const nextDate = advanceNextDate(s.nextDate, s.recurrence);
-        const expired = s.endDate ? nextDate > s.endDate : false;
-        await scheduledTransactionRepository.update({ id: s.id, nextDate, isActive: !expired, lastExecutedAt: new Date() });
-      }
-      await Promise.all([refreshTransactions(), refreshAccounts(), refreshScheduledTransactions()]);
-    } catch (e) {
-      console.error('Failed to execute scheduled transaction', e);
-    }
-  }, [user, refreshTransactions, refreshAccounts, refreshScheduledTransactions]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -417,7 +385,6 @@ export default function DashboardPage() {
           transactions={transactions}
           accounts={accounts}
           categories={categories}
-          onExecute={handleExecuteScheduled}
           onViewAll={() => router.push('/scheduled')}
         />
 

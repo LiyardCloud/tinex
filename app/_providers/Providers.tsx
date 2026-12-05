@@ -2,7 +2,7 @@
 
 import { PersistQueryClientProvider, PersistedClient } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
-import { makeQueryClient } from './queryClient';
+import { CACHE_BUSTER, makeQueryClient, shouldPersistQuery } from './queryClient';
 import { querySerializer } from './querySerializer';
 import { AuthProvider } from './AuthProvider';
 import { AppDataProvider } from './AppDataProvider';
@@ -32,6 +32,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       persistOptions={{
         persister: persister!,
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        buster: CACHE_BUSTER,
+        dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
       }}
     >
       <AuthProvider queryClient={queryClient}>

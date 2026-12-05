@@ -17,6 +17,7 @@ import { createPortal } from 'react-dom';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { detectCategoryFromDescription, matchCategoryByName } from '@/shared/utils/categoryMatcher';
 import Toast from '@/shared/components/ui/Toast';
+import { pickableCategories } from '@/modules/finance';
 
 export const ADD_TRANSACTION_FORM_ID = 'add-transaction-form';
 
@@ -200,7 +201,7 @@ export default function AddTransactionForm({ onSubmit, onCancel, accounts, onLoa
     );
   };
 
-  const filteredCategories = categories.filter((cat) => cat.type === type);
+  const filteredCategories = pickableCategories(categories).filter((cat) => cat.type === type);
   const currencySymbol = CURRENCIES.find((c) => c.value === selectedCurrency)?.symbol || '$';
 
   // Sort accounts and categories by usage frequency (last 30 days)

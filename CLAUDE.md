@@ -25,7 +25,7 @@ npm run type-check
 
 ### Core Design Patterns
 
-1. **Repository Pattern**: All Firestore data access goes through repository classes in `core/repositories/`. Never use Firestore directly in components.
+1. **Repository Pattern + data hooks**: All Firestore data access goes through repository classes in `core/repositories/`, and screens reach them only through the TanStack Query hooks in `hooks/data/` (`useAccountsQuery`, `useCreateTransfer`, `useFinanceData`, …). ESLint fails on `@/core/repositories/*` imports in `app/`, `components/`, `lib/` (legacy screens listed in `LEGACY_REPOSITORY_IMPORTS` only warn until their port). Every mutation declares the query keys it invalidates in `hooks/data/invalidation.ts` (`INVALIDATES`); keys live in `app/_providers/queryKeys.ts`. The persisted cache is dropped when `CACHE_BUSTER` changes (`app/_providers/queryClient.ts`: app version + `DATA_SCHEMA_VERSION`) — bump the schema version when cached shapes change.
 
 2. **Repository Method Signature**: Transaction creation follows a specific pattern:
    ```typescript

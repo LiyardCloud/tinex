@@ -2,7 +2,7 @@ import type { Currency } from '@/core/models';
 import { conv, currencyOf, type FinanceData, type FinanceScheduled, round2 } from './data';
 import { buildFeed, type FeedItem } from './feed';
 
-/** Forecast item: a scheduled occurrence or a future-dated transaction. Never executed (S1). */
+/** Forecast item: a scheduled occurrence or a future-dated transaction. It never turns into a transaction by itself (S1). */
 export interface UpcomingItem {
   id: string;
   kind: 'expense' | 'income';
