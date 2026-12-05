@@ -63,6 +63,6 @@ describe('account currency conversion (ST1)', () => {
     const empty = acc('fresh', 'UAH', 4000);
     const sched = [{ ...scheduled[0], id: 's2', accountId: 'fresh', amount: 400 } as ScheduledTransaction];
     const d = buildFinanceData({ accounts: [empty], transactions: [], categories: CATS, scheduled: sched, rates: RATES, baseCurrency: 'UAH' });
-    expect(accountConversion(d, empty, 'USD')).toEqual({ accountId: 'fresh', currency: 'USD', balance: 100, transactions: [], scheduled: [{ id: 's2', amount: 10, currency: 'USD' }] });
+    expect(accountConversion(d, empty, 'USD')).toEqual({ accountId: 'fresh', currency: 'USD', balance: 100, rate: 1 / 40, transactions: [], scheduled: [{ id: 's2', amount: 10, currency: 'USD' }] });
   });
 });
