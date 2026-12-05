@@ -19,7 +19,10 @@ export const INVALIDATES = {
   createAccount: ['accounts'],
   updateAccount: ['accounts'],
   setDefaultAccount: ['accounts'],
-  deleteAccount: ['accounts', 'transactions'],
+  /** With its history: transactions, the other legs of its transfers (other balances) and scheduled payments. */
+  deleteAccount: ['accounts', 'transactions', 'scheduledTransactions'],
+  /** New currency for an account with history: its transactions and scheduled payments are converted. */
+  convertAccount: ['accounts', 'transactions', 'scheduledTransactions'],
 
   createCategory: ['categories'],
   updateCategory: ['categories'],

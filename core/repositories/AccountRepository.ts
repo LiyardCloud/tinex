@@ -9,9 +9,13 @@ import {
   where,
   orderBy,
   Timestamp,
+  getDoc,
+  writeBatch,
+  increment,
+  type DocumentReference,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { Account, CreateAccountInput, UpdateAccountInput } from '@/core/models';
+import { Account, AccountConversionPlan, CreateAccountInput, UpdateAccountInput } from '@/core/models';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
 
 export class AccountRepository {
@@ -136,11 +140,101 @@ export class AccountRepository {
   }
 
   /**
-   * Delete an account
+   * Delete an account with all its history (A1): its transactions, the other leg of each of its transfers
+   * (that account's balance gets the money back, as TransactionRepository.delete does), their import records
+   * and its scheduled payments. Before, only the account document went and its transactions were left orphaned.
    */
   async delete(id: string): Promise<void> {
-    const docRef = doc(db, this.collectionName, id);
-    await deleteDoc(docRef);
+    const accountRef = doc(db, this.collectionName, id);
+    const snap = await getDoc(accountRef);
+    if (!snap.exists()) return;
+    const userId = snap.data().userId as string;
+    const txCol = collection(db, FIREBASE_COLLECTIONS.TRANSACTIONS);
+
+    const own = await getDocs(query(txCol, where('userId', '==', userId), where('accountId', '==', id)));
+    const pairIds = [...new Set(own.docs.map((d) => d.data().pairId as string | undefined).filter((p): p is string => !!p))];
+    const partners: { ref: DocumentReference; id: string; accountId: string; amount: number; type: string }[] = [];
+    for (let i = 0; i < pairIds.length; i += 30) {
+      const legs = await getDocs(query(txCol, where('userId', '==', userId), where('pairId', 'in', pairIds.slice(i, i + 30))));
+      for (const d of legs.docs) {
+        const t = d.data();
+        if (t.accountId !== id) partners.push({ ref: d.ref, id: d.id, accountId: t.accountId, amount: t.amount, type: t.type });
+      }
+    }
+    const txIds = [...own.docs.map((d) => d.id), ...partners.map((p) => p.id)];
+    const imported: DocumentReference[] = [];
+    for (let i = 0; i < txIds.length; i += 30) {
+      const rec = await getDocs(
+        query(collection(db, FIREBASE_COLLECTIONS.IMPORTED_TRANSACTIONS), where('userId', '==', userId), where('transactionId', 'in', txIds.slice(i, i + 30))),
+      );
+      imported.push(...rec.docs.map((d) => d.ref));
+    }
+    const scheduled = await getDocs(
+      query(collection(db, FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS), where('userId', '==', userId), where('accountId', '==', id)),
+    );
+
+    // Partner legs leave their own accounts: undo their effect on those balances. Legs whose account is gone
+    // (orphans left by the old delete) are only deleted: updating a missing document would fail the batch.
+    const back = new Map<string, number>();
+    for (const p of partners) back.set(p.accountId, (back.get(p.accountId) ?? 0) + (p.type === 'income' ? -p.amount : p.amount));
+    // (Rules deny reading a missing document, so the user's accounts are listed instead of read one by one.)
+    if (back.size > 0) {
+      const mine = await getDocs(query(collection(db, this.collectionName), where('userId', '==', userId)));
+      const ids = new Set(mine.docs.map((d) => d.id));
+      for (const accountId of [...back.keys()]) if (!ids.has(accountId)) back.delete(accountId);
+    }
+
+    const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [
+      ...own.docs.map((d) => (b: ReturnType<typeof writeBatch>) => b.delete(d.ref)),
+      ...partners.map((p) => (b: ReturnType<typeof writeBatch>) => b.delete(p.ref)),
+      ...imported.map((r) => (b: ReturnType<typeof writeBatch>) => b.delete(r)),
+      ...scheduled.docs.map((d) => (b: ReturnType<typeof writeBatch>) => b.delete(d.ref)),
+      ...[...back].map(([accountId, delta]) => (b: ReturnType<typeof writeBatch>) =>
+        b.update(doc(db, this.collectionName, accountId), { balance: increment(delta), updatedAt: Timestamp.fromDate(new Date()) }),
+      ),
+    ];
+    await this.commitInChunks(ops);
+    await deleteDoc(accountRef);
+  }
+
+  /** Moves an account with its history to another currency in batches (plan from `accountConversion`). */
+  async applyConversion(plan: AccountConversionPlan, fields: Partial<Omit<UpdateAccountInput, 'id' | 'currency' | 'balance'>> = {}): Promise<void> {
+    const now = Timestamp.fromDate(new Date());
+    const txCol = FIREBASE_COLLECTIONS.TRANSACTIONS;
+    // The client loads only active scheduled payments; paused ones of this account move at the same rate.
+    const account = await getDoc(doc(db, this.collectionName, plan.accountId));
+    const planned = new Set(plan.scheduled.map((s) => s.id));
+    const paused = account.exists()
+      ? (
+          await getDocs(
+            query(
+              collection(db, FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS),
+              where('userId', '==', account.data().userId),
+              where('accountId', '==', plan.accountId),
+            ),
+          )
+        ).docs.filter((d) => !planned.has(d.id))
+      : [];
+    const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [
+      ...paused.map((d) => (b: ReturnType<typeof writeBatch>) =>
+        b.update(d.ref, { amount: Math.round((d.data().amount as number) * plan.rate * 100) / 100, currency: plan.currency, updatedAt: now }),
+      ),
+      ...plan.transactions.map(({ id, ...patch }) => (b: ReturnType<typeof writeBatch>) => b.update(doc(db, txCol, id), { ...patch, updatedAt: now })),
+      ...plan.scheduled.map(({ id, ...patch }) => (b: ReturnType<typeof writeBatch>) =>
+        b.update(doc(db, FIREBASE_COLLECTIONS.SCHEDULED_TRANSACTIONS, id), { ...patch, updatedAt: now }),
+      ),
+    ];
+    await this.commitInChunks(ops);
+    await updateDoc(doc(db, this.collectionName, plan.accountId), { ...fields, currency: plan.currency, balance: plan.balance, updatedAt: now });
+  }
+
+  /** Firestore batches hold at most 500 writes. */
+  private async commitInChunks(ops: ((b: ReturnType<typeof writeBatch>) => void)[]): Promise<void> {
+    for (let i = 0; i < ops.length; i += 450) {
+      const batch = writeBatch(db);
+      ops.slice(i, i + 450).forEach((op) => op(batch));
+      await batch.commit();
+    }
   }
 
   /**

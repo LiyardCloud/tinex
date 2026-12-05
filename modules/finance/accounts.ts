@@ -1,5 +1,6 @@
-import type { Account, Currency } from '@/core/models';
+import type { Account, AccountConversionPlan, Currency } from '@/core/models';
 import { conv, type FinanceData, round2 } from './data';
+import { usdRate } from './transfers';
 
 /** Savings are capital, not money to spend this month. The flag, not the type, decides (A1). */
 export const isLiquid = (a: Account) => !a.isSaving && !a.archived;
@@ -61,4 +62,42 @@ export function balancesBase(data: FinanceData, base: Currency, now: Date = new 
     if (isLiquid(a)) liquid += v;
   }
   return { total: round2(total), liquid: round2(liquid) };
+}
+
+/**
+ * Moving an account with history to another currency (ST1): every amount on it is converted at today's rate
+ * (`data.rates`), so its balance means the same money. Transfer legs keep their pair: the leg on this account
+ * changes currency, the market rate saved on Transfer Out is restated against the new currency.
+ * `balance` is the new stored balance (the form may adjust it afterwards).
+ */
+export function accountConversion(data: FinanceData, account: Account, to: Currency): AccountConversionPlan {
+  const from = account.currency;
+  const c = (n: number) => round2(conv(data, n, from, to));
+  const unit = conv(data, 1, from, to);
+  const rate = (had?: number) => (had !== undefined ? { exchangeRate: usdRate(data.rates, to) } : {});
+  const transactions: AccountConversionPlan['transactions'] = data.transactions
+    .filter((t) => t.accountId === account.id)
+    .map((t) => ({ id: t.id, amount: c(t.amount), currency: to, ...rate(t.exchangeRate) }));
+  for (const tr of data.transfers) {
+    const out = tr.out;
+    const inn = tr.in;
+    if (out && out.accountId === account.id) {
+      transactions.push({
+        id: out.id,
+        amount: c(out.amount),
+        currency: to,
+        ...(out.fee ? { fee: c(out.fee) } : {}),
+        ...rate(out.exchangeRate),
+        // Partner currency per 1 unit of this account: per 1 new unit now.
+        ...(out.marketRate ? { marketRate: out.marketRate / unit } : {}),
+      });
+    }
+    if (inn && inn.accountId === account.id) {
+      transactions.push({ id: inn.id, amount: c(inn.amount), currency: to, ...rate(inn.exchangeRate) });
+      // The partner's Transfer Out keeps «this account's currency per 1 of its own»: restate it.
+      if (out?.marketRate && out.accountId !== account.id) transactions.push({ id: out.id, marketRate: out.marketRate * unit });
+    }
+  }
+  const scheduled = data.scheduled.filter((s) => s.accountId === account.id).map((s) => ({ id: s.id, amount: c(s.amount), currency: to }));
+  return { accountId: account.id, currency: to, balance: c(account.balance), rate: unit, transactions, scheduled };
 }

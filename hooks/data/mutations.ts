@@ -7,6 +7,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   Account,
+  AccountConversionPlan,
   CreateAccountInput,
   CreateBudgetInput,
   CreateCategoryInput,
@@ -93,7 +94,13 @@ export const useDeleteTransfer = () =>
 export const useCreateAccount = () => useWrite('createAccount', (uid, input: CreateAccountInput) => accountRepository.create(uid, input));
 export const useUpdateAccount = () => useWrite('updateAccount', (_uid, input: UpdateAccountInput) => accountRepository.update(input));
 export const useSetDefaultAccount = () => useWrite('setDefaultAccount', (uid, accountId: string) => accountRepository.setDefault(uid, accountId));
+/** Removes the account with all its history (A1); see AccountRepository.delete. */
 export const useDeleteAccount = () => useWrite('deleteAccount', (_uid, id: string) => accountRepository.delete(id));
+/** Account with history to another currency (ST1): plan from `accountConversion`, plus the other edited fields. */
+export const useConvertAccount = () =>
+  useWrite('convertAccount', (_uid, v: { plan: AccountConversionPlan; fields: Omit<UpdateAccountInput, 'id' | 'currency' | 'balance'> }) =>
+    accountRepository.applyConversion(v.plan, v.fields),
+  );
 
 /* ---------- categories and tags ---------- */
 
