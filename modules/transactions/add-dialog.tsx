@@ -19,7 +19,7 @@ import {
 } from "@/hooks/data";
 import { cn } from "@/lib/utils";
 import { activeAccounts, type FinanceData, type FinanceTx, type TransferView } from "@/modules/finance";
-import { type EditTarget, findEditTarget, recreateInput, transferCategoryIds } from "./form-logic";
+import { type EditTarget, findEditTarget, recreateInput, transferCategoryIds, usdRateOf } from "./form-logic";
 import { TransactionForm, type TxKind, type TxPayload } from "./transaction-form";
 import { type TransferPayload, TransferForm } from "./transfer-form";
 
@@ -225,6 +225,15 @@ function useActions(onDone: () => void) {
     }
   };
 
+  // One toast, one restore: a second click on the same Undo does nothing.
+  const undoOnce = (items: ReturnType<typeof recreateInput>[]) => {
+    let used = false;
+    return () => {
+      if (used) return;
+      used = true;
+      undo(items);
+    };
+  };
   const undo = (items: ReturnType<typeof recreateInput>[]) => {
     const again = () =>
       restore.mutateAsync(items).catch((e) => {
@@ -242,14 +251,16 @@ function useActions(onDone: () => void) {
     },
     updateTx: (data: FinanceData, tx: FinanceTx, p: TxPayload) => {
       const currency = data.accountById.get(p.accountId)!.currency;
-      void run(() => updateTx.mutateAsync({ id: tx.id, ...p, currency }), "Changes saved", "Couldn't save the changes", () => actions.updateTx(data, tx, p));
+      // Moved to an account in another currency: a stored USD rate follows it (plain entries have none).
+      const rate = tx.exchangeRate !== undefined && currency !== tx.currency ? { exchangeRate: usdRateOf(data.rates, currency) } : {};
+      void run(() => updateTx.mutateAsync({ id: tx.id, ...p, currency, ...rate }), "Changes saved", "Couldn't save the changes", () => actions.updateTx(data, tx, p));
     },
     deleteTx: (tx: FinanceTx) => {
       const back = recreateInput(tx);
       void run(
         async () => {
           await deleteTx.mutateAsync(tx.id);
-          toastManager.add({ type: "success", title: "Transaction deleted", description: tx.description, actionProps: { children: "Undo", onClick: () => undo([back]) } });
+          toastManager.add({ type: "success", title: "Transaction deleted", description: tx.description, actionProps: { children: "Undo", onClick: undoOnce([back]) } });
         },
         null,
         "Couldn't delete it",
@@ -287,7 +298,7 @@ function useActions(onDone: () => void) {
       void run(
         async () => {
           await deleteTr.mutateAsync(tr);
-          toastManager.add({ type: "success", title: "Transfer deleted", actionProps: { children: "Undo", onClick: () => undo(back) } });
+          toastManager.add({ type: "success", title: "Transfer deleted", actionProps: { children: "Undo", onClick: undoOnce(back) } });
         },
         null,
         "Couldn't delete the transfer",

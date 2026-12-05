@@ -52,7 +52,7 @@ export function TransactionForm({
   /** Type switch from the dialog, the first row of the left column. */
   switcher?: React.ReactNode;
 }) {
-  const accounts = useMemo(() => pickerAccounts(data), [data]);
+  const accounts = useMemo(() => pickerAccounts(data, undefined, [initial?.accountId]), [data, initial?.accountId]);
   // The form starts once per open (the dialog remounts it with a new key).
   const [start] = useState(() => ({
     kind: initial?.type ?? kind,

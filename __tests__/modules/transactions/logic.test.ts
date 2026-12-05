@@ -11,7 +11,7 @@ import {
   rowOf,
   transferMarketDelta,
 } from '@/modules/transactions/feed-logic';
-import { autoReceived, findEditTarget, recreateInput, startAccountId, pickerAccounts, splitDate, transferCategoryIds } from '@/modules/transactions/form-logic';
+import { autoReceived, findEditTarget, recreateInput, startAccountId, pickerAccounts, splitDate, transferCategoryIds, usdRateOf } from '@/modules/transactions/form-logic';
 
 const now = new Date(2026, 11, 15, 12, 0, 0);
 const T0 = new Date(2026, 0, 1);
@@ -106,6 +106,16 @@ describe('form helpers', () => {
     expect(startAccountId(data, list)).toBe('b');
     expect(startAccountId(data, list, 'a')).toBe('a');
     expect(startAccountId(data, list, 'old')).toBe('b');
+  });
+
+  it('an edited entry on an archived account keeps that account in the picker', () => {
+    expect(pickerAccounts(data, now, ['old', undefined, 'a']).map((a) => a.id)).toEqual(['a', 'b', 'old']);
+  });
+
+  it('stored USD rate of a currency', () => {
+    expect(usdRateOf(RATES, 'USD')).toBe(1);
+    expect(usdRateOf(RATES, 'UAH')).toBe(1 / 40);
+    expect(usdRateOf(RATES, 'PLN')).toBe(1);
   });
 
   it('«They receive» defaults to the sent sum or the market conversion', () => {
