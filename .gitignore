@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Local bank statements for parser tests (real data, never commit)
 /test-data/
+
+# Epic harness state and evidence (scripts/epic.mjs)
+/tmp/epics/

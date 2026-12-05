@@ -230,3 +230,40 @@ TailwindCSS dark theme. Use `cn()` from `shared/utils/cn.ts` for conditional cla
 ## Version & Changelog
 
 See `shared/config/version.ts` for version number and `CHANGELOG` array. Update both when releasing. Use `window.__showWhatsNew?.()` in browser console to test the popup.
+
+## Component catalog
+
+Every reusable UI piece lives here. **Before creating a component, hook or helper, search this list (and `components/`, `shared/`, `modules/`) and reuse what exists.** A new component is allowed only when nothing here fits; add it to this table in the same PR. `npm run epic -- check` fails on a new component file that is not listed here, or whose name repeats an existing one.
+
+Current state (05.12): two kits coexist — `components/ui/*` (shadcn-style) and the legacy `shared/components/ui/*`. TNX-85 replaces both with the coss ui kit + `components/tinex/*` from the prototype and rewrites this table as «need → component → path».
+
+| Group | Files |
+|---|---|
+| `components/ui` | `components/ui/badge.tsx`, `components/ui/button.tsx`, `components/ui/card.tsx`, `components/ui/dialog.tsx`, `components/ui/scroll-area.tsx`, `components/ui/separator.tsx`, `components/ui/sheet.tsx` |
+| `modules/accounts` | `modules/accounts/AddAccountForm.tsx` |
+| `modules/ai-chat` | `modules/ai-chat/AIChatSidebar.tsx` |
+| `modules/analytics` | `modules/analytics/PresetSelector.tsx`, `modules/analytics/SpendingInsights.tsx` |
+| `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` |
+| `modules/transactions` | `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
+| `modules/wishlists` | `modules/wishlists/AddWishlistForm.tsx`, `modules/wishlists/AddWishlistItemForm.tsx`, `modules/wishlists/EditWishlistItemForm.tsx` |
+| `shared/components` | `shared/components/layout/BottomNav.tsx`, `shared/components/layout/PageHeader.tsx`, `shared/components/layout/SideMenu.tsx`, `shared/components/ui/AccountSelect.tsx`, `shared/components/ui/BottomSheet.tsx`, `shared/components/ui/Button.tsx`, `shared/components/ui/Card.tsx`, `shared/components/ui/CategorySelect.tsx`, `shared/components/ui/FAB.tsx`, `shared/components/ui/HorizontalScrollContainer.tsx`, `shared/components/ui/Input.tsx`, `shared/components/ui/InstallPWA.tsx`, `shared/components/ui/Modal.tsx`, `shared/components/ui/PageLoader.tsx`, `shared/components/ui/Toast.tsx`, `shared/components/ui/TransactionListItem.tsx`, `shared/components/ui/WhatsNewPopup.tsx`, `shared/components/ui/WishlistItem.tsx` |
+
+## Epic harness (v2 port)
+
+Every v2 port epic (TNX-85…TNX-101) goes through fixed stages, run by `scripts/epic.mjs`; skipping a stage is refused. Details: `.claude/skills/port-epic/SKILL.md`.
+
+```bash
+npm run epic -- start TNX-N --title "<ticket title>" [--base v2|main] [--merge review|auto]
+npm run epic -- plan TNX-N      # tmp/epics/TNX-N/plan.md filled
+npm run epic -- check TNX-N     # type-check, lint, jest, build, catalog/duplicates, repository imports, additive models
+npm run epic -- visual TNX-N    # prototype | v2 screenshots, 390/1440 × themes
+npm run epic -- review TNX-N    # independent `claude -p` reviewer
+npm run epic -- pr TNX-N        # PR into base + Kaneo report
+npm run epic -- done TNX-N      # after merge
+npm run epic -- status TNX-N
+```
+
+- check/visual/review are tied to the commit they ran on; any new commit means re-running them before `pr`.
+- Base is `v2` for port epics; `--merge=auto` is refused for base `main`.
+- Until v2 is released it shares production Firebase: Firestore model fields may only be added (the `check` stage enforces it for `core/models`).
+- Local-only dirty files (e.g. a modified `lib/firebase.ts`) go in `tmp/epics/local.json`: `{ "allowDirty": ["lib/firebase.ts"] }`.

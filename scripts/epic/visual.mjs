@@ -1,0 +1,172 @@
+// `visual` stage: screenshots the epic's routes in the prototype and the v2 app (390/1440 px × themes),
+// fails on v2 horizontal overflow, console errors or a wrong theme class, and writes a side-by-side HTML.
+// Checks taken from the prototype's final verification (tmp/shoot/verify.mjs, 02.12).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DEFAULT_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+async function up(url) {
+  try {
+    const r = await fetch(url, { redirect: 'manual' });
+    return r.status > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Reuse a running app or start it; returns a stop() function. */
+async function ensureApp(name, app, root, log) {
+  if (await up(app.url)) {
+    // A server we did not start may run another branch's code → false PASS. Only reuse where allowed.
+    if (app.reuse === false) {
+      throw new Error(`${name}: ${app.url} is already in use. Stop that server so visual can start ${name} from this commit.`);
+    }
+    log(`${name}: reusing ${app.url}`);
+    return () => {};
+  }
+  log(`${name}: starting ${app.cmd.join(' ')} in ${app.cwd}`);
+  const child = spawn(app.cmd[0], app.cmd.slice(1), { cwd: path.join(root, app.cwd), stdio: 'ignore', detached: true });
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    if (await up(app.url)) return () => { try { process.kill(-child.pid); } catch {} };
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  try { process.kill(-child.pid); } catch {}
+  throw new Error(`${name} did not come up at ${app.url} within 180 s`);
+}
+
+function initScriptFor(app, theme) {
+  if (!app.initScript) return null;
+  const value = JSON.stringify(app.initScript.value).replaceAll('{theme}', theme);
+  return { key: app.initScript.localStorageKey, value };
+}
+
+async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
+  const ctx = await browser.newContext({ ...vp, colorScheme: theme });
+  const init = initScriptFor(app, theme);
+  if (init) {
+    await ctx.addInitScript(({ key, value }) => {
+      try { if (!sessionStorage.getItem('epic-init')) { localStorage.setItem(key, value); sessionStorage.setItem('epic-init', '1'); } } catch {}
+    }, init);
+  }
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const t = m.text();
+    if (!(cfg.ignoreConsole || []).some((x) => t.includes(x))) errors.push(t.slice(0, 200));
+  });
+  let status = null;
+  try {
+    const resp = await page.goto(app.url + route, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    status = resp?.status() ?? null;
+    await page.waitForTimeout(cfg.settleMs || 1500);
+  } catch (e) {
+    errors.push(`navigation: ${String(e).slice(0, 160)}`);
+  }
+  const m = await page
+    .evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, dark: document.documentElement.classList.contains('dark'), url: location.pathname }))
+    .catch(() => ({ sw: 0, w: 0, dark: null, url: null }));
+  await page.screenshot({ path: file, fullPage: false }).catch(() => {});
+  await ctx.close();
+  return {
+    status,
+    overflow: m.sw > m.w + 1 ? `${m.sw}px > ${m.w}px` : null,
+    themeOk: m.dark === (theme === 'dark'),
+    redirectedTo: m.url && m.url !== route.split('?')[0] ? m.url : null,
+    errors,
+  };
+}
+
+/**
+ * Runs the matrix. Returns { ok, failures, notes, htmlPath }.
+ * Only v2 problems fail the stage; prototype problems are listed as notes.
+ */
+export async function runVisual({ root, dir, routes, cfg, log }) {
+  const { chromium } = await import('playwright-core');
+  const notes = [];
+  const failures = [];
+  const shotsDir = path.join(dir, 'visual');
+  fs.rmSync(shotsDir, { recursive: true, force: true });
+  fs.mkdirSync(shotsDir, { recursive: true });
+
+  if (!routes.length) {
+    notes.push('No routes in plan.md «Маршрути» — nothing to screenshot.');
+    const htmlPath = writeHtml(dir, [], notes);
+    return { ok: true, failures, notes, htmlPath };
+  }
+  if (!cfg.emulator) notes.push('Emulator hook not configured (until TNX-86): v2 runs without seed data; auth-only routes may redirect.');
+
+  const stops = [];
+  const rows = [];
+  try {
+    if (cfg.emulator) stops.push(await ensureApp('emulator', cfg.emulator, root, log));
+    for (const [name, app] of Object.entries(cfg.apps)) stops.push(await ensureApp(name, app, root, log));
+    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || DEFAULT_CHROME, headless: true });
+    try {
+      for (const r of routes) {
+        for (const [vpName, vp] of Object.entries(cfg.viewports)) {
+          const themes = [...new Set([...(cfg.apps.prototype?.themes || []), ...(cfg.apps.v2.themes || [])])];
+          for (const theme of themes) {
+            const row = { route: r.v2, protoRoute: r.prototype, vp: vpName, theme, cells: {} };
+            for (const [name, app] of Object.entries(cfg.apps)) {
+              if (!(app.themes || ['dark']).includes(theme)) continue;
+              const rel = `visual/${name}${(name === 'prototype' ? r.prototype : r.v2).replace(/[/?=&]/g, '_') || '_root'}-${vpName}-${theme}.png`;
+              const res = await shoot(browser, app, name === 'prototype' ? r.prototype : r.v2, vpName, vp, theme, path.join(dir, rel), cfg);
+              row.cells[name] = { ...res, img: rel };
+              const issues = [
+                res.overflow && `horizontal overflow ${res.overflow}`,
+                !res.themeOk && `theme class is not ${theme}`,
+                ...res.errors.map((e) => `console: ${e}`),
+              ].filter(Boolean);
+              row.cells[name].issues = issues;
+              const where = `${name} ${name === 'prototype' ? r.prototype : r.v2} @${vpName}/${theme}`;
+              if (name === 'v2') {
+                issues.forEach((i) => failures.push(`${where}: ${i}`));
+                if (res.redirectedTo) notes.push(`${where}: redirected to ${res.redirectedTo}`);
+              } else issues.forEach((i) => notes.push(`(prototype) ${where}: ${i}`));
+              log(`${issues.length ? 'ISSUE' : 'ok   '} ${where}${issues.length ? ' — ' + issues.join('; ') : ''}`);
+            }
+            rows.push(row);
+          }
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    stops.forEach((s) => s());
+  }
+  const htmlPath = writeHtml(dir, rows, notes, failures);
+  return { ok: failures.length === 0, failures, notes, htmlPath };
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+function writeHtml(dir, rows, notes, failures = []) {
+  const cell = (c) =>
+    c
+      ? `<figure><img src="${esc(c.img)}" loading="lazy"><figcaption class="${c.issues.length ? 'bad' : 'good'}">${
+          c.issues.length ? c.issues.map(esc).join('<br>') : 'no issues'
+        }${c.redirectedTo ? `<br>→ ${esc(c.redirectedTo)}` : ''}</figcaption></figure>`
+      : '<p class="muted">not rendered in this theme</p>';
+  const body = rows
+    .map((r) => `<section><h2>${esc(r.route)} <small>${esc(r.vp)} · ${esc(r.theme)}${r.protoRoute !== r.route ? ` · prototype ${esc(r.protoRoute)}` : ''}</small></h2><div class="pair"><div><h3>Prototype</h3>${cell(r.cells.prototype)}</div><div><h3>v2</h3>${cell(r.cells.v2)}</div></div></section>`)
+    .join('\n');
+  const html = `<!doctype html><meta charset="utf-8"><title>Visual — prototype | v2</title>
+<style>body{font:14px system-ui;background:#111;color:#eee;margin:16px}h2{font-size:16px;margin:24px 0 8px}small{color:#999;font-weight:400}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}img{max-width:100%;border:1px solid #333}figure{margin:0}
+.bad{color:#f87171}.good{color:#4ade80}.muted{color:#777}ul{color:#fbbf24}</style>
+<h1>Visual check</h1>
+${failures.length ? `<h3 class="bad">Failures (${failures.length})</h3><ul>${failures.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '<p class="good">No v2 failures.</p>'}
+${notes.length ? `<h3>Notes</h3><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+${body}`;
+  const p = path.join(dir, 'visual.html');
+  fs.writeFileSync(p, html);
+  return p;
+}
