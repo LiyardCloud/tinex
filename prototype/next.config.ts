@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NODE_ENV === "production" ? ".next-build" : ".next",
   // Dev badge overlaps the mobile bottom nav.
   devIndicators: false,
+  // Open the dev server from phones on the local network (`npm run dev -- -H 0.0.0.0`).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
 };
 
 export default nextConfig;

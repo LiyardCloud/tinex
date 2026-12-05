@@ -6,11 +6,12 @@ import type {
   ScheduledPayment,
   Transaction,
   Transfer,
+  ImportBatch,
   Wishlist,
 } from "./types";
 import { RATES_TO_UAH } from "../rates";
 
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 10;
 
 /** Deterministic PRNG so every reset gives the same shape of data. */
 function mulberry32(seed: number) {
@@ -27,11 +28,11 @@ function mulberry32(seed: number) {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const accounts: Account[] = [
-  { id: "acc-mono", name: "Mono Black", type: "card", currency: "UAH", initialBalance: 18500, color: "#6366f1" },
+  { id: "acc-mono", name: "Mono Black", type: "bank", currency: "UAH", initialBalance: 18500, color: "#6366f1", isDefault: true },
   { id: "acc-cash", name: "Cash", type: "cash", currency: "UAH", initialBalance: 3200, color: "#10b981" },
-  { id: "acc-usd", name: "Wise USD", type: "card", currency: "USD", initialBalance: 1450, color: "#0ea5e9" },
-  { id: "acc-eur", name: "EUR savings", type: "savings", currency: "EUR", initialBalance: 2600, color: "#f59e0b" },
-  { id: "acc-inv", name: "Broker", type: "investment", currency: "USD", initialBalance: 4200, color: "#a855f7" },
+  { id: "acc-usd", name: "Wise USD", type: "bank", currency: "USD", initialBalance: 1450, color: "#0ea5e9" },
+  { id: "acc-eur", name: "EUR savings", type: "bank", currency: "EUR", initialBalance: 2600, color: "#f59e0b", saving: true },
+  { id: "acc-inv", name: "Broker", type: "investment", currency: "USD", initialBalance: 4200, color: "#a855f7", saving: true },
 ];
 
 const categories: Category[] = [
@@ -71,7 +72,8 @@ const expensePatterns: Pattern[] = [
   { categoryId: "cat-gifts", accountId: "acc-cash", names: ["Birthday gift", "Flowers"], min: 300, max: 1200, perMonth: 0.5 },
 ];
 
-const MONTHS = 3;
+// Six months, so analytics can show a trend.
+const MONTHS = 6;
 
 function isoAt(base: Date, dayOffset: number, hour: number, minute: number) {
   const d = new Date(base);
@@ -107,7 +109,8 @@ export function createSeed(now: Date = new Date()): MockData {
         amount: round2(p.min + rand() * (p.max - p.min)),
         name: pick(p.names),
         categoryId: p.categoryId,
-        date: isoAt(now, dayOffset, hour, minute),
+        // Random entries are always in the past; the one future item is added on purpose below.
+        date: isoAt(now, isoAt(now, dayOffset, hour, minute) > now.toISOString() ? dayOffset + 1 : dayOffset, hour, minute),
       });
     }
   }
@@ -133,14 +136,14 @@ export function createSeed(now: Date = new Date()): MockData {
     const icloud = at(22, 8);
     if (icloud) pushTx({ accountId: "acc-mono", kind: "expense", amount: 99, name: "iCloud+", categoryId: "cat-subs", date: icloud });
     const salary = at(3, 11);
-    if (salary) pushTx({ accountId: "acc-usd", kind: "income", amount: 2800, name: "Salary", categoryId: "cat-salary", date: salary });
+    if (salary) pushTx({ accountId: "acc-usd", kind: "income", amount: 1400, name: "Salary", categoryId: "cat-salary", date: salary });
     const cashback = at(28, 12);
     if (cashback) pushTx({ accountId: "acc-mono", kind: "income", amount: round2(120 + rand() * 260), name: "Cashback", categoryId: "cat-cashback", date: cashback });
 
     // Salary conversion USD -> UAH with a bank spread.
     const conv = at(4, 13);
     if (conv) {
-      const usd = 1500;
+      const usd = 1100;
       const rate = RATES_TO_UAH.USD * (0.985 + rand() * 0.01);
       transfers.push({ id: `tr-${n++}`, fromAccountId: "acc-usd", toAccountId: "acc-mono", amountFrom: usd, amountTo: round2(usd * rate), fee: 0, date: conv, seq: seq++ });
     }
@@ -156,36 +159,63 @@ export function createSeed(now: Date = new Date()): MockData {
 
   // Freelance income, irregular.
   for (let i = 0; i < 3; i++) {
-    pushTx({ accountId: "acc-usd", kind: "income", amount: round2(400 + rand() * 900), name: pick(["Client A", "Client B", "Upwork"]), categoryId: "cat-freelance", date: isoAt(now, Math.floor(rand() * days), 15, 30) });
+    pushTx({ accountId: "acc-usd", kind: "income", amount: round2(400 + rand() * 900), name: pick(["Client A", "Client B", "Upwork"]), categoryId: "cat-freelance", date: isoAt(now, Math.floor(rand() * days) + 1, 15, 30) });
   }
+
+  // Two entries typed one after another today, same minute: list must keep this order (Silpo, then Bus ticket).
+  pushTx({ accountId: "acc-mono", kind: "expense", amount: 412.6, name: "Silpo", categoryId: "cat-groceries", date: isoAt(now, 0, Math.min(now.getHours(), 9), 0) });
+  pushTx({ accountId: "acc-cash", kind: "expense", amount: 30, name: "Bus ticket", categoryId: "cat-transport", date: isoAt(now, 0, Math.min(now.getHours(), 9), 0) });
 
   // One transaction a few days in the future: must not count in the current balance.
   pushTx({ accountId: "acc-mono", kind: "expense", amount: 650, name: "Pre-booked yoga", categoryId: "cat-health", date: isoAt(now, -3, 9, 0) });
 
   const budgets: Budget[] = [
     { id: "bud-1", categoryId: "cat-groceries", limit: 12000, currency: "UAH", period: "month" },
-    { id: "bud-2", categoryId: "cat-cafe", limit: 3000, currency: "UAH", period: "month" },
+    { id: "bud-2", categoryId: "cat-cafe", limit: 700, currency: "UAH", period: "week" },
     { id: "bud-3", categoryId: "cat-transport", limit: 2000, currency: "UAH", period: "month" },
     { id: "bud-4", categoryId: "cat-shopping", limit: 150, currency: "USD", period: "month" },
     { id: "bud-5", categoryId: "cat-fun", limit: 2500, currency: "UAH", period: "month" },
   ];
 
+  const daysFrom = (n: number) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 9, 0);
+    return d.toISOString();
+  };
+
+  // W1 (v8): statuses wish / confirmed / bought, shop links, a third list.
   const wishlists: Wishlist[] = [
     {
       id: "wl-1",
       name: "Home office",
+      description: "Desk setup for working from home",
+      icon: "Laptop",
+      color: "#6366f1",
       items: [
-        { id: "wi-1", name: "Standing desk", price: 420, currency: "USD", done: false },
-        { id: "wi-2", name: "Monitor arm", price: 3200, currency: "UAH", done: true },
-        { id: "wi-3", name: "Desk lamp", price: 1900, currency: "UAH", done: false },
+        { id: "wi-1", name: "Standing desk", price: 420, currency: "USD", status: "confirmed", url: "https://example.com/desk" },
+        { id: "wi-2", name: "Monitor arm", price: 3200, currency: "UAH", status: "bought", boughtAt: daysFrom(-12) },
+        { id: "wi-3", name: "Desk lamp", price: 1900, currency: "UAH", status: "wish", url: "https://example.com/lamp" },
+        { id: "wi-6", name: "Ergonomic chair", price: 14500, currency: "UAH", status: "wish" },
       ],
     },
     {
       id: "wl-2",
       name: "Trip to Lisbon",
+      icon: "Plane",
+      color: "#0ea5e9",
       items: [
-        { id: "wi-4", name: "Flights", price: 380, currency: "EUR", done: false },
-        { id: "wi-5", name: "Hotel, 5 nights", price: 640, currency: "EUR", done: false },
+        { id: "wi-4", name: "Flights", price: 380, currency: "EUR", status: "confirmed" },
+        { id: "wi-5", name: "Hotel, 5 nights", price: 640, currency: "EUR", status: "wish", url: "https://example.com/hotel" },
+      ],
+    },
+    {
+      id: "wl-3",
+      name: "Gifts",
+      description: "Birthdays and holidays",
+      icon: "Gift",
+      color: "#ec4899",
+      items: [
+        { id: "wi-7", name: "Headphones for Mia", price: 89, currency: "USD", status: "wish" },
+        { id: "wi-8", name: "Board game", price: 1450, currency: "UAH", status: "bought", boughtAt: daysFrom(-40) },
       ],
     },
   ];
@@ -201,8 +231,30 @@ export function createSeed(now: Date = new Date()): MockData {
     { id: "sch-2", kind: "expense", name: "Spotify", amount: 10.99, accountId: "acc-usd", categoryId: "cat-subs", nextDate: nextOf(5), repeat: "monthly" },
     { id: "sch-3", kind: "expense", name: "Netflix", amount: 15.49, accountId: "acc-usd", categoryId: "cat-subs", nextDate: nextOf(18), repeat: "monthly" },
     { id: "sch-4", kind: "expense", name: "Utilities", amount: 2400, accountId: "acc-mono", categoryId: "cat-utilities", nextDate: nextOf(12), repeat: "monthly" },
-    { id: "sch-5", kind: "income", name: "Salary", amount: 2800, accountId: "acc-usd", categoryId: "cat-salary", nextDate: nextOf(3), repeat: "monthly" },
+    { id: "sch-5", kind: "income", name: "Salary", amount: 1400, accountId: "acc-usd", categoryId: "cat-salary", nextDate: nextOf(3), repeat: "monthly" },
+    // S1 (v7): weekly, yearly, a one-off, one with an end date, one that already ended.
+    { id: "sch-6", kind: "expense", name: "Yoga class", amount: 350, accountId: "acc-mono", categoryId: "cat-health", nextDate: daysFrom(2), repeat: "weekly" },
+    { id: "sch-7", kind: "expense", name: "Car insurance", amount: 9200, accountId: "acc-mono", categoryId: "cat-transport", nextDate: daysFrom(74), repeat: "yearly" },
+    { id: "sch-8", kind: "expense", name: "Dentist", amount: 2800, accountId: "acc-mono", categoryId: "cat-health", nextDate: daysFrom(9), repeat: "once" },
+    { id: "sch-9", kind: "expense", name: "Laptop instalment", amount: 4500, accountId: "acc-mono", categoryId: "cat-shopping", nextDate: nextOf(20), repeat: "monthly", endDate: daysFrom(110) },
+    { id: "sch-10", kind: "expense", name: "Gym pass", amount: 900, accountId: "acc-mono", categoryId: "cat-health", nextDate: daysFrom(-200), repeat: "monthly", endDate: daysFrom(-20) },
   ];
+
+  // IM1 (v10): two earlier Monobank imports — the card's transactions 8–21 and 22–45 days ago came from statements.
+  const ago = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const batch = (id: string, fileName: string, fromDay: number, toDay: number, importedDay: number, skipped: number): ImportBatch => {
+    const from = ago(fromDay);
+    const to = ago(toDay);
+    let imported = 0;
+    for (const t of transactions) {
+      if (t.accountId === "acc-mono" && t.date >= from && t.date <= to) {
+        t.importId = id;
+        imported++;
+      }
+    }
+    return { id, bank: "monobank", fileName, accountId: "acc-mono", date: ago(importedDay), from, to, imported, skipped };
+  };
+  const imports: ImportBatch[] = [batch("imp-2", "monobank_statement_2.csv", 21, 8, 7, 4), batch("imp-1", "monobank_statement_1.csv", 45, 22, 21, 0)];
 
   return {
     version: SEED_VERSION,
@@ -214,6 +266,7 @@ export function createSeed(now: Date = new Date()): MockData {
     budgets,
     wishlists,
     scheduled,
+    imports,
     nextSeq: seq,
   };
 }

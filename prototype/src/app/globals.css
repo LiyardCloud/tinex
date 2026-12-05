@@ -53,6 +53,13 @@
   --color-info-foreground: var(--info-foreground);
   --color-info: var(--info);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-saving: var(--saving);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-border: var(--surface-border);
+  --color-divider: var(--divider);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -137,93 +144,108 @@
   }
 }
 
+/* Tinex tokens — taken from the production app (app/globals.css, shared/components/ui).
+   Dark is the main theme. Light uses the same green primary (prod light had blue). */
 :root {
-  --destructive-foreground: var(--color-red-700);
-  --info: var(--color-blue-500);
-  --info-foreground: var(--color-blue-700);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-700);
-  --warning: var(--color-amber-500);
-  --warning-foreground: var(--color-amber-700);
-  --accent: --alpha(var(--color-black) / 4%);
-  --accent-foreground: var(--color-neutral-800);
-  --background: var(--color-white);
-  --border: --alpha(var(--color-black) / 8%);
-  --card: var(--color-white);
-  --card-foreground: var(--color-neutral-800);
-  --destructive: var(--color-red-500);
-  --foreground: var(--color-neutral-800);
-  --input: --alpha(var(--color-black) / 10%);
-  --muted: --alpha(var(--color-black) / 4%);
-  --muted-foreground: color-mix(in srgb, var(--color-neutral-500) 90%, var(--color-black));
-  --popover: var(--color-white);
-  --popover-foreground: var(--color-neutral-800);
-  --primary: var(--color-neutral-800);
-  --primary-foreground: var(--color-neutral-50);
-  --ring: var(--color-neutral-400);
-  --secondary: --alpha(var(--color-black) / 4%);
-  --secondary-foreground: var(--color-neutral-800);
-  --chart-1: var(--color-orange-600);
-  --chart-2: var(--color-teal-600);
-  --chart-3: var(--color-cyan-900);
-  --chart-4: var(--color-amber-400);
-  --chart-5: var(--color-amber-500);
-  --code: var(--color-white);
+  --radius: 0.75rem;
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(222 47% 8%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 47% 8%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 47% 8%);
+  --primary: hsl(142 76% 32%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(220 14% 95%);
+  --secondary-foreground: hsl(222 47% 11%);
+  --muted: hsl(220 14% 95%);
+  --muted-foreground: hsl(215 16% 42%);
+  --accent: hsl(220 14% 95%);
+  --accent-foreground: hsl(222 47% 11%);
+  --border: hsl(214 25% 89%);
+  --input: hsl(214 25% 85%);
+  --ring: hsl(142 76% 36%);
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: hsl(0 74% 42%);
+  --success: hsl(142 76% 32%);
+  --success-foreground: hsl(142 72% 26%);
+  --warning: hsl(38 92% 50%);
+  --warning-foreground: hsl(32 81% 36%);
+  --info: hsl(217 91% 60%);
+  --info-foreground: hsl(221 83% 45%);
+  /* money + semantic */
+  --income: hsl(142 72% 29%);
+  --expense: hsl(0 72% 48%);
+  --saving: hsl(32 95% 44%);
+  /* translucent surfaces (prod: bg-white/[0.03] border-white/[0.08]) */
+  --surface: hsl(222 47% 11% / 0.025);
+  --surface-hover: hsl(222 47% 11% / 0.05);
+  --surface-border: hsl(222 47% 11% / 0.08);
+  --divider: hsl(222 47% 11% / 0.06);
+  --chart-1: hsl(142 76% 36%);
+  --chart-2: hsl(0 84% 60%);
+  --chart-3: hsl(38 92% 50%);
+  --chart-4: hsl(217 91% 60%);
+  --chart-5: hsl(271 81% 56%);
+  --code: var(--card);
   --code-foreground: var(--foreground);
-  --code-highlight: --alpha(var(--color-black) / 4%);
-  --radius: 0.625rem;
-  --sidebar: var(--color-neutral-50);
-  --sidebar-accent: --alpha(var(--color-black) / 4%);
-  --sidebar-accent-foreground: var(--color-neutral-800);
-  --sidebar-border: --alpha(var(--color-black) / 6%);
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-800) 64%, var(--sidebar));
-  --sidebar-primary: var(--color-neutral-800);
-  --sidebar-primary-foreground: var(--color-neutral-50);
-  --sidebar-ring: var(--color-neutral-400);
+  --code-highlight: var(--surface);
+  --sidebar: hsl(220 20% 98%);
+  --sidebar-foreground: hsl(215 16% 35%);
+  --sidebar-accent: hsl(222 47% 11% / 0.05);
+  --sidebar-accent-foreground: hsl(222 47% 8%);
+  --sidebar-border: hsl(214 25% 89%);
+  --sidebar-primary: hsl(142 76% 32%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-ring: hsl(142 76% 36%);
 }
 
 .dark {
-  --destructive-foreground: var(--color-red-400);
-  --info: var(--color-blue-500);
-  --info-foreground: var(--color-blue-400);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-400);
-  --warning: var(--color-amber-500);
-  --warning-foreground: var(--color-amber-400);
-  --accent: --alpha(var(--color-white) / 4%);
-  --accent-foreground: var(--color-neutral-100);
-  --background: color-mix(in srgb, var(--color-neutral-950) 95%, var(--color-white));
-  --border: --alpha(var(--color-white) / 6%);
-  --card: color-mix(in srgb, var(--background) 98%, var(--color-white));
-  --card-foreground: var(--color-neutral-100);
-  --destructive: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
-  --foreground: var(--color-neutral-100);
-  --input: --alpha(var(--color-white) / 8%);
-  --muted: --alpha(var(--color-white) / 4%);
-  --muted-foreground: color-mix(in srgb, var(--color-neutral-500) 90%, var(--color-white));
-  --popover: color-mix(in srgb, var(--background) 98%, var(--color-white));
-  --popover-foreground: var(--color-neutral-100);
-  --primary: var(--color-neutral-100);
-  --primary-foreground: var(--color-neutral-800);
-  --ring: var(--color-neutral-500);
-  --secondary: --alpha(var(--color-white) / 4%);
-  --secondary-foreground: var(--color-neutral-100);
-  --chart-1: var(--color-blue-700);
-  --chart-2: var(--color-emerald-500);
-  --chart-3: var(--color-amber-500);
-  --chart-4: var(--color-purple-500);
-  --chart-5: var(--color-rose-500);
-  --code: color-mix(in srgb, var(--background) 98%, var(--color-white));
-  --code-foreground: var(--foreground);
-  --code-highlight: --alpha(var(--color-white) / 4%);
-  --sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-  --sidebar-accent: --alpha(var(--color-white) / 4%);
-  --sidebar-accent-foreground: var(--color-neutral-100);
-  --sidebar-border: --alpha(var(--color-white) / 5%);
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-100) 64%, var(--sidebar));
-  --sidebar-primary: var(--color-neutral-100);
-  --sidebar-primary-foreground: var(--color-neutral-800);
-  --sidebar-ring: var(--color-neutral-400);
+  --background: hsl(0 0% 4%);
+  --foreground: hsl(0 0% 98%);
+  --card: hsl(0 0% 8%);
+  --card-foreground: hsl(0 0% 98%);
+  --popover: hsl(0 0% 9%);
+  --popover-foreground: hsl(0 0% 98%);
+  --primary: hsl(142 76% 36%);
+  --primary-foreground: hsl(0 0% 98%);
+  --secondary: hsl(0 0% 14%);
+  --secondary-foreground: hsl(0 0% 98%);
+  --muted: hsl(0 0% 14%);
+  --muted-foreground: hsl(0 0% 58%);
+  --accent: hsl(0 0% 14%);
+  --accent-foreground: hsl(0 0% 98%);
+  --border: hsl(0 0% 16%);
+  --input: hsl(0 0% 20%);
+  --ring: hsl(142 76% 36%);
+  --destructive: hsl(0 84% 60%);
+  --destructive-foreground: hsl(0 91% 71%);
+  --success: hsl(142 76% 36%);
+  --success-foreground: hsl(142 69% 58%);
+  --warning: hsl(38 92% 50%);
+  --warning-foreground: hsl(43 96% 56%);
+  --info: hsl(217 91% 60%);
+  --info-foreground: hsl(213 94% 68%);
+  --income: hsl(142 69% 50%);
+  --expense: hsl(0 84% 64%);
+  --saving: hsl(38 92% 50%);
+  --surface: hsl(0 0% 100% / 0.03);
+  --surface-hover: hsl(0 0% 100% / 0.06);
+  --surface-border: hsl(0 0% 100% / 0.08);
+  --divider: hsl(0 0% 100% / 0.05);
+  --chart-1: hsl(142 69% 45%);
+  --chart-2: hsl(0 84% 60%);
+  --chart-3: hsl(38 92% 50%);
+  --chart-4: hsl(217 91% 60%);
+  --chart-5: hsl(271 81% 66%);
+  --sidebar: hsl(0 0% 5.5%);
+  --sidebar-foreground: hsl(0 0% 62%);
+  --sidebar-accent: hsl(0 0% 100% / 0.05);
+  --sidebar-accent-foreground: hsl(0 0% 98%);
+  --sidebar-border: hsl(0 0% 100% / 0.07);
+  --sidebar-primary: hsl(142 76% 36%);
+  --sidebar-primary-foreground: hsl(0 0% 98%);
+  --sidebar-ring: hsl(142 76% 36%);
 }
 
 @layer base {
@@ -237,6 +259,19 @@
     font-family: var(--font-mono);
   }
   html {
-    @apply font-sans font-mono;
+    @apply font-sans;
   }
+}
+/* Hide horizontal scrollbars on carousels (prod: .scrollbar-hide) */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

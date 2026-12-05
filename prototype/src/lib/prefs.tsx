@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import { createStore } from "./persist";
 import type { Currency } from "./mock/types";
 import { convert } from "./rates";
+import { dateFmt } from "@/lib/date-format";
 
 export type Theme = "dark" | "light";
 export type LocaleId = "en-US" | "uk-UA" | "de-DE";
@@ -20,8 +21,6 @@ export interface Prefs {
   locale: LocaleId;
 }
 
-const UI_DATE_LOCALE = "en-GB";
-
 export const PREFS_KEY ="tinex-proto:prefs";
 export const DEFAULT_PREFS: Prefs = { theme: "dark", baseCurrency: "UAH", locale: "uk-UA" };
 
@@ -32,8 +31,17 @@ function applyTheme(theme: Theme) {
   document.documentElement.style.colorScheme = theme;
 }
 
+const Override = createContext<Partial<Prefs> | null>(null);
+
+/** Fixed prefs for a subtree, not saved (landing shows demo money in USD whatever the user picked). */
+export function PrefsOverride({ value, children }: { value: Partial<Prefs>; children: React.ReactNode }) {
+  return <Override.Provider value={value}>{children}</Override.Provider>;
+}
+
 export function usePrefs(): Prefs {
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, () => DEFAULT_PREFS);
+  const p = useSyncExternalStore(store.subscribe, store.getSnapshot, () => DEFAULT_PREFS);
+  const override = useContext(Override);
+  return useMemo(() => (override ? { ...p, ...override } : p), [p, override]);
 }
 
 export function setPrefs(patch: Partial<Prefs>) {
@@ -52,13 +60,13 @@ export function useFormat() {
   const { baseCurrency, locale } = usePrefs();
 
   const money = useCallback(
-    (amount: number, currency: Currency = baseCurrency, opts: { sign?: boolean } = {}) =>
+    (amount: number, currency: Currency = baseCurrency, opts: { sign?: boolean; whole?: boolean } = {}) =>
       new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         signDisplay: opts.sign ? "exceptZero" : "auto",
-        maximumFractionDigits: 2,
-        minimumFractionDigits: Math.abs(amount) >= 10000 ? 0 : 2,
+        maximumFractionDigits: opts.whole ? 0 : 2,
+        minimumFractionDigits: opts.whole ? 0 : 2,
       }).format(amount),
     [baseCurrency, locale],
   );
@@ -69,12 +77,12 @@ export function useFormat() {
   // so month names never mix languages.
   const date = useCallback(
     (iso: string, style: "short" | "long" = "short") =>
-      new Intl.DateTimeFormat(UI_DATE_LOCALE, style === "short" ? { day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)),
+      dateFmt(style === "short" ? { day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)),
     [],
   );
 
   const time = useCallback(
-    (iso: string) => new Intl.DateTimeFormat(UI_DATE_LOCALE, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)),
+    (iso: string) => dateFmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)),
     [],
   );
 
