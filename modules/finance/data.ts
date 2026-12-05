@@ -11,6 +11,18 @@ import type { Period } from '@/lib/period';
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Firestore Timestamp, ISO string (persisted cache) or Date → Date. */
+/**
+ * A scheduled payment is over when its end date has passed, or it is a one-off whose date has passed.
+ * The old app switched such payments off (`isActive: false`); saving one with new dates sets it back on.
+ */
+export function scheduledOver(
+  s: { endDate?: Date | string | number | { toDate: () => Date } | null; recurrence: string; nextDate: Date | string | number | { toDate: () => Date } },
+  now: Date = new Date(),
+): boolean {
+  const t = now.getTime();
+  return (!!s.endDate && toDate(s.endDate).getTime() < t) || (s.recurrence === 'once' && toDate(s.nextDate).getTime() < t);
+}
+
 export function toDate(value: Date | string | number | { toDate: () => Date } | undefined | null): Date {
   if (value instanceof Date) return value;
   if (value && typeof value === 'object' && 'toDate' in value) return value.toDate();
@@ -164,11 +176,9 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
 
   // Inactive payments count only when they are over (the old app switched ended ones off): they show under
   // «Ended» and never in a forecast. An inactive one that could still run (paused) stays out.
-  const now = Date.now();
-  const over = (s: ScheduledTransaction) =>
-    (s.endDate && toDate(s.endDate).getTime() < now) || (s.recurrence === 'once' && toDate(s.nextDate).getTime() < now);
+  const now = new Date();
   const scheduled: FinanceScheduled[] = (input.scheduled ?? [])
-    .filter((s) => (s.isActive !== false || over(s)) && (s.type === 'income' || s.type === 'expense'))
+    .filter((s) => (s.isActive !== false || scheduledOver(s, now)) && (s.type === 'income' || s.type === 'expense'))
     .map((s) => ({
       id: s.id,
       kind: s.type as 'income' | 'expense',
