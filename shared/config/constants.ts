@@ -7,7 +7,7 @@ export const APP_DESCRIPTION = 'Personal Finance Manager';
 
 export const ROUTES = {
   HOME: '/',
-  DASHBOARD: '/dashboard',
+  DASHBOARD: '/',
   TRANSACTIONS: '/transactions',
   BUDGETS: '/budgets',
   CATEGORIES: '/categories',

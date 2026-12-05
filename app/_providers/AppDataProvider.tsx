@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useCallback, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthProvider';
+import { setPrefs, usePrefs } from '@/lib/prefs';
 import { QUERY_KEYS } from './queryKeys';
 import {
   useAccountsQuery,
@@ -44,6 +45,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const { data: categories = [], isLoading: catLoading } = useCategoriesQuery();
   const { data: tags = [], isLoading: tagLoading } = useTagsQuery();
   const { data: userSettings = null, isLoading: settingsLoading } = useUserSettingsQuery();
+
+  // Money formatting reads the local prefs; the base currency the numbers are converted to is the user's
+  // setting. Keep them one currency until Settings moves it (prefs default UAH, a new account's setting USD).
+  const prefsBase = usePrefs().baseCurrency;
+  const settingsBase = userSettings?.baseCurrency;
+  useEffect(() => {
+    if (settingsBase && settingsBase !== prefsBase) setPrefs({ baseCurrency: settingsBase });
+  }, [settingsBase, prefsBase]);
   const { data: scheduledTransactions = [], isLoading: schedLoading } = useScheduledQuery();
 
   // True only on first load (no cached data yet); false instantly when cache is warm

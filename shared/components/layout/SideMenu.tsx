@@ -31,7 +31,7 @@ interface SideMenuProps {
 }
 
 const mainMenuItems = [
-  { href: '/dashboard', icon: Home, label: 'Home' },
+  { href: '/', icon: Home, label: 'Home' },
   { href: '/accounts', icon: Wallet, label: 'Accounts' },
   { href: '/budgets', icon: PieChart, label: 'Budgets' },
   { href: '/wishlists', icon: Heart, label: 'Wishlists' },

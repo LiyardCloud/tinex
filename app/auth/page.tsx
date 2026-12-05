@@ -38,7 +38,7 @@ export default function AuthPage() {
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
-      router.push('/dashboard');
+      router.push('/');
     } catch (err) {
       const error = err as Error;
       setError(error.message || 'Authentication failed');
@@ -54,7 +54,7 @@ export default function AuthPage() {
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
-      router.push('/dashboard');
+      router.push('/');
     } catch (err) {
       const error = err as Error;
       setError(error.message || 'Google sign-in failed');

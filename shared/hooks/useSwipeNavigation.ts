@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 
-const NAV_ROUTES = ['/dashboard', '/accounts', '/budgets', '/analytics'];
+const NAV_ROUTES = ['/', '/accounts', '/budgets', '/analytics'];
 
 const MIN_SWIPE_X = 60;   // minimum horizontal distance to trigger navigation
 const MAX_SWIPE_Y = 80;   // maximum vertical distance (to avoid scroll conflicts)

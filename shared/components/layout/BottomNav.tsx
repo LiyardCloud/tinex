@@ -8,7 +8,7 @@ import { cn } from '@/shared/utils/cn';
 import SideMenu from './SideMenu';
 
 const navItems = [
-  { href: '/dashboard', icon: Home, label: 'Home' },
+  { href: '/', icon: Home, label: 'Home' },
   { href: '/accounts', icon: Wallet, label: 'Accounts' },
   { href: '/budgets', icon: PieChart, label: 'Budgets' },
   { href: '/analytics', icon: BarChart3, label: 'Analytics' },
