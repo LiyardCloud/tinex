@@ -14,7 +14,19 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
-import { WishlistItem, CreateWishlistItemInput, UpdateWishlistItemInput } from '@/core/models';
+import { WishlistItem, CreateWishlistItemInput, UpdateWishlistItemInput, WishStatus } from '@/core/models';
+
+/**
+ * Status fields written together (W1): the old app reads only `isConfirmed`, so it always follows `status`
+ * (bought counts as confirmed there); `boughtAt` is set only while the item is bought.
+ */
+function statusFields(status: WishStatus, boughtAt: Date | null | undefined) {
+  return {
+    status,
+    isConfirmed: status !== 'wish',
+    boughtAt: status === 'bought' ? Timestamp.fromDate(boughtAt ?? new Date()) : null,
+  };
+}
 
 class WishlistItemRepository {
   private collectionName = FIREBASE_COLLECTIONS.WISHLIST_ITEMS;
@@ -58,7 +70,8 @@ class WishlistItemRepository {
       amount: input.amount,
       currency: input.currency,
       categoryId: input.categoryId,
-      isConfirmed: input.isConfirmed || false,
+      ...statusFields(input.status ?? (input.isConfirmed ? 'confirmed' : 'wish'), input.boughtAt),
+      ...(input.url ? { url: input.url } : {}),
       addedAt: now,
       createdAt: now,
       updatedAt: now,
@@ -70,8 +83,12 @@ class WishlistItemRepository {
 
   async update(id: string, input: UpdateWishlistItemInput): Promise<void> {
     const docRef = doc(db, this.collectionName, id);
+    const { status, boughtAt, ...rest } = input;
+    // Firestore rejects undefined values: only the fields that are set.
+    const fields: Record<string, unknown> = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
+    if (status) Object.assign(fields, statusFields(status, boughtAt));
     await updateDoc(docRef, {
-      ...input,
+      ...fields,
       updatedAt: Timestamp.now(),
     });
   }

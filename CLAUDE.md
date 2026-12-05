@@ -343,6 +343,16 @@ Pure logic (bank sniffing, account guess, duplicates, category from history, tot
 
 Backup file logic (format, check, counts, file name) lives in `modules/settings/backup.ts`; the download in `modules/settings/use-backup.ts`; the PWA install states in `modules/settings/use-install-prompt.ts`. Whole-account writes go through `BackupRepository` (`useRestoreBackup`, `useDeleteAllTransactions`, `useDeleteAllData`).
 
+### `modules/wishlists` — Wishlists
+
+| Need | Component |
+|---|---|
+| Wish row (★ toggles Confirmed, tap opens Edit, ↗ opens the shop link; Bought dimmed and struck through with the date), Confirmed / Wishes / Bought groups with a total each (Bought: the count) | `modules/wishlists/wish-row.tsx` |
+| «Planning to buy» summary: Confirmed sum, «Buying them: Runway A → B mo», All wishes, Bought | `modules/wishlists/wish-summary.tsx` |
+| New / Edit wish dialog (price + currency, name, shop link, status Wish / Confirmed / Bought with the Runway impact, list as cards, delete); New / Edit list dialog (preview + name, description, colours, icons, delete) | `modules/wishlists/wish-dialogs.tsx` |
+
+Pure logic (list defaults, the category written for the old app, link check) lives in `modules/wishlists/logic.ts`; status resolution, mapping and groups in `modules/finance/wishlists.ts`; lists and items for the screens in `modules/wishlists/use-wishlists.ts`.
+
 ### `components/ui` — coss ui kit
 
 | Need | Component |

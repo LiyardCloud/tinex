@@ -1,15 +1,73 @@
-import type { Currency } from '@/core/models';
+import type { Currency, WishlistItem, WishStatus } from '@/core/models';
 import { convertWith } from '@/shared/services/currencyService';
-import { type FinanceData, round2 } from './data';
+import { type FinanceData, round2, toDate } from './data';
 import { runwayForecast } from './runway';
 
-/** Wish status (W1): wish → confirmed («planning to buy soon») → bought. Production items have only `isConfirmed` until the wishlist epic. */
-export type WishStatus = 'wish' | 'confirmed' | 'bought';
+export type { WishStatus };
 
 export interface WishItem {
   price: number;
   currency: Currency;
   status: WishStatus;
+}
+
+/** A wishlist item as screens use it: price instead of `amount`, a resolved status, dates as Date. */
+export interface WishView extends WishItem {
+  id: string;
+  wishlistId: string;
+  name: string;
+  /** Shop link, or '' when there is none. */
+  url: string;
+  /** Set only for bought items. */
+  boughtAt: Date | null;
+  categoryId: string;
+}
+
+/**
+ * Status of a stored item (W1). Items saved before v2 have only `isConfirmed`. v2 writes both; when they disagree
+ * the old app changed `isConfirmed` later (it does not know `status`), so `isConfirmed` wins then.
+ */
+export function wishStatus(item: Pick<WishlistItem, 'status' | 'isConfirmed'>): WishStatus {
+  const legacy: WishStatus = item.isConfirmed ? 'confirmed' : 'wish';
+  if (!item.status) return legacy;
+  if (typeof item.isConfirmed === 'boolean' && (item.status !== 'wish') !== item.isConfirmed) return legacy;
+  return item.status;
+}
+
+/** Stored item → WishView. Tolerates older documents (no status / url / boughtAt). */
+export function toWish(item: WishlistItem): WishView {
+  const status = wishStatus(item);
+  return {
+    id: item.id,
+    wishlistId: item.wishlistId,
+    name: item.name,
+    price: Number(item.amount) || 0,
+    currency: item.currency,
+    status,
+    url: item.url ?? '',
+    boughtAt: status === 'bought' ? toDate(item.boughtAt ?? item.updatedAt) : null,
+    categoryId: item.categoryId ?? '',
+  };
+}
+
+export const WISH_GROUPS: { status: WishStatus; title: string }[] = [
+  { status: 'confirmed', title: 'Confirmed' },
+  { status: 'wish', title: 'Wishes' },
+  { status: 'bought', title: 'Bought' },
+];
+
+/**
+ * Confirmed / Wishes / Bought groups with a total each in the base currency (W1); empty groups are left out.
+ * Confirmed and Wishes by price (most expensive first), Bought newest first.
+ */
+export function wishGroups(data: Pick<FinanceData, 'rates'>, items: WishView[], base: Currency) {
+  const inBase = (i: WishView) => convertWith(data.rates, i.price, i.currency, base);
+  return WISH_GROUPS.map(({ status, title }) => {
+    const list = items
+      .filter((i) => i.status === status)
+      .sort((a, b) => (status === 'bought' ? (b.boughtAt?.getTime() ?? 0) - (a.boughtAt?.getTime() ?? 0) : inBase(b) - inBase(a)));
+    return { status, title, items: list, total: round2(list.reduce((a, i) => a + inBase(i), 0)) };
+  }).filter((g) => g.items.length > 0);
 }
 
 /** Sums of a set of wishlist items in the base currency (W1). Bought items count only in `bought`. */
