@@ -22,6 +22,7 @@ import { Transaction, SYSTEM_CATEGORIES } from '@/core/models';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
+import { pickableCategories } from '@/modules/finance';
 
 function TransactionsContent() {
   const { user, authLoading } = useAuth();
@@ -281,7 +282,7 @@ function TransactionsContent() {
                 No categories available
               </p>
             ) : (
-              categories.map((cat) => {
+              pickableCategories(categories).map((cat) => {
                 const CatIcon =
                   CATEGORY_ICONS[cat.icon as keyof typeof CATEGORY_ICONS] || MoreHorizontal;
                 const isSelected = selectedTransaction?.categoryId === cat.id;

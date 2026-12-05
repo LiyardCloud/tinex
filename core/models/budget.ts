@@ -1,6 +1,7 @@
 import { Currency } from './account';
 
-export type BudgetPeriod = 'day' | 'week' | 'month' | 'year';
+/** v2 budget periods (B1): calendar month or Monday-to-Sunday week. Older day / year budgets stay in Firestore as they are. */
+export type BudgetPeriod = 'week' | 'month';
 
 export interface Budget {
   id: string;

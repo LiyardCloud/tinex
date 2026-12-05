@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { Plus, Play, Trash2, Pencil, CalendarClock, Loader2, MoreHorizontal, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, Trash2, Pencil, CalendarClock, Loader2, MoreHorizontal, RefreshCw } from 'lucide-react';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent } from '@/shared/components/ui/Card';
 import BottomSheet from '@/shared/components/ui/BottomSheet';
@@ -13,8 +13,7 @@ import {
   CreateScheduledTransactionInput,
   RECURRENCE_LABELS,
 } from '@/core/models';
-import { scheduledTransactionRepository, advanceNextDate } from '@/core/repositories/ScheduledTransactionRepository';
-import { transactionRepository } from '@/core/repositories/TransactionRepository';
+import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { cn } from '@/shared/utils/cn';
 import AddScheduledForm, { ADD_SCHEDULED_FORM_ID } from '@/modules/transactions/AddScheduledForm';
@@ -27,14 +26,11 @@ export default function ScheduledPage() {
     categories,
     tags,
     refreshScheduledTransactions,
-    refreshTransactions,
-    refreshAccounts,
   } = useAppData();
 
   const [showSheet, setShowSheet] = useState(false);
   const [editingItem, setEditingItem] = useState<ScheduledTransaction | null>(null);
   const [formLoading, setFormLoading] = useState(false);
-  const [executingId, setExecutingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleAdd = async (data: CreateScheduledTransactionInput, currency: string) => {
@@ -72,47 +68,6 @@ export default function ScheduledPage() {
       setDeletingId(null);
     }
   };
-
-  const handleExecute = useCallback(async (s: ScheduledTransaction) => {
-    if (!user) return;
-    setExecutingId(s.id);
-    try {
-      // Create the real transaction
-      await transactionRepository.create(
-        user.uid,
-        {
-          accountId: s.accountId,
-          type: s.type,
-          amount: s.amount,
-          description: s.description,
-          categoryId: s.categoryId,
-          date: new Date(),
-          tags: s.tags,
-          fee: s.fee,
-        },
-        s.currency,
-      );
-
-      if (s.recurrence === 'once') {
-        await scheduledTransactionRepository.update({ id: s.id, isActive: false, lastExecutedAt: new Date() });
-      } else {
-        const nextDate = advanceNextDate(s.nextDate, s.recurrence);
-        const expired = s.endDate ? nextDate > s.endDate : false;
-        await scheduledTransactionRepository.update({
-          id: s.id,
-          nextDate,
-          isActive: !expired,
-          lastExecutedAt: new Date(),
-        });
-      }
-
-      await Promise.all([refreshTransactions(), refreshAccounts(), refreshScheduledTransactions()]);
-    } catch (e) {
-      console.error('Failed to execute scheduled transaction', e);
-    } finally {
-      setExecutingId(null);
-    }
-  }, [user, refreshTransactions, refreshAccounts, refreshScheduledTransactions]);
 
   if (!user) return null;
 
@@ -163,9 +118,7 @@ export default function ScheduledPage() {
                   item={s}
                   categories={categories}
                   accounts={accounts}
-                  executingId={executingId}
                   deletingId={deletingId}
-                  onExecute={handleExecute}
                   onEdit={openEdit}
                   onDelete={handleDelete}
                 />
@@ -186,9 +139,7 @@ export default function ScheduledPage() {
                   item={s}
                   categories={categories}
                   accounts={accounts}
-                  executingId={executingId}
                   deletingId={deletingId}
-                  onExecute={handleExecute}
                   onEdit={openEdit}
                   onDelete={handleDelete}
                 />
@@ -236,14 +187,12 @@ interface ScheduledItemProps {
   item: ScheduledTransaction;
   categories: ReturnType<typeof useAppData>['categories'];
   accounts: ReturnType<typeof useAppData>['accounts'];
-  executingId: string | null;
   deletingId: string | null;
-  onExecute: (s: ScheduledTransaction) => Promise<void>;
   onEdit: (s: ScheduledTransaction) => void;
   onDelete: (s: ScheduledTransaction) => void;
 }
 
-function ScheduledItem({ item, categories, accounts, executingId, deletingId, onExecute, onEdit, onDelete }: ScheduledItemProps) {
+function ScheduledItem({ item, categories, accounts, deletingId, onEdit, onDelete }: ScheduledItemProps) {
   const category = categories.find((c) => c.id === item.categoryId);
   const account = accounts.find((a) => a.id === item.accountId);
   const Icon = category?.icon
@@ -251,7 +200,6 @@ function ScheduledItem({ item, categories, accounts, executingId, deletingId, on
     : MoreHorizontal;
   const color = category?.color || '#6b7280';
   const isOverdue = item.nextDate < new Date();
-  const isExecuting = executingId === item.id;
   const isDeleting = deletingId === item.id;
 
   const nextLabel = item.nextDate.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -303,19 +251,8 @@ function ScheduledItem({ item, categories, accounts, executingId, deletingId, on
         {/* Actions */}
         <div className="flex items-center gap-1 px-4 pb-3 border-t border-white/[0.05] pt-2">
           <button
-            onClick={() => onExecute(item)}
-            disabled={isExecuting || isDeleting}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-xs font-medium text-primary transition-colors disabled:opacity-50"
-          >
-            {isExecuting
-              ? <Loader2 className="h-3 w-3 animate-spin" />
-              : <Play className="h-3 w-3" />
-            }
-            Execute
-          </button>
-          <button
             onClick={() => onEdit(item)}
-            disabled={isExecuting || isDeleting}
+            disabled={isDeleting}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-muted-foreground transition-colors disabled:opacity-50"
           >
             <Pencil className="h-3 w-3" />
@@ -323,7 +260,7 @@ function ScheduledItem({ item, categories, accounts, executingId, deletingId, on
           </button>
           <button
             onClick={() => onDelete(item)}
-            disabled={isExecuting || isDeleting}
+            disabled={isDeleting}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-destructive/10 hover:text-destructive text-xs font-medium text-muted-foreground transition-colors disabled:opacity-50 ml-auto"
           >
             {isDeleting

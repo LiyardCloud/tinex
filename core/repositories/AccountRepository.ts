@@ -37,6 +37,7 @@ export class AccountRepository {
     if (input.icon) account.icon = input.icon;
     if (input.notes) account.notes = input.notes;
     if (input.isSaving !== undefined) account.isSaving = input.isSaving;
+    if (input.archived) account.archived = true;
 
     const docRef = await addDoc(collection(db, this.collectionName), account);
 
@@ -176,6 +177,7 @@ export class AccountRepository {
       icon: data.icon,
       isDefault: data.isDefault || false,
       isSaving: data.isSaving || false,
+      archived: data.archived || false,
       notes: data.notes,
       createdAt: data.createdAt?.toDate() || new Date(),
       updatedAt: data.updatedAt?.toDate() || new Date(),

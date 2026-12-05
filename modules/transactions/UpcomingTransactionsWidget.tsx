@@ -1,6 +1,6 @@
 'use client';
 
-import { Play, CalendarClock, ChevronRight, RefreshCw, Clock } from 'lucide-react';
+import { CalendarClock, ChevronRight, RefreshCw, Clock } from 'lucide-react';
 import { ScheduledTransaction, Transaction, Account, Category, RECURRENCE_LABELS } from '@/core/models';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
@@ -13,7 +13,6 @@ interface UpcomingTransactionsWidgetProps {
   transactions: Transaction[];
   accounts: Account[];
   categories: Category[];
-  onExecute: (scheduled: ScheduledTransaction) => Promise<void>;
   onViewAll: () => void;
 }
 
@@ -35,7 +34,6 @@ export default function UpcomingTransactionsWidget({
   transactions,
   accounts,
   categories,
-  onExecute,
   onViewAll,
 }: UpcomingTransactionsWidgetProps) {
   const now = new Date();
@@ -126,13 +124,6 @@ export default function UpcomingTransactionsWidget({
                       <span className={cn('text-sm font-semibold', s.type === 'income' ? 'text-success' : 'text-destructive')}>
                         {s.type === 'income' ? '+' : '-'}{s.amount.toLocaleString()} {s.currency}
                       </span>
-                      <button
-                        onClick={() => onExecute(s)}
-                        className="w-7 h-7 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors"
-                        title="Execute now"
-                      >
-                        <Play className="h-3 w-3 text-primary" />
-                      </button>
                     </div>
                   </div>
                 );
