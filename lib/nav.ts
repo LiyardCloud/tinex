@@ -30,12 +30,12 @@ export interface NavGroup {
 
 /**
  * Prototype G1 (01.12): Money / Plan / Tools groups in the sidebar and in More.
- * Home stays on /dashboard until the Home screen is ported (prod "/" is the signed-out landing).
+ * Home is «/» (signed-out visitors are sent to /welcome).
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
     items: [
-      { href: "/dashboard", label: t.nav.dashboard, icon: House },
+      { href: "/", label: t.nav.dashboard, icon: House },
       { href: "/transactions", label: t.nav.transactions, icon: ArrowLeftRight },
       { href: "/analytics", label: t.nav.analytics, icon: ChartPie },
     ],
@@ -70,10 +70,10 @@ export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 export const HOME_HREF = NAV_ITEMS[0].href;
 
 /** Bottom bar on phones; the + sits between the 2nd and 3rd tab, More is last. */
-export const MOBILE_TABS = ["/dashboard", "/transactions", "/analytics"];
+export const MOBILE_TABS = ["/", "/transactions", "/analytics"];
 
 /** Pages without the app chrome: the signed-out landing and sign-in. */
-export const BARE_PATHS = ["/", "/auth"];
+export const BARE_PATHS = ["/welcome", "/auth"];
 
 function matches(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);

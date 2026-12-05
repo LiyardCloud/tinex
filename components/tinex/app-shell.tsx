@@ -9,22 +9,27 @@ import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle } from "@/components/ui/sheet";
 import { OfflineBanner } from "@/components/tinex/offline-banner";
 import { QuickAddProvider, useQuickAdd } from "@/modules/transactions/QuickAddDialog";
+import { useAuth } from "@/app/_providers/AuthProvider";
 import { t } from "@/lib/i18n";
 import { BARE_PATHS, HOME_HREF, isActive, MOBILE_TABS, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
 import { type NavBadge, useNavBadges } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
+// Legacy until its own port: the release-notes popup (and window.__showWhatsNew) for signed-in users.
+import WhatsNewPopup from "@/shared/components/ui/WhatsNewPopup";
 
 /**
  * App chrome from the prototype shell: desktop sidebar with grouped navigation, phone bottom bar
  * (Home, Transactions, +, Analytics, More) and the More sheet, offline strip above every page.
- * The signed-out landing and sign-in render without it.
+ * The signed-out landing and sign-in render without it; so does Home for a signed-out visitor on the way to /welcome.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (BARE_PATHS.includes(pathname)) return <>{children}</>;
+  const { user, authLoading } = useAuth();
+  if (BARE_PATHS.includes(pathname) || (pathname === "/" && !authLoading && !user)) return <>{children}</>;
   return (
     <QuickAddProvider>
       <Shell>{children}</Shell>
+      {user && <WhatsNewPopup userId={user.uid} />}
     </QuickAddProvider>
   );
 }
