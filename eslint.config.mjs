@@ -70,7 +70,6 @@ const LEGACY_REPOSITORY_IMPORTS = [
   "app/analytics/transfers/page.tsx",
   "app/budgets/page.tsx",
   "app/categories/page.tsx",
-  "app/dashboard/page.tsx",
   "app/import/preview/page.tsx",
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",

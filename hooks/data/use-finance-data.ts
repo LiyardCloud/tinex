@@ -15,9 +15,10 @@ import {
 
 /**
  * Everything modules/finance needs, from the query hooks, built once per data change.
- * `data` is null until the first load; `base` is the user's base currency.
+ * `data` is null until the first load (budgets, scheduled payments and settings included, so badges and the
+ * base currency never flash); `base` is the user's base currency. `error`: a core query failed; `retry` reloads.
  */
-export function useFinanceData(): { data: FinanceData | null; base: Currency; loading: boolean } {
+export function useFinanceData(): { data: FinanceData | null; base: Currency; loading: boolean; error: boolean; retry: () => void } {
   const accounts = useAccountsQuery();
   const transactions = useTransactionsQuery();
   const categories = useCategoriesQuery();
@@ -27,7 +28,10 @@ export function useFinanceData(): { data: FinanceData | null; base: Currency; lo
   const rates = useRates();
   const base: Currency = settings.data?.baseCurrency ?? 'USD';
 
-  const ready = !!accounts.data && !!transactions.data && !!categories.data;
+  // Optional queries count as loaded once settled (an error there leaves them empty, not loading forever).
+  const ready =
+    !!accounts.data && !!transactions.data && !!categories.data && !budgets.isPending && !scheduled.isPending && !settings.isPending;
+  const failed = [accounts, transactions, categories].find((q) => q.isError);
   const data = useMemo(
     () =>
       ready
@@ -43,5 +47,11 @@ export function useFinanceData(): { data: FinanceData | null; base: Currency; lo
         : null,
     [ready, accounts.data, transactions.data, categories.data, budgets.data, scheduled.data, rates, base],
   );
-  return { data, base, loading: !ready };
+  return {
+    data,
+    base,
+    loading: !ready && !failed,
+    error: !!failed && !ready,
+    retry: () => [accounts, transactions, categories].forEach((q) => q.isError && q.refetch()),
+  };
 }
