@@ -60,7 +60,10 @@ export interface UpdateScheduledTransactionInput {
   fee?: number;
   nextDate?: Date;
   recurrence?: RecurrenceType;
-  endDate?: Date;
+  /** `null` removes the end date. */
+  endDate?: Date | null;
+  /** Currency of the amount: the account's, set again when the payment moves to another account. */
+  currency?: Currency;
   isActive?: boolean;
   /** Legacy v1 field, see ScheduledTransaction. */
   lastExecutedAt?: Date;

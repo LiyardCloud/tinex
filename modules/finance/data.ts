@@ -162,8 +162,13 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
       };
     });
 
+  // Inactive payments count only when they are over (the old app switched ended ones off): they show under
+  // «Ended» and never in a forecast. An inactive one that could still run (paused) stays out.
+  const now = Date.now();
+  const over = (s: ScheduledTransaction) =>
+    (s.endDate && toDate(s.endDate).getTime() < now) || (s.recurrence === 'once' && toDate(s.nextDate).getTime() < now);
   const scheduled: FinanceScheduled[] = (input.scheduled ?? [])
-    .filter((s) => s.isActive !== false && (s.type === 'income' || s.type === 'expense'))
+    .filter((s) => (s.isActive !== false || over(s)) && (s.type === 'income' || s.type === 'expense'))
     .map((s) => ({
       id: s.id,
       kind: s.type as 'income' | 'expense',

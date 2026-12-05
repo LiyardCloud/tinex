@@ -235,6 +235,21 @@ describe('budgetState', () => {
     expect(data.budgets.map((b) => [b.id, b.period, b.limit])).toEqual([['d', 'month', 3043.75], ['y', 'month', 100]]);
   });
 
+  it('keeps inactive scheduled payments only when they are over: shown as ended, never forecast', () => {
+    const sch = (id: string, extra: Partial<ScheduledTransaction>): ScheduledTransaction => ({ id, userId: 'u', accountId: 'a', type: 'expense', amount: 10, currency: 'UAH', description: id, categoryId: 'food', tags: [], nextDate: new Date(2020, 0, 1), recurrence: 'monthly', isActive: false, createdAt: T0, updatedAt: T0, ...extra });
+    const data = build({
+      accounts,
+      scheduled: [
+        sch('ended', { endDate: new Date(2020, 5, 1) }),
+        sch('once-past', { recurrence: 'once' }),
+        sch('paused', { nextDate: new Date(2099, 0, 1) }),
+        sch('active', { isActive: true, nextDate: new Date(2099, 0, 1) }),
+      ],
+    });
+    expect(data.scheduled.map((s) => s.id)).toEqual(['ended', 'once-past', 'active']);
+    expect(nextOccurrence(data.scheduled[0], new Date(2026, 11, 5))).toBeNull();
+  });
+
   it('drops budgets whose category was deleted, so totals and runway never count them', () => {
     const data = build({ accounts, budgets: [budget(1000), budget(500, { id: 'gone', categoryId: 'deleted' })] });
     expect(data.budgets.map((b) => b.id)).toEqual(['b']);

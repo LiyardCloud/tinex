@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthProvider';
 import { setPrefs, usePrefs } from '@/lib/prefs';
@@ -49,7 +49,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (settingsBase && settingsBase !== prefsBase) setPrefs({ baseCurrency: settingsBase });
   }, [settingsBase, prefsBase]);
-  const { data: scheduledTransactions = [], isLoading: schedLoading } = useScheduledQuery();
+  const { data: allScheduled, isLoading: schedLoading } = useScheduledQuery();
+  // The query also returns ended (inactive) payments for v2 «Ended»; legacy screens keep seeing active ones only.
+  const scheduledTransactions = useMemo(() => (allScheduled ?? []).filter((s) => s.isActive), [allScheduled]);
 
   // True only on first load (no cached data yet); false instantly when cache is warm
   const dataLoading = !!uid && (txLoading || accLoading || catLoading || settingsLoading || schedLoading);
