@@ -43,6 +43,13 @@ describe('mutation invalidation', () => {
     }
   });
 
+  it('Settings bulk writes: delete all transactions refreshes balances and import history, delete all / restore refresh everything', () => {
+    expect([...INVALIDATES.deleteAllTransactions].sort()).toEqual(['accounts', 'importBatches', 'importedTransactions', 'transactions']);
+    const every = Object.keys(QUERY_KEYS).filter((k) => k !== 'all').sort();
+    expect([...INVALIDATES.deleteAllData].sort()).toEqual(every);
+    expect([...INVALIDATES.restoreBackup].sort()).toEqual(every);
+  });
+
   it('every mutation that writes transactions also refreshes account balances', () => {
     for (const [name, keys] of Object.entries(INVALIDATES)) {
       if (/Transaction$|Transfer$/.test(name)) expect(keys).toEqual(expect.arrayContaining(['transactions', 'accounts']));

@@ -13,3 +13,4 @@ export * from './wishlist';
 export * from './AnalyticsPreset';
 export * from './ChatMessage';
 export * from './scheduledTransaction';
+export * from './backup';

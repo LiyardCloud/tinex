@@ -8,14 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle } from "@/components/ui/sheet";
 import { OfflineBanner } from "@/components/tinex/offline-banner";
+import { WhatsNew } from "@/components/tinex/whats-new";
 import { AddDialogProvider, useAddDialog } from "@/modules/transactions/add-dialog";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { t } from "@/lib/i18n";
 import { BARE_PATHS, HOME_HREF, isActive, MOBILE_TABS, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
 import { type NavBadge, useNavBadges } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
-// Legacy until its own port: the release-notes popup (and window.__showWhatsNew) for signed-in users.
-import WhatsNewPopup from "@/shared/components/ui/WhatsNewPopup";
 
 /**
  * App chrome from the prototype shell: desktop sidebar with grouped navigation, phone bottom bar
@@ -29,7 +28,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <AddDialogProvider>
       <Shell>{children}</Shell>
-      {user && <WhatsNewPopup userId={user.uid} />}
+      {/* Release notes once per version, `openWhatsNew()` and window.__showWhatsNew (TNX-97). */}
+      {user && <WhatsNew />}
     </AddDialogProvider>
   );
 }

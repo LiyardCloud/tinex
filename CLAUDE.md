@@ -264,14 +264,15 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Available / total balance hero, income / spent figure | `components/tinex/balance-hero.tsx` |
 | Filter chip and chip row | `components/tinex/chip.tsx` |
 | Period switcher with custom range dialog, period in the URL (`periodQuery` / `periodFromQuery`) | `components/tinex/period-switcher.tsx` |
-| Amount input, account picker, category picker, icon option cards (account type) | `components/tinex/pickers.tsx` |
+| Amount input, account picker, category picker, currency picker (UAH / USD / EUR + More), icon option cards (account type) | `components/tinex/pickers.tsx` |
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
 | Loading skeleton of a screen, empty state, «Couldn't load this» block with Try again (`LoadError`) | `components/tinex/states.tsx` |
 | App chrome: desktop sidebar, phone bottom bar, More sheet (nav in `lib/nav.ts`, badges `lib/nav-badges.ts`) | `components/tinex/app-shell.tsx` |
 | Offline strip + «Back online» toast | `components/tinex/offline-banner.tsx` |
-| Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions) | `components/tinex/confirm-dialog.tsx` |
+| Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions, optional secondary action such as «Export backup first») | `components/tinex/confirm-dialog.tsx` |
+| What's new dialog (once per version via `seenVersion`; `openWhatsNew()`, `window.__showWhatsNew()`, `?whatsnew`; `RELEASE` version + date for Settings) | `components/tinex/whats-new.tsx` |
 
 ### `modules/dashboard` — Home
 
@@ -332,6 +333,15 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Step 3: Done card with Open account / Import another file / Undo | `modules/import/import-done.tsx` |
 
 Pure logic (bank sniffing, account guess, duplicates, category from history, totals, period) lives in `modules/import/logic.ts`; file reading in `modules/import/read-statement.ts`; the undo confirmation in `modules/import/use-undo-import.ts`.
+
+### `modules/settings` — Settings
+
+| Need | Component |
+|---|---|
+| Settings card row (icon, title + hint, control); Account (email, Sign out), Preferences (base currency, theme, number format), App (Install Tinex, version + What's new) | `modules/settings/settings-cards.tsx` |
+| Data (Export backup, Restore from backup with «Not a Tinex backup» and a confirmation) and Danger zone (Delete all transactions, Delete all data with type «delete»); disabled on the v2 preview (`isV2Preview()`, `lib/channel.ts`) | `modules/settings/data-cards.tsx` |
+
+Backup file logic (format, check, counts, file name) lives in `modules/settings/backup.ts`; the download in `modules/settings/use-backup.ts`; the PWA install states in `modules/settings/use-install-prompt.ts`. Whole-account writes go through `BackupRepository` (`useRestoreBackup`, `useDeleteAllTransactions`, `useDeleteAllData`).
 
 ### `components/ui` — coss ui kit
 

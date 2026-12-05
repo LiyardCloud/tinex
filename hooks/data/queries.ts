@@ -6,10 +6,11 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import type { ImportBank } from '@/core/models';
+import type { BackupData, ImportBank } from '@/core/models';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { QUERY_KEYS } from '@/app/_providers/queryKeys';
 import { accountRepository } from '@/core/repositories/AccountRepository';
+import { backupRepository } from '@/core/repositories/BackupRepository';
 import { budgetRepository } from '@/core/repositories/BudgetRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
 import { importBatchRepository } from '@/core/repositories/ImportBatchRepository';
@@ -135,4 +136,10 @@ export function useImportedHashes(): (bank: ImportBank) => Promise<Record<string
     },
     [uid, queryClient],
   );
+}
+
+/** Settings · Export backup: reads everything fresh from Firestore when called (not cached). */
+export function useBackupReader(): () => Promise<BackupData> {
+  const uid = useUid();
+  return useCallback(() => (uid ? backupRepository.collect(uid) : Promise.reject(new Error('Not signed in'))), [uid]);
 }

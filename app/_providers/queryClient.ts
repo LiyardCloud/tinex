@@ -8,8 +8,9 @@ import { APP_VERSION } from '@/shared/config/version';
  * 3 — scheduled query includes ended (inactive) payments.
  * 4 — categories carry the v2 `iconName`; the old parent link is no longer read.
  * 5 — transactions carry `importId` (statement imports, TNX-96).
+ * 6 — userSettings carry `numberFormat` (Settings, TNX-97).
  */
-export const DATA_SCHEMA_VERSION = 5;
+export const DATA_SCHEMA_VERSION = 6;
 export const CACHE_BUSTER = `${APP_VERSION}+schema${DATA_SCHEMA_VERSION}`;
 
 /** Queries opt out of localStorage with `meta: { persist: false }` (e.g. Firestore Timestamps do not survive JSON). */
