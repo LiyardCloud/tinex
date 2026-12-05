@@ -25,6 +25,7 @@ import { Category, Account, CURRENCIES, SYSTEM_CATEGORIES, CreateCategoryInput, 
 import { cn } from '@/shared/utils/cn';
 import { CATEGORY_ICONS, ICON_OPTIONS } from '@/shared/config/icons';
 import { matchCategoryByName } from '@/shared/utils/categoryMatcher';
+import { toastManager } from '@/components/ui/toast';
 
 const CATEGORY_COLORS = [
   '#ef4444', // red
@@ -309,7 +310,7 @@ export default function QIFPreviewPage() {
       (t) => t.selected
     );
     if (selectedTransactions.length === 0) {
-      alert('Please select at least one transaction to import');
+      toastManager.add({ type: 'info', title: 'Select at least one transaction to import' });
       return;
     }
 
@@ -468,7 +469,7 @@ export default function QIFPreviewPage() {
       }
     } catch (error) {
       console.error('Error importing transactions:', error);
-      alert('Failed to import transactions');
+      toastManager.add({ type: 'error', title: "Couldn't import the transactions", description: 'Check your connection and try again.', actionProps: { children: 'Retry', onClick: () => void handleImportCurrentAccount() } });
     } finally {
       setImporting(false);
       setImportProgress({ current: 0, total: 0 });

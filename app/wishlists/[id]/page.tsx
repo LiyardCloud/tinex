@@ -35,11 +35,13 @@ import {
   calculateTotalAmount,
   calculateConfirmedAmount,
 } from '@/shared/utils/wishlistCalculations';
+import { useConfirm } from '@/components/tinex/confirm-dialog';
 
 export default function WishlistDetailPage() {
   const params = useParams();
   const wishlistId = params.id as string;
   const { user, authLoading } = useAuth();
+  const askConfirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [wishlist, setWishlist] = useState<Wishlist | null>(null);
   const [items, setItems] = useState<WishlistItem[]>([]);
@@ -154,8 +156,7 @@ export default function WishlistDetailPage() {
 
   const handleDeleteWishlist = async () => {
     if (!user || !wishlist) return;
-    if (!confirm('Are you sure you want to delete this wishlist? All items will be deleted.'))
-      return;
+    if (!(await askConfirm({ title: 'Delete this wishlist?', description: 'All its items are deleted too.', confirmLabel: 'Delete', destructive: true }))) return;
 
     try {
       await wishlistItemRepository.deleteAllForWishlist(wishlist.id);

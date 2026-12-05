@@ -7,6 +7,8 @@ import { querySerializer } from './querySerializer';
 import { AuthProvider } from './AuthProvider';
 import { AppDataProvider } from './AppDataProvider';
 import { useSwipeNavigation } from '@/shared/hooks/useSwipeNavigation';
+import { ToastProvider } from '@/components/ui/toast';
+import { ConfirmProvider } from '@/components/tinex/confirm-dialog';
 
 function SwipeNavigationHandler() {
   useSwipeNavigation();
@@ -39,8 +41,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     >
       <AuthProvider queryClient={queryClient}>
         <AppDataProvider>
-          <SwipeNavigationHandler />
-          {children}
+          <ToastProvider position="top-center">
+            <ConfirmProvider>
+              <SwipeNavigationHandler />
+              {children}
+            </ConfirmProvider>
+          </ToastProvider>
         </AppDataProvider>
       </AuthProvider>
     </PersistQueryClientProvider>

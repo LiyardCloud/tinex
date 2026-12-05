@@ -33,14 +33,12 @@ function ChartTooltip({ active, label, payload, currency, months }: TipProps) {
   );
 }
 
-const compact = (locale: string) => (v: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(v);
-
 /**
  * Balance over time. Y axis is NOT from zero (prod chart was flat — TNX-49):
  * domain is fitted to the data so movement is visible.
  */
 export function BalanceChart({ points, currency, height = 180, color = "var(--primary)", yWidth = 44 }: { points: { label: string; value: number }[]; currency?: Currency; height?: number; /** Y-axis label width; wider for negative balances. */ yWidth?: number; /** Line and fill (account page: the account color). */ color?: string }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   const id = `bal-${color.replace(/[^a-z0-9]/gi, "")}`;
   return (
     <div style={{ height }} className="w-full">
@@ -54,7 +52,7 @@ export function BalanceChart({ points, currency, height = 180, color = "var(--pr
           </defs>
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
-          <YAxis {...axis} width={yWidth} domain={[(min: number) => Math.floor(min - Math.abs(min) * 0.03), (max: number) => Math.ceil(max + Math.abs(max) * 0.03)]} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={yWidth} domain={[(min: number) => Math.floor(min - Math.abs(min) * 0.03), (max: number) => Math.ceil(max + Math.abs(max) * 0.03)]} tickFormatter={compact} />
           <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ stroke: "var(--border)" }} />
           <Area type="monotone" dataKey="value" name="Balance" stroke={color} strokeWidth={2} fill={`url(#${id})`} />
         </AreaChart>
@@ -65,14 +63,14 @@ export function BalanceChart({ points, currency, height = 180, color = "var(--pr
 
 /** Income vs spent per month. */
 export function TrendChart({ months, height = 200 }: { months: { label: string; income: number; expense: number }[]; height?: number }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
         <BarChart data={months} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barGap={2}>
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} />
-          <YAxis {...axis} width={58} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={58} tickFormatter={compact} />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-hover)" }} />
           <Bar dataKey="income" name="Income" fill="var(--income)" radius={[4, 4, 0, 0]} maxBarSize={18} />
           <Bar dataKey="expense" name="Spent" fill="var(--expense)" radius={[4, 4, 0, 0]} maxBarSize={18} />
@@ -84,7 +82,7 @@ export function TrendChart({ months, height = 200 }: { months: { label: string; 
 
 /** Runway projection: balance going down month by month with no income assumed. */
 export function ProjectionChart({ points, height = 180 }: { points: { label: string; value: number }[]; height?: number }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
@@ -97,7 +95,7 @@ export function ProjectionChart({ points, height = 180 }: { points: { label: str
           </defs>
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={28} />
-          <YAxis {...axis} width={58} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={58} tickFormatter={compact} />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)" }} />
           <Area type="linear" dataKey="value" name="Projected" stroke="var(--warning)" strokeWidth={2} strokeDasharray="5 4" fill="url(#proj)" />
         </AreaChart>
@@ -111,7 +109,7 @@ export function ProjectionChart({ points, height = 180 }: { points: { label: str
  * The selected period is the last point, marked with a dot.
  */
 export function CategoryTrendChart({ points, color, height = 180 }: { points: { label: string; value: number; current: boolean }[]; color: string; height?: number }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   const id = `cat-${color.replace(/[^a-z0-9]/gi, "")}`;
   return (
     <div style={{ height }} className="w-full">
@@ -125,7 +123,7 @@ export function CategoryTrendChart({ points, color, height = 180 }: { points: { 
           </defs>
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={16} />
-          <YAxis {...axis} width={58} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={58} tickFormatter={compact} />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)" }} />
           <Area
             type="monotone"
@@ -149,7 +147,7 @@ export function CategoryTrendChart({ points, color, height = 180 }: { points: { 
  * line, not bars, like the category chart); the dashed line = the same points of the previous period.
  */
 export function SpendingChart({ points, height = 200 }: { points: { label: string; spent: number | null; previous: number | null }[]; height?: number }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   const last = points.reduce((n, p, i) => (p.spent !== null ? i : n), -1);
   return (
     <div style={{ height }} className="w-full">
@@ -163,7 +161,7 @@ export function SpendingChart({ points, height = 200 }: { points: { label: strin
           </defs>
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={16} />
-          <YAxis {...axis} width={58} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={58} tickFormatter={compact} />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)" }} />
           <Line type="monotone" dataKey="previous" name="Previous" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} activeDot={false} />
           <Area
@@ -187,14 +185,14 @@ export function SpendingChart({ points, height = 200 }: { points: { label: strin
 
 /** Two runway forecasts: Available balance going down at the current spend and within budgets. No income assumed. */
 export function RunwayForecastChart({ points, height = 180 }: { points: { label: string; current: number; budget: number }[]; height?: number }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
         <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
-          <YAxis {...axis} width={58} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={58} tickFormatter={compact} />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border)" }} />
           <Line type="linear" dataKey="current" name="Current spend" stroke="var(--warning)" strokeWidth={2} dot={false} />
           <Line type="linear" dataKey="budget" name="Within budgets" stroke="var(--primary)" strokeWidth={2} strokeDasharray="5 4" dot={false} />
@@ -232,14 +230,14 @@ export function RunwayHistoryChart({ points, height = 160 }: { points: { label: 
  * Over the limit = expense red, within = the category color; the current window is solid.
  */
 export function BudgetHistoryChart({ points, limit, color, currency, height = 180 }: { points: { label: string; spent: number; current: boolean }[]; limit: number; color: string; currency: Currency; height?: number }) {
-  const { locale } = useFormat();
+  const { compact } = useFormat();
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
         <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="20%">
           <CartesianGrid vertical={false} stroke="var(--divider)" />
           <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={16} />
-          <YAxis {...axis} width={58} domain={[0, (max: number) => Math.max(max, limit) * 1.1]} tickFormatter={compact(locale)} />
+          <YAxis {...axis} width={58} domain={[0, (max: number) => Math.max(max, limit) * 1.1]} tickFormatter={compact} />
           <ReferenceLine y={limit} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
           <Tooltip content={<ChartTooltip currency={currency} />} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
           <Bar dataKey="spent" name="Spent" radius={[3, 3, 0, 0]} maxBarSize={28}>

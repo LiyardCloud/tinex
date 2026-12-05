@@ -14,6 +14,7 @@ import BudgetForm from '@/modules/budgets/BudgetForm';
 import { calculateBudgetsProgress } from '@/modules/budgets/budgetProgressService';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useConfirm } from '@/components/tinex/confirm-dialog';
 
 type GroupMode = 'period' | 'category';
 
@@ -21,6 +22,7 @@ export default function BudgetsPage() {
   const router = useRouter();
   const { user, authLoading } = useAuth();
   const { categories, dataLoading } = useAppData();
+  const askConfirm = useConfirm();
   const [budgetsLoading, setBudgetsLoading] = useState(true);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [budgetProgress, setBudgetProgress] = useState<BudgetProgress[]>([]);
@@ -74,9 +76,7 @@ export default function BudgetsPage() {
   };
 
   const handleDeleteBudget = async (budgetId: string) => {
-    if (!confirm('Are you sure you want to delete this budget?')) {
-      return;
-    }
+    if (!(await askConfirm({ title: 'Delete this budget?', confirmLabel: 'Delete', destructive: true }))) return;
 
     try {
       await budgetRepository.delete(budgetId);

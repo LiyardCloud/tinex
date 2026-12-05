@@ -13,10 +13,12 @@ import { tagRepository } from '@/core/repositories/TagRepository';
 import { Tag, CreateTagInput, TAG_COLORS } from '@/core/models';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useConfirm } from '@/components/tinex/confirm-dialog';
 
 export default function TagsPage() {
   const { user, authLoading } = useAuth();
   const { tags, dataLoading, refreshTags } = useAppData();
+  const askConfirm = useConfirm();
   const [showAddTag, setShowAddTag] = useState(false);
   const [editingTag, setEditingTag] = useState<Tag | null>(null);
 
@@ -48,7 +50,7 @@ export default function TagsPage() {
 
   const handleDeleteTag = async (tagId: string) => {
     if (!user) return;
-    if (!confirm('Are you sure you want to delete this tag?')) return;
+    if (!(await askConfirm({ title: 'Delete this tag?', confirmLabel: 'Delete', destructive: true }))) return;
 
     try {
       await tagRepository.delete(tagId);

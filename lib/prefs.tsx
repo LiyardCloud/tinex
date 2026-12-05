@@ -81,6 +81,12 @@ export function useFormat() {
     [baseCurrency, locale],
   );
 
+  /** Short axis labels: 1.2K, 3.4M. */
+  const compact = useCallback(
+    (value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value),
+    [locale],
+  );
+
   const toBase = useCallback((amount: number, from: Currency) => convertWith(rates, amount, from, baseCurrency), [baseCurrency, rates]);
 
   // Dates follow the UI language (English), not the number-format locale,
@@ -96,5 +102,8 @@ export function useFormat() {
     [],
   );
 
-  return useMemo(() => ({ money, toBase, date, time, baseCurrency, locale }), [money, toBase, date, time, baseCurrency, locale]);
+  return useMemo(
+    () => ({ money, compact, toBase, date, time, baseCurrency, locale }),
+    [money, compact, toBase, date, time, baseCurrency, locale],
+  );
 }

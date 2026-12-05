@@ -241,7 +241,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 
 | Need | Component |
 |---|---|
-| Any amount of money (sign as text, never colour only; no «−0,00») | `components/tinex/money.tsx` |
+| Any amount of money (sign as text, never colour only; no «−0,00»); axis numbers: `useFormat().compact` | `components/tinex/money.tsx` |
 | Category / account icon in a coloured square | `components/tinex/icon-tile.tsx` |
 | Card surface (glow wrapper only with `glow`), list card with hairlines | `components/tinex/panel.tsx` |
 | Dashboard widget: title strip inside the card | `components/tinex/widget-card.tsx` |
@@ -261,6 +261,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
 | Loading skeleton of a screen, empty state | `components/tinex/states.tsx` |
+| Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions) | `components/tinex/confirm-dialog.tsx` |
 
 ### `components/ui` — coss ui kit
 

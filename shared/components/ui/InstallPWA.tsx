@@ -50,7 +50,8 @@ export default function InstallPWA() {
     if (!deferredPrompt) return;
 
     // Show the install prompt
-    deferredPrompt.prompt();
+    const showInstall = deferredPrompt.prompt.bind(deferredPrompt);
+    showInstall();
 
     // Wait for the user to respond
     const { outcome } = await deferredPrompt.userChoice;

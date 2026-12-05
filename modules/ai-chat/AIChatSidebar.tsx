@@ -331,7 +331,7 @@ export default function AIChatSidebar({ isOpen, onClose, userId }: AIChatSidebar
                       title="Copy message"
                     >
                       {copiedId === message.id ? (
-                        <Check className="h-3.5 w-3.5 text-green-500" />
+                        <Check className="h-3.5 w-3.5 text-success-foreground" />
                       ) : (
                         <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                       )}
@@ -371,7 +371,7 @@ export default function AIChatSidebar({ isOpen, onClose, userId }: AIChatSidebar
                       title="Copy message"
                     >
                       {copiedId === message.id ? (
-                        <Check className="h-3.5 w-3.5 text-green-500" />
+                        <Check className="h-3.5 w-3.5 text-success-foreground" />
                       ) : (
                         <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                       )}
