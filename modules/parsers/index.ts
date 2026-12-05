@@ -25,7 +25,6 @@ export function initializeParsers() {
   // parserRegistry.register(new ChaseCSVParser());
   // parserRegistry.register(new WellsFargoCSVParser());
 
-  console.log(`Initialized ${parserRegistry.count} parser(s)`);
 }
 
 // Auto-initialize

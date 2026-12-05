@@ -38,7 +38,7 @@ Creates `feat/TNX-N-<slug>` from fresh `v2` and `tmp/epics/TNX-N/plan.md` from t
 **check** — `npm run epic -- check TNX-N`: type-check, lint, jest, harness self-tests, build, new components
 in catalog and not duplicated, no new repository imports, no removed model fields. Log: `tmp/epics/TNX-N/check.log`.
 
-**visual** — `npm run epic -- visual TNX-N`: prototype (:3100) and v2 (:3200) at 390/1440 px × themes.
+**visual** — `npm run epic -- visual TNX-N`: starts the Firebase emulators, seeds them (`npm run seed`), signs in as the seed user, then shoots prototype (:3100) and v2 (:3200, `dev:emu`) at 390/1440 px × themes. Any request to production Firebase fails the stage.
 Fails on v2 horizontal overflow, console errors, wrong theme class. Open `tmp/epics/TNX-N/visual.html`
 and compare the pairs yourself; fix visible deviations from the prototype.
 

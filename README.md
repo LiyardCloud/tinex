@@ -144,6 +144,22 @@ npm run dev
 
 6. Open [http://localhost:3000](http://localhost:3000)
 
+## Local Firebase emulators
+
+Run the app against local Firebase emulators with the prototype's demo data instead of the production project.
+
+```bash
+npm run emu      # auth :9099, firestore :8080, UI http://127.0.0.1:4000 (needs Java; downloads firebase-tools on first run)
+npm run seed     # wipes the emulators and loads the demo data (5 accounts, ~300 transactions, budgets, scheduled, wishlists)
+npm run dev:emu  # Next dev server connected to the emulators, project demo-tinex
+```
+
+Sign in as `demo@tinex.test` (password: `SEED_PASSWORD`, default in `scripts/seed-emulator/index.ts`).
+
+- The emulators are used only when `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true` (`dev:emu` sets it). `npm run dev` still uses the production config.
+- The seed refuses any project that is not `demo-*` and only talks to the emulator hosts.
+- `npm run epic -- visual` starts the emulators, seeds them and signs in before taking v2 screenshots.
+
 ## Development
 
 ### Available Scripts

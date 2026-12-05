@@ -54,17 +54,13 @@ export async function POST(request: NextRequest) {
       text.includes(marker) || textLower.includes(marker.toLowerCase())
     );
 
-    console.log('[Bank Detection] Privat markers found:', hasPrivatMarkers);
-    console.log('[Bank Detection] Trustee markers found:', hasTrusteeMarkers);
 
     let detectedBank: 'trustee' | 'privat' = 'trustee';
 
     // If both or neither found, check for more specific patterns
     if (hasPrivatMarkers && !hasTrusteeMarkers) {
-      console.log('[Bank Detection] Detected: Privat Bank');
       detectedBank = 'privat';
     } else if (hasTrusteeMarkers && !hasPrivatMarkers) {
-      console.log('[Bank Detection] Detected: Trustee Bank');
       detectedBank = 'trustee';
     } else {
       // Check for date format patterns as fallback
@@ -72,14 +68,11 @@ export async function POST(request: NextRequest) {
       const trusteeDatePattern = /\d{4}\.\d{2}\.\d{2},\s*\d{2}:\d{2}/; // Trustee format
 
       if (privatDatePattern.test(text)) {
-        console.log('[Bank Detection] Detected by date pattern: Privat Bank');
         detectedBank = 'privat';
       } else if (trusteeDatePattern.test(text)) {
-        console.log('[Bank Detection] Detected by date pattern: Trustee Bank');
         detectedBank = 'trustee';
       } else {
         // Default to Trustee if can't determine
-        console.log('[Bank Detection] Could not determine bank type, defaulting to Trustee');
         detectedBank = 'trustee';
       }
     }

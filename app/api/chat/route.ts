@@ -153,7 +153,6 @@ export async function POST(request: NextRequest) {
           const data = await response.json();
           aiResponseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
           if (aiResponseText) {
-            console.log(`Success with model: ${model.name} (${model.version})`);
             break; // Success!
           }
         } else {
@@ -169,7 +168,6 @@ export async function POST(request: NextRequest) {
             if (retryAfter) {
               const waitMs = parseFloat(retryAfter) * 1000 || 5000;
               if (waitMs <= 20000) { // Only wait up to 20 seconds
-                console.log(`Rate limited, waiting ${waitMs}ms before retry...`);
                 await new Promise(resolve => setTimeout(resolve, waitMs));
                 // Retry same model once
                 const retryResponse = await fetch(
@@ -184,7 +182,6 @@ export async function POST(request: NextRequest) {
                   const retryData = await retryResponse.json();
                   aiResponseText = retryData.candidates?.[0]?.content?.parts?.[0]?.text;
                   if (aiResponseText) {
-                    console.log(`Success with model after retry: ${model.name}`);
                     break;
                   }
                 }

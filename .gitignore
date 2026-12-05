@@ -51,3 +51,11 @@ next-env.d.ts
 
 # Epic harness state and evidence (scripts/epic.mjs)
 /tmp/epics/
+
+# Local backups
+*.backup
+
+# Firebase emulator logs
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
