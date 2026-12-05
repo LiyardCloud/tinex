@@ -52,7 +52,8 @@ export function transferPairs(data: FinanceData, items: TransferLoss[], base: Cu
 }
 
 /** Leg rate as production stores it: USD per 1 unit of the leg currency. */
-const usdRate = (rates: Record<string, number>, c: Currency) => (c === 'USD' ? 1 : rates[c] ? 1 / rates[c] : 1);
+/** USD per 1 unit of the currency: the `exchangeRate` a transaction stores. */
+export const usdRate = (rates: Record<string, number>, c: Currency) => (c === 'USD' ? 1 : rates[c] ? 1 / rates[c] : 1);
 
 /** Market rate now: target currency per 1 unit of source. */
 export const marketRateOf = (rates: Record<string, number>, from: Currency, to: Currency) => convertWith(rates, 1, from, to);

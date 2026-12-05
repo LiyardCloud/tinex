@@ -18,8 +18,8 @@ import {
   useUpdateTransfer,
 } from "@/hooks/data";
 import { cn } from "@/lib/utils";
-import { activeAccounts, type FinanceData, type FinanceTx, type TransferView } from "@/modules/finance";
-import { type EditTarget, findEditTarget, recreateInput, transferCategoryIds, usdRateOf } from "./form-logic";
+import { activeAccounts, type FinanceData, type FinanceTx, type TransferView, usdRate } from "@/modules/finance";
+import { type EditTarget, findEditTarget, recreateInput, transferCategoryIds } from "./form-logic";
 import { TransactionForm, type TxKind, type TxPayload } from "./transaction-form";
 import { type TransferPayload, TransferForm } from "./transfer-form";
 
@@ -252,7 +252,7 @@ function useActions(onDone: () => void) {
     updateTx: (data: FinanceData, tx: FinanceTx, p: TxPayload) => {
       const currency = data.accountById.get(p.accountId)!.currency;
       // Moved to an account in another currency: a stored USD rate follows it (plain entries have none).
-      const rate = tx.exchangeRate !== undefined && currency !== tx.currency ? { exchangeRate: usdRateOf(data.rates, currency) } : {};
+      const rate = tx.exchangeRate !== undefined && currency !== tx.currency ? { exchangeRate: usdRate(data.rates, currency) } : {};
       void run(() => updateTx.mutateAsync({ id: tx.id, ...p, currency, ...rate }), "Changes saved", "Couldn't save the changes", () => actions.updateTx(data, tx, p));
     },
     deleteTx: (tx: FinanceTx) => {
