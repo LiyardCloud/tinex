@@ -53,6 +53,11 @@ and writes `tmp/epics/TNX-N/report.md`. **Immediately post `report.md` as a Kane
 
 **done** — after the merge: `npm run epic -- done TNX-N`; check the ticket moved to Done; update HANDOFF.
 
+**board** — `npm run epic -- board [--open]` writes `tmp/epics/board.html`: one row per epic with the stage
+pipeline (passed / failed / stale = check/visual/review ran on another commit than the branch HEAD / not run),
+PR link and last update; click a row for stage SHAs, check lines, visual summary, review verdict and the
+acceptance criteria with evidence. Every stage run regenerates it; a board error never fails a stage.
+
 ## When a stage fails
 Read the message — it names the missing stage, the stale commit or the failing check. Fix, commit, re-run
 from the first failed stage. After three failed attempts on the same problem, stop and ask the user.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Epic harness: every v2 port epic goes through the same fixed stages.
 //   npm run epic -- <stage> TNX-N [options]
-//   start → plan → check → visual → review → pr → done      (+ `status`)
+//   start → plan → check → visual → review → pr → done      (+ `status`, and `board [--open]`)
 // State and evidence live in tmp/epics/TNX-N/ (gitignored). See .claude/skills/port-epic/SKILL.md.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,6 +12,7 @@ import {
   section, parseRoutes, parseCriteria, parseEvidence, parseCatalog, componentFindings, repositoryImports,
   removedFields, parseVerdict, short,
 } from './epic/lib.mjs';
+import { renderBoard } from './epic/board.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/epic/config.json'), 'utf8'));
@@ -294,18 +295,85 @@ function status(id) {
   return `${id} "${s.title}" — branch ${s.branch}, base ${s.base}, merge ${s.merge}${s.pr ? `, PR ${s.pr}` : ''}\n${lines.join('\n')}`;
 }
 
+// ---------- board ----------
+
+const boardPath = () => path.join(ROOT, 'tmp/epics/board.html');
+
+function readText(p) {
+  try { return fs.readFileSync(p, 'utf8'); } catch { return null; }
+}
+
+/** Everything the board shows, read from tmp/epics/ and git. Rendering lives in epic/board.mjs. */
+function collectEpics() {
+  const root = path.join(ROOT, 'tmp/epics');
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && /^[A-Z]+-\d+$/.test(d.name))
+    .map((d) => {
+      const dir = path.join(root, d.name);
+      const state = readJson(path.join(dir, 'state.json'));
+      const head = state?.branch
+        ? sh('git', ['rev-parse', '--verify', '-q', `refs/heads/${state.branch}`], { check: false }) || null
+        : null;
+      return {
+        id: d.name,
+        state,
+        head,
+        hasVisualHtml: fs.existsSync(path.join(dir, 'visual.html')),
+        files: {
+          plan: readText(path.join(dir, 'plan.md')),
+          checkLog: readText(path.join(dir, 'check.log')),
+          visualSummary: readText(path.join(dir, 'visual-summary.txt')),
+          review: readText(path.join(dir, 'review.md')),
+          report: readText(path.join(dir, 'report.md')),
+        },
+      };
+    });
+}
+
+function writeBoard() {
+  const html = renderBoard(collectEpics(), new Date(), { checkNames: CFG.checkCommands.map((c) => c.name) });
+  fs.mkdirSync(path.dirname(boardPath()), { recursive: true });
+  fs.writeFileSync(boardPath(), html);
+  return boardPath();
+}
+
+/** Refresh the board after a stage; a board problem must never fail the stage. */
+function refreshBoard() {
+  try {
+    writeBoard();
+  } catch (e) {
+    console.error(`(board not updated: ${e.message})`);
+  }
+}
+
+function board(opts) {
+  const file = writeBoard();
+  console.log(`Board: ${rel(file)}`);
+  if (opts.open) {
+    const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+    spawnSync(opener, [file], { stdio: 'ignore' });
+  }
+}
+
 // ---------- main ----------
 
 async function main() {
   const { stage, id: rawId, opts } = parseArgs(process.argv.slice(2));
   if (!stage || stage === 'help' || opts.help) {
     console.log('Usage: npm run epic -- <start|plan|check|visual|review|pr|done|status> TNX-N [options]\n' +
-      '  start  --title "<title>" [--base v2|main] [--merge review|auto] [--adopt] [--restart]');
+      '       npm run epic -- board [--open]\n' +
+      '  start  --title "<title>" [--base v2|main] [--merge review|auto] [--adopt] [--restart]\n' +
+      '  board  writes tmp/epics/board.html (every epic, stage pipeline, checks, review); --open opens it');
     return;
   }
+  if (stage === 'board') return board({ open: rawId === '--open' || !!opts.open });
   const id = parseTicketId(rawId);
   if (stage === 'status') return console.log(status(id));
-  if (stage === 'start') return console.log(stages.start(id, opts));
+  if (stage === 'start') {
+    console.log(stages.start(id, opts));
+    return refreshBoard();
+  }
   const s = loadState(id);
   const sha = head();
   assertCanRun(s, stage, sha);
@@ -315,6 +383,7 @@ async function main() {
   let next = markStage(s, stage, { ok, sha });
   if (r.extra) next = { ...next, ...r.extra };
   saveState(id, next);
+  refreshBoard();
   console.log(r.result);
   if (!ok) {
     console.error(`\n✗ ${stage} failed for ${id}. Fix, commit, and run it again.`);
