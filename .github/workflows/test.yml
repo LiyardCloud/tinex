@@ -36,6 +36,9 @@ jobs:
     - name: Run tests
       run: npm test -- --coverage
 
+    - name: Run harness self-tests
+      run: npm run test:epic
+
     - name: Build project
       run: npm run build
 

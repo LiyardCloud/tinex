@@ -142,7 +142,7 @@ const stages = {
       if (r.status !== 0) ok = false;
     }
     const base = mergeBase(s);
-    const added = git('diff', '--name-only', '--diff-filter=A', `${base}...HEAD`).split('\n').filter(Boolean);
+    const added = git('diff', '--name-only', '--no-renames', '--diff-filter=A', `${base}...HEAD`).split('\n').filter(Boolean);
     const all = git('ls-files').split('\n').filter(Boolean);
     const catalog = parseCatalog(fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'));
     const comp = componentFindings(added, all, catalog, CFG);
@@ -181,7 +181,7 @@ const stages = {
     const base = mergeBase(s);
     const checklist = fs.readFileSync(path.join(ROOT, 'scripts/epic/review-checklist.md'), 'utf8').replaceAll('{base}', base);
     const prompt = `${checklist}\n\n---\n# Plan of this epic (${id}: ${s.title})\n\n${readPlan(id)}`;
-    const args = ['-p', '--output-format', 'text', '--allowedTools', CFG.review.allowedTools];
+    const args = ['-p', '--output-format', 'text', '--allowedTools', CFG.review.allowedTools, ...(CFG.review.extraArgs || [])];
     if (CFG.review.model) args.push('--model', CFG.review.model);
     console.log(`Running independent reviewer (${CFG.review.cmd} -p, clean context)…`);
     const r = spawnSync(CFG.review.cmd, args, { cwd: ROOT, input: prompt, encoding: 'utf8', timeout: CFG.review.timeoutMs, maxBuffer: 64 * 1024 * 1024 });
@@ -238,7 +238,7 @@ function mergeBase(s) {
 
 function modelChanges(base) {
   const dir = CFG.modelsDir;
-  const files = git('ls-tree', '--name-only', base, `${dir}/`).split('\n').filter((f) => /\.ts$/.test(f));
+  const files = git('ls-tree', '-r', '--name-only', base, `${dir}/`).split('\n').filter((f) => /\.ts$/.test(f));
   const removed = [];
   for (const f of files) {
     const before = sh('git', ['show', `${base}:${f}`], { check: false });

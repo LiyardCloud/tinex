@@ -19,6 +19,10 @@ async function up(url) {
 /** Reuse a running app or start it; returns a stop() function. */
 async function ensureApp(name, app, root, log) {
   if (await up(app.url)) {
+    // A server we did not start may run another branch's code → false PASS. Only reuse where allowed.
+    if (app.reuse === false) {
+      throw new Error(`${name}: ${app.url} is already in use. Stop that server so visual can start ${name} from this commit.`);
+    }
     log(`${name}: reusing ${app.url}`);
     return () => {};
   }
