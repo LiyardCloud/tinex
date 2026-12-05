@@ -17,7 +17,7 @@ async function up(url) {
 }
 
 /** Reuse a running app or start it; returns a stop() function. */
-async function ensureApp(name, app, root, log) {
+async function ensureApp(name, app, root, log, dir) {
   if (await up(app.url)) {
     // A server we did not start may run another branch's code → false PASS. Only reuse where allowed.
     if (app.reuse === false) {
@@ -26,8 +26,12 @@ async function ensureApp(name, app, root, log) {
     log(`${name}: reusing ${app.url}`);
     return () => {};
   }
-  log(`${name}: starting ${app.cmd.join(' ')} in ${app.cwd}`);
-  const child = spawn(app.cmd[0], app.cmd.slice(1), { cwd: path.join(root, app.cwd), stdio: 'ignore', detached: true });
+  // The server's output goes to <epic dir>/<name>.log: a 500 in a screenshot is explained there.
+  const logFile = path.join(dir, `${name}.log`);
+  const out = fs.openSync(logFile, 'w');
+  log(`${name}: starting ${app.cmd.join(' ')} in ${app.cwd} (log: ${path.relative(root, logFile)})`);
+  const child = spawn(app.cmd[0], app.cmd.slice(1), { cwd: path.join(root, app.cwd), stdio: ['ignore', out, out], detached: true });
+  fs.closeSync(out);
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     if (await up(app.url)) return () => { try { process.kill(-child.pid); } catch {} };
@@ -168,14 +172,14 @@ export async function runVisual({ root, dir, routes, cfg, log }) {
   const rows = [];
   try {
     if (cfg.emulator) {
-      stops.push(await ensureApp('emulator', cfg.emulator, root, log));
+      stops.push(await ensureApp('emulator', cfg.emulator, root, log, dir));
       log(`emulator: seeding (${cfg.emulator.seed.join(' ')})`);
       const seeded = spawnSync(cfg.emulator.seed[0], cfg.emulator.seed.slice(1), { cwd: path.join(root, cfg.emulator.cwd), encoding: 'utf8' });
       if (seeded.status !== 0) throw new Error(`emulator seed failed: ${(seeded.stderr || seeded.stdout || '').trim().slice(-300)}`);
       log((seeded.stdout || '').trim().split('\n')[0]);
     }
     for (const [name, app] of Object.entries(cfg.apps)) {
-      stops.push(await ensureApp(name, app, root, log));
+      stops.push(await ensureApp(name, app, root, log, dir));
       await warmUp(name, app, routes, log);
     }
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || DEFAULT_CHROME, headless: true });
