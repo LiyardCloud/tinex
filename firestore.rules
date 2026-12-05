@@ -97,6 +97,13 @@ service cloud.firestore {
       allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
+    // Import Batches collection (statement imports, v2 TNX-96)
+    match /importBatches/{batchId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
     // Analytics Presets collection
     match /analyticsPresets/{presetId} {
       allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;

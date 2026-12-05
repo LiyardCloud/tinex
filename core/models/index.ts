@@ -4,6 +4,7 @@ export * from './category';
 export * from './budget';
 export * from './import-source';
 export * from './imported-transaction';
+export * from './import-batch';
 export * from './user';
 export * from './account';
 export * from './tag';

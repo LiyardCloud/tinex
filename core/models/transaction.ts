@@ -23,6 +23,8 @@ export interface Transaction {
   pairId?: string; // Links Transfer Out ↔ Transfer In as a pair
   /** Market rate (target currency per 1 unit of source) when the transfer was made; Transfer Out only. No rate → no loss counted. */
   marketRate?: number;
+  /** The statement import (`importBatches`) that added it; undoing the import deletes it. */
+  importId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +45,7 @@ export interface CreateTransactionInput {
   fee?: number; // Transaction fee in the same currency
   pairId?: string; // Links Transfer Out ↔ Transfer In as a pair
   marketRate?: number; // Market rate at creation, Transfer Out only
+  importId?: string; // Statement import that added it
 }
 
 export interface UpdateTransactionInput extends Partial<CreateTransactionInput> {

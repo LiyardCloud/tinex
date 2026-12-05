@@ -22,6 +22,18 @@ export interface MonobankStatementData {
  * "04.11.2025 17:15:38","414960****0703",4829,-318.94,-318.94,UAH,—,9.94,—,69741.62
  */
 export async function parseMonobankCSV(file: File): Promise<MonobankStatementData> {
+  // Read as text first: Papa's File reader needs FileReader, the text path works everywhere (and in jest).
+  if (typeof file.text === 'function') return parseMonobankText(await file.text());
+  return parseMonobankFile(file);
+}
+
+/** Same as parseMonobankCSV, from the CSV text. */
+export function parseMonobankText(text: string): MonobankStatementData {
+  const results = Papa.parse(text.replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true });
+  return { transactions: parseTransactions(results.data) };
+}
+
+function parseMonobankFile(file: File): Promise<MonobankStatementData> {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
       header: true,
