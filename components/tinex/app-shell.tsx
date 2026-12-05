@@ -14,6 +14,8 @@ import { t } from "@/lib/i18n";
 import { BARE_PATHS, HOME_HREF, isActive, MOBILE_TABS, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
 import { type NavBadge, useNavBadges } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
+// Legacy until its own port: the release-notes popup (and window.__showWhatsNew) for signed-in users.
+import WhatsNewPopup from "@/shared/components/ui/WhatsNewPopup";
 
 /**
  * App chrome from the prototype shell: desktop sidebar with grouped navigation, phone bottom bar
@@ -22,11 +24,12 @@ import { cn } from "@/lib/utils";
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user } = useAuth();
-  if (BARE_PATHS.includes(pathname) || (pathname === "/" && !user)) return <>{children}</>;
+  const { user, authLoading } = useAuth();
+  if (BARE_PATHS.includes(pathname) || (pathname === "/" && !authLoading && !user)) return <>{children}</>;
   return (
     <QuickAddProvider>
       <Shell>{children}</Shell>
+      {user && <WhatsNewPopup userId={user.uid} />}
     </QuickAddProvider>
   );
 }
