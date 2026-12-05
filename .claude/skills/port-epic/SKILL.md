@@ -58,6 +58,11 @@ pipeline (passed / failed / stale = check/visual/review ran on another commit th
 PR link and last update; click a row for stage SHAs, check lines, visual summary, review verdict and the
 acceptance criteria with evidence. Every stage run regenerates it; a board error never fails a stage.
 
+## Ticket ids in GitHub text
+Kaneo moves every ticket whose id appears in a PR title, body or commit message. Only the epic's own id
+may appear there; the `pr` stage rewrites other ids in the body with a non-breaking hyphen. Helper PRs
+(into the integration branch) carry no ticket id at all — write «епік 89», not the id.
+
 ## When a stage fails
 Read the message — it names the missing stage, the stale commit or the failing check. Fix, commit, re-run
 from the first failed stage. After three failed attempts on the same problem, stop and ask the user.

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   STAGES, GateError, parseTicketId, slugify, assertCanRun, markStage, assertMergeMode, missingPlanSections, emptyPlanSections,
   section, parseRoutes, parseCriteria, parseEvidence, parseCatalog, componentFindings, repositoryImports,
-  removedFields, parseVerdict, short,
+  removedFields, parseVerdict, short, neutralizeForeignIds,
 } from './epic/lib.mjs';
 import { renderBoard } from './epic/board.mjs';
 
@@ -207,7 +207,7 @@ const stages = {
     const title = `${id}: ${s.title}`;
     let url = sh('gh', ['pr', 'view', s.branch, '--json', 'url', '-q', '.url'], { check: false });
     if (!url) {
-      const body = `${section(plan, '## Підсумок')}\n\nTask: ${id}\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
+      const body = `${neutralizeForeignIds(section(plan, '## Підсумок'), id)}\n\nTask: ${id}\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
       url = sh('gh', ['pr', 'create', '--base', s.base, '--head', s.branch, '--title', title, '--body', body]).split('\n').pop();
     }
     let mergeNote = 'Merge mode: review — waits for the user\'s approval.';
