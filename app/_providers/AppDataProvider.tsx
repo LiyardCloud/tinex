@@ -9,17 +9,15 @@ import {
   useAccountsQuery,
   useCategoriesQuery,
   useScheduledQuery,
-  useTagsQuery,
   useTransactionsQuery,
   useUserSettingsQuery,
 } from '@/hooks/data/queries';
-import { Transaction, Account, Category, Tag, UserSettings, ScheduledTransaction } from '@/core/models';
+import { Transaction, Account, Category, UserSettings, ScheduledTransaction } from '@/core/models';
 
 interface AppDataContextValue {
   transactions: Transaction[];
   accounts: Account[];
   categories: Category[];
-  tags: Tag[];
   userSettings: UserSettings | null;
   scheduledTransactions: ScheduledTransaction[];
   dataLoading: boolean;
@@ -27,7 +25,6 @@ interface AppDataContextValue {
   refreshTransactions: () => Promise<void>;
   refreshAccounts: () => Promise<void>;
   refreshCategories: () => Promise<void>;
-  refreshTags: () => Promise<void>;
   refreshUserSettings: () => Promise<void>;
   refreshScheduledTransactions: () => Promise<void>;
 }
@@ -43,7 +40,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const { data: transactions = [], isLoading: txLoading } = useTransactionsQuery();
   const { data: accounts = [], isLoading: accLoading } = useAccountsQuery();
   const { data: categories = [], isLoading: catLoading } = useCategoriesQuery();
-  const { data: tags = [], isLoading: tagLoading } = useTagsQuery();
   const { data: userSettings = null, isLoading: settingsLoading } = useUserSettingsQuery();
 
   // Money formatting reads the local prefs; the base currency the numbers are converted to is the user's
@@ -56,7 +52,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const { data: scheduledTransactions = [], isLoading: schedLoading } = useScheduledQuery();
 
   // True only on first load (no cached data yet); false instantly when cache is warm
-  const dataLoading = !!uid && (txLoading || accLoading || catLoading || tagLoading || settingsLoading || schedLoading);
+  const dataLoading = !!uid && (txLoading || accLoading || catLoading || settingsLoading || schedLoading);
 
   const refreshTransactions = useCallback(async () => {
     if (!uid) return;
@@ -74,11 +70,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const refreshCategories = useCallback(async () => {
     if (!uid) return;
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.categories(uid) });
-  }, [queryClient, uid]);
-
-  const refreshTags = useCallback(async () => {
-    if (!uid) return;
-    await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tags(uid) });
   }, [queryClient, uid]);
 
   const refreshUserSettings = useCallback(async () => {
@@ -102,7 +93,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         transactions,
         accounts,
         categories,
-        tags,
         userSettings,
         scheduledTransactions,
         dataLoading,
@@ -110,7 +100,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         refreshTransactions,
         refreshAccounts,
         refreshCategories,
-        refreshTags,
         refreshUserSettings,
         refreshScheduledTransactions,
       }}

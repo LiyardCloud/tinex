@@ -76,6 +76,12 @@ export const useUpdateTransfer = () =>
     await transactionRepository.update(legs.in);
   });
 
+/** Undo of a delete: creates the removed documents again (same fields and date), one after another. */
+export const useRestoreTransactions = () =>
+  useWrite('restoreTransactions', async (uid, items: { input: CreateTransactionInput; currency: Currency }[]) => {
+    for (const it of items) await transactionRepository.create(uid, it.input, it.currency);
+  });
+
 export const useDeleteTransfer = () =>
   useWrite('deleteTransfer', async (_uid, transfer: TransferView) => {
     if (transfer.out) await transactionRepository.delete(transfer.out.id);

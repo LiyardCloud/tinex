@@ -24,7 +24,6 @@ export default function ScheduledPage() {
     scheduledTransactions,
     accounts,
     categories,
-    tags,
     refreshScheduledTransactions,
   } = useAppData();
 
@@ -171,7 +170,6 @@ export default function ScheduledPage() {
           onCancel={() => { setShowSheet(false); setEditingItem(null); }}
           accounts={accounts}
           categories={categories}
-          tags={tags}
           initialData={editingItem ?? undefined}
           onLoadingChange={setFormLoading}
         />

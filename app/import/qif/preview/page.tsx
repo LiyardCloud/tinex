@@ -386,7 +386,6 @@ export default function QIFPreviewPage() {
               date: txn.date,
               merchantName: txn.memo || description,
               categoryId: txn.categoryId || '',
-              tags: [],
             },
             currency
           );
@@ -427,7 +426,6 @@ export default function QIFPreviewPage() {
                     date: txn.date,
                     merchantName: pairedDescription,
                     categoryId: pairedCategoryId || '',
-                    tags: [],
                   },
                   targetAccount.currency
                 );

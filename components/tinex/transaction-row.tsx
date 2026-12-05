@@ -80,14 +80,14 @@ export function TransactionRow({
   );
 
   return href ? (
-    <Link href={href} className={cls} aria-current={selected ? "true" : undefined} scroll={false}>
+    <Link href={href} data-tx-row="" className={cls} aria-current={selected ? "true" : undefined} scroll={false}>
       {body}
     </Link>
   ) : onSelect ? (
-    <button type="button" onClick={onSelect} className={cn(cls, "w-full text-left")}>
+    <button type="button" data-tx-row="" onClick={onSelect} className={cn(cls, "w-full text-left")}>
       {body}
     </button>
   ) : (
-    <div className={cls}>{body}</div>
+    <div data-tx-row="" className={cls}>{body}</div>
   );
 }

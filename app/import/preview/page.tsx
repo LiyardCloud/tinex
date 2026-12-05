@@ -216,7 +216,6 @@ export default function ImportPreviewPage() {
               date: parsed.date,
               merchantName: parsed.description,
               categoryId: parsed.categoryId || '',
-              tags: [],
             },
             parsed.currency
           );
