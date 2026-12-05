@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TineX is a personal finance management application built with Next.js 14 (App Router), TypeScript, Firebase, and TailwindCSS. It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark-themed, mobile-first UI.
+TineX is a personal finance management application built with Next.js 15 (App Router), React 19, TypeScript, Firebase, Tailwind CSS 4 and Recharts 3; UI kit is coss ui on `@base-ui/react` (`components/ui`). It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark/light, mobile-first UI.
+
+**Branches**: until the v2 release, port epics target `v2` (own Vercel preview); `main` stays production. The v2 deploy runs on production Firebase, so data changes may only add fields (no removals or renames).
 
 ## Development Commands
 
@@ -148,7 +150,7 @@ await Promise.all([
 
 3. **PWA manifest icons**: Don't combine purposes like `"purpose": "any maskable"` — Chrome rejects this.
 
-4. **ESLint compliance**: Build fails on unused imports and `any` types. Always fix linting errors before finishing.
+4. **ESLint compliance** (ESLint 9 flat config, `eslint.config.mjs`): lint fails on unused imports, `any` (warn in legacy `core/`, `modules/`, `shared/`) and the v2 bans (raw elements, native dialogs, `Intl` formatters). Always fix linting errors before finishing.
 
 ## Firebase Data Models
 
@@ -233,18 +235,66 @@ See `shared/config/version.ts` for version number and `CHANGELOG` array. Update 
 
 ## Component catalog
 
-Every reusable UI piece lives here. **Before creating a component, hook or helper, search this list (and `components/`, `shared/`, `modules/`) and reuse what exists.** A new component is allowed only when nothing here fits; add it to this table in the same PR. `npm run epic -- check` fails on a new component file that is not listed here, or whose name repeats an existing one.
+Every reusable UI piece lives here. **Before creating a component, hook or helper, search this catalog (and `components/`, `lib/`, `modules/`) and reuse what exists.** A new shared component is allowed only when nothing here fits; add it to this catalog in the same PR. `npm run epic -- check` fails on a new component file that is not listed here, or whose name repeats an existing one.
 
-Current state (05.12): two kits coexist — `components/ui/*` (shadcn-style) and the legacy `shared/components/ui/*`. TNX-85 replaces both with the coss ui kit + `components/tinex/*` from the prototype and rewrites this table as «need → component → path».
+v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt` (`lib/date-format.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts`; display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
+
+### `components/tinex` — Tinex parts
+
+| Need | Component |
+|---|---|
+| Any amount of money (sign as text, never colour only; no «−0,00»); axis numbers: `useFormat().compact` | `components/tinex/money.tsx` |
+| Category / account icon in a coloured square | `components/tinex/icon-tile.tsx` |
+| Card surface (glow wrapper only with `glow`), list card with hairlines | `components/tinex/panel.tsx` |
+| Dashboard widget: title strip inside the card | `components/tinex/widget-card.tsx` |
+| Page title + back link + actions; page body width | `components/tinex/page-header.tsx` |
+| Section title with «View all» / action | `components/tinex/section-header.tsx` |
+| Transaction or transfer row | `components/tinex/transaction-row.tsx` |
+| Day of transactions with the day total | `components/tinex/day-group.tsx` |
+| Category spending row with share and change | `components/tinex/category-row.tsx` |
+| Scheduled payment / future transaction row | `components/tinex/upcoming-row.tsx` |
+| Budget ring (Home) | `components/tinex/budget-ring.tsx` |
+| Account tile (carousel) and account row (list) | `components/tinex/account-card.tsx` |
+| Available / total balance hero, income / spent figure | `components/tinex/balance-hero.tsx` |
+| Filter chip and chip row | `components/tinex/chip.tsx` |
+| Period switcher with custom range dialog, period in the URL | `components/tinex/period-switcher.tsx` |
+| Amount input, account picker, category picker | `components/tinex/pickers.tsx` |
+| Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
+| Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
+| Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
+| Loading skeleton of a screen, empty state, «Couldn't load this» block with Try again (`LoadError`) | `components/tinex/states.tsx` |
+| App chrome: desktop sidebar, phone bottom bar, More sheet (nav in `lib/nav.ts`, badges `lib/nav-badges.ts`) | `components/tinex/app-shell.tsx` |
+| Offline strip + «Back online» toast | `components/tinex/offline-banner.tsx` |
+| Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions) | `components/tinex/confirm-dialog.tsx` |
+
+### `components/ui` — coss ui kit
+
+| Need | Component |
+|---|---|
+| Button, icon button, link button | `components/ui/button.tsx` |
+| Text field, textarea, number, OTP, input with addons | `components/ui/input.tsx`, `components/ui/textarea.tsx`, `components/ui/number-field.tsx`, `components/ui/otp-field.tsx`, `components/ui/input-group.tsx` |
+| Form layout: field + label + error, fieldset, form | `components/ui/field.tsx`, `components/ui/fieldset.tsx`, `components/ui/form.tsx`, `components/ui/label.tsx` |
+| Choice: select, combobox, autocomplete, checkbox(es), radio, switch, slider | `components/ui/select.tsx`, `components/ui/combobox.tsx`, `components/ui/autocomplete.tsx`, `components/ui/checkbox.tsx`, `components/ui/checkbox-group.tsx`, `components/ui/radio-group.tsx`, `components/ui/switch.tsx`, `components/ui/slider.tsx` |
+| Segmented control, toggle, toggle group, toolbar | `components/ui/segmented-control.tsx`, `components/ui/toggle.tsx`, `components/ui/toggle-group.tsx`, `components/ui/toolbar.tsx` |
+| Dialog (bottom sheet on mobile, centred on desktop), confirm, sheet, drawer | `components/ui/dialog.tsx`, `components/ui/alert-dialog.tsx`, `components/ui/sheet.tsx`, `components/ui/drawer.tsx` |
+| Toast (success / Undo / error with Retry / info) | `components/ui/toast.tsx` |
+| Menu, context menu, popover, tooltip, preview card, command palette | `components/ui/menu.tsx`, `components/ui/context-menu.tsx`, `components/ui/popover.tsx`, `components/ui/tooltip.tsx`, `components/ui/preview-card.tsx`, `components/ui/command.tsx` |
+| Inline message, badge, kbd, avatar, spinner, skeleton, empty block | `components/ui/alert.tsx`, `components/ui/badge.tsx`, `components/ui/kbd.tsx`, `components/ui/avatar.tsx`, `components/ui/spinner.tsx`, `components/ui/skeleton.tsx`, `components/ui/empty.tsx` |
+| Progress, meter | `components/ui/progress.tsx`, `components/ui/meter.tsx` |
+| Containers: card, frame, group, separator, scroll area, collapsible, accordion, tabs | `components/ui/card.tsx`, `components/ui/frame.tsx`, `components/ui/group.tsx`, `components/ui/separator.tsx`, `components/ui/scroll-area.tsx`, `components/ui/collapsible.tsx`, `components/ui/accordion.tsx`, `components/ui/tabs.tsx` |
+| Table, pagination, breadcrumb | `components/ui/table.tsx`, `components/ui/pagination.tsx`, `components/ui/breadcrumb.tsx` |
+| Calendar (date picker) | `components/ui/calendar.tsx` |
+| Sidebar primitives (desktop shell) | `components/ui/sidebar.tsx` |
+
+### Legacy (not-yet-ported pages only; removed in TNX-101 — never use in v2 screens)
 
 | Group | Files |
 |---|---|
-| `components/ui` | `components/ui/badge.tsx`, `components/ui/button.tsx`, `components/ui/card.tsx`, `components/ui/dialog.tsx`, `components/ui/scroll-area.tsx`, `components/ui/separator.tsx`, `components/ui/sheet.tsx` |
 | `modules/accounts` | `modules/accounts/AddAccountForm.tsx` |
 | `modules/ai-chat` | `modules/ai-chat/AIChatSidebar.tsx` |
 | `modules/analytics` | `modules/analytics/PresetSelector.tsx`, `modules/analytics/SpendingInsights.tsx` |
 | `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` |
-| `modules/transactions` | `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
+| `modules/transactions` | `modules/transactions/QuickAddDialog.tsx` (shell «+» until TNX-90), `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
 | `modules/wishlists` | `modules/wishlists/AddWishlistForm.tsx`, `modules/wishlists/AddWishlistItemForm.tsx`, `modules/wishlists/EditWishlistItemForm.tsx` |
 | `shared/components` | `shared/components/layout/BottomNav.tsx`, `shared/components/layout/PageHeader.tsx`, `shared/components/layout/SideMenu.tsx`, `shared/components/ui/AccountSelect.tsx`, `shared/components/ui/BottomSheet.tsx`, `shared/components/ui/Button.tsx`, `shared/components/ui/Card.tsx`, `shared/components/ui/CategorySelect.tsx`, `shared/components/ui/FAB.tsx`, `shared/components/ui/HorizontalScrollContainer.tsx`, `shared/components/ui/Input.tsx`, `shared/components/ui/InstallPWA.tsx`, `shared/components/ui/Modal.tsx`, `shared/components/ui/PageLoader.tsx`, `shared/components/ui/Toast.tsx`, `shared/components/ui/TransactionListItem.tsx`, `shared/components/ui/WhatsNewPopup.tsx`, `shared/components/ui/WishlistItem.tsx` |
 

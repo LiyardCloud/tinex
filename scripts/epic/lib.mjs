@@ -130,10 +130,14 @@ export function componentKey(p) {
   return base.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-/** New component files not in the catalog, and new files whose name repeats an existing component. */
+/**
+ * New component files not in the catalog, and new files whose name repeats an existing component.
+ * Files in `cfg.legacyComponentDirs` (the old kit the v2 kit replaces) do not count as twins.
+ */
 export function componentFindings(addedFiles, allFiles, catalog, cfg) {
+  const legacy = cfg.legacyComponentDirs || [];
   const added = addedFiles.filter((p) => isComponentPath(p, cfg));
-  const existing = allFiles.filter((p) => isComponentPath(p, cfg));
+  const existing = allFiles.filter((p) => isComponentPath(p, cfg) && !legacy.some((d) => p.startsWith(d)));
   const notInCatalog = added.filter((p) => !catalog.includes(p));
   const duplicates = [];
   for (const p of added) {

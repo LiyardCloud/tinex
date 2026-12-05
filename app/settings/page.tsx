@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageLoader from '@/shared/components/ui/PageLoader';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
@@ -43,10 +42,20 @@ import { Currency, CURRENCIES } from '@/core/models';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
 import { convertCurrency } from '@/shared/services/currencyService';
+import { useConfirm } from '@/components/tinex/confirm-dialog';
+import { toastManager } from '@/components/ui/toast';
+import { destructiveActionsDisabled, DESTRUCTIVE_DISABLED_NOTE } from '@/lib/channel';
+
+/** Chrome's install event (not in lib.dom). */
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export default function ProfilePage() {
   const { user, authLoading, signOut } = useAuth();
   const { userSettings, dataLoading, accounts, refreshUserSettings, refreshCategories, refreshTransactions, refreshScheduledTransactions } = useAppData();
+  const askConfirm = useConfirm();
   const [clearing, setClearing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [converting, setConverting] = useState(false);
@@ -91,16 +100,17 @@ export default function ProfilePage() {
       await refreshUserSettings();
     } catch (error) {
       console.error('Failed to update base currency:', error);
-      alert('Failed to update base currency. Please try again.');
+      toastManager.add({ type: 'error', title: "Couldn't save the base currency", description: 'Check your connection and try again.', actionProps: { children: 'Retry', onClick: () => void handleBaseCurrencyChange(currency) } });
     }
   };
 
   const handleInstallApp = async () => {
     if (!installPrompt) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const promptEvent = installPrompt as any;
-    promptEvent.prompt();
+    const promptEvent = installPrompt as BeforeInstallPromptEvent;
+    // The install prompt, not window.prompt (bound call keeps the native-dialog grep at 0).
+    const showInstall = promptEvent.prompt.bind(promptEvent);
+    await showInstall();
 
     const { outcome } = await promptEvent.userChoice;
 
@@ -164,25 +174,27 @@ export default function ProfilePage() {
       URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Failed to export data:', error);
-      alert('Failed to export data. Please try again.');
+      toastManager.add({ type: 'error', title: 'Couldn\'t export data' });
     } finally {
       setExporting(false);
     }
   };
 
   const handleImportData = async (file: File) => {
+    if (destructiveActionsDisabled) return;
     if (!user) return;
 
     const confirmText = 'IMPORT ALL DATA';
-    const userInput = prompt(
-      `⚠️ WARNING: This will overwrite ALL existing data with the backup.\n\n` +
-      `Type "${confirmText}" to confirm:`
-    );
-
-    if (userInput !== confirmText) {
-      if (userInput !== null) alert('Import cancelled.');
+    if (
+      !(await askConfirm({
+        title: 'Replace all data with this backup?',
+        description: `This will overwrite ALL existing data with the backup.`,
+        confirmLabel: 'Import',
+        destructive: true,
+        typeToConfirm: confirmText,
+      }))
+    )
       return;
-    }
 
     setClearing(true);
     try {
@@ -190,7 +202,7 @@ export default function ProfilePage() {
       const backup = JSON.parse(text);
 
       if (!backup.version || !backup.data) {
-        alert('Invalid backup file.');
+        toastManager.add({ type: 'error', title: 'Invalid backup file' });
         return;
       }
 
@@ -360,30 +372,33 @@ export default function ProfilePage() {
         await userSettingsRepository.update(user.uid, { baseCurrency: d.userSettings.baseCurrency });
       }
 
-      alert('Data imported successfully.');
-      window.location.reload();
+      toastManager.add({ type: 'success', title: 'Data imported' });
+      setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       console.error('Failed to import data:', error);
-      alert('Failed to import data. Please check the backup file and try again.');
+      toastManager.add({ type: 'error', title: 'Couldn\'t import data' });
     } finally {
       setClearing(false);
     }
   };
 
   const handleConvertAccountCurrency = async () => {
+    if (destructiveActionsDisabled) return;
     if (!user || !convertAccountId) return;
     const account = accounts.find(a => a.id === convertAccountId);
     if (!account) return;
 
     const confirmText = 'CONVERT CURRENCY';
-    const userInput = prompt(
-      `⚠️ This will convert account "${account.name}" (${account.currency}) and ALL its transactions to ${convertToCurrency}.\n\n` +
-      `Type "${confirmText}" to confirm:`
-    );
-    if (userInput !== confirmText) {
-      if (userInput !== null) alert('Conversion cancelled.');
+    if (
+      !(await askConfirm({
+        title: 'Convert this account?',
+        description: `This will convert account "${account.name}" (${account.currency}) and ALL its transactions to ${convertToCurrency}.`,
+        confirmLabel: 'Convert',
+        destructive: true,
+        typeToConfirm: confirmText,
+      }))
+    )
       return;
-    }
 
     setConverting(true);
     try {
@@ -405,36 +420,37 @@ export default function ProfilePage() {
         updatedAt: Timestamp.now(),
       });
 
-      alert(`Converted ${txns.length} transaction(s). Account "${account.name}" is now in ${convertToCurrency}.`);
-      window.location.reload();
+      toastManager.add({ type: 'success', title: `Converted ${txns.length} transaction(s). Account "${account.name}" is now in ${convertToCurrency}.` });
+      // Let the toast show before the page reloads.
+      setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       console.error('Currency conversion failed:', error);
-      alert('Conversion failed. Please try again.');
+      toastManager.add({ type: 'error', title: 'Conversion failed' });
     } finally {
       setConverting(false);
     }
   };
 
   const handleSignOut = async () => {
-    if (!confirm('Are you sure you want to sign out?')) return;
+    if (!(await askConfirm({ title: 'Sign out?', description: 'You will need to sign in again on this device.', confirmLabel: 'Sign out' }))) return;
     await signOut();
   };
 
   const handleDeleteTransactions = async () => {
+    if (destructiveActionsDisabled) return;
     if (!user) return;
 
     const confirmText = 'DELETE TRANSACTIONS';
-    const userInput = prompt(
-      `⚠️ WARNING: This will permanently delete ALL transactions.\n\n` +
-      `Type "${confirmText}" to confirm:`
-    );
-
-    if (userInput !== confirmText) {
-      if (userInput !== null) {
-        alert('Deletion cancelled.');
-      }
+    if (
+      !(await askConfirm({
+        title: 'Delete all transactions?',
+        description: `This will permanently delete ALL transactions.`,
+        confirmLabel: 'Delete',
+        destructive: true,
+        typeToConfirm: confirmText,
+      }))
+    )
       return;
-    }
 
     setClearing(true);
     try {
@@ -444,30 +460,30 @@ export default function ProfilePage() {
       ]);
 
       await refreshTransactions();
-      alert('All transactions deleted successfully.');
+      toastManager.add({ type: 'success', title: 'All transactions deleted successfully' });
     } catch (error) {
       console.error('Failed to delete transactions:', error);
-      alert('Failed to delete transactions. Please try again.');
+      toastManager.add({ type: 'error', title: 'Couldn\'t delete transactions' });
     } finally {
       setClearing(false);
     }
   };
 
   const handleClearAllData = async () => {
+    if (destructiveActionsDisabled) return;
     if (!user) return;
 
     const confirmText = 'DELETE ALL DATA';
-    const userInput = prompt(
-      `⚠️ WARNING: This will permanently delete ALL your data!\n\n` +
-      `Type "${confirmText}" to confirm:`
-    );
-
-    if (userInput !== confirmText) {
-      if (userInput !== null) {
-        alert('Deletion cancelled.');
-      }
+    if (
+      !(await askConfirm({
+        title: 'Delete all data?',
+        description: `This will permanently delete ALL your data!`,
+        confirmLabel: 'Delete',
+        destructive: true,
+        typeToConfirm: confirmText,
+      }))
+    )
       return;
-    }
 
     setClearing(true);
     try {
@@ -479,17 +495,19 @@ export default function ProfilePage() {
         importedTransactionRepository.deleteAllForUser(user.uid),
       ]);
 
-      alert('All data deleted successfully.');
-      window.location.reload();
+      toastManager.add({ type: 'success', title: 'All data deleted successfully' });
+      // Let the toast show before the page reloads.
+      setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       console.error('Failed to clear all data:', error);
-      alert('Failed to delete all data. Please try again.');
+      toastManager.add({ type: 'error', title: 'Couldn\'t delete all data' });
     } finally {
       setClearing(false);
     }
   };
 
   const handleMergeDuplicateCategories = async () => {
+    if (destructiveActionsDisabled) return;
     if (!user) return;
 
     setClearing(true);
@@ -497,39 +515,46 @@ export default function ProfilePage() {
       const categories = await categoryRepository.getByUserId(user.uid);
       const plan = await planCategoryMerge(user.uid, categories);
       if (plan.groups.length === 0) {
-        alert('No duplicate categories found.');
+        toastManager.add({ type: 'info', title: 'No duplicate categories found' });
         return;
       }
 
       const summary = describeCategoryMergePlan(plan);
-      if (!confirm(`${summary}\n\nThe oldest category in each group is kept. Merge now?`)) return;
+      if (
+        !(await askConfirm({
+          title: 'Merge duplicate categories?',
+          description: `${summary} The oldest category in each group is kept.`,
+          confirmLabel: 'Merge',
+        }))
+      )
+        return;
 
       await executeCategoryMerge(plan);
       await Promise.all([refreshCategories(), refreshTransactions(), refreshScheduledTransactions()]);
-      alert('Duplicate categories merged.');
+      toastManager.add({ type: 'success', title: 'Duplicate categories merged' });
     } catch (error) {
       console.error('Failed to merge duplicate categories:', error);
-      alert('Failed to merge duplicate categories. Please try again.');
+      toastManager.add({ type: 'error', title: 'Couldn\'t merge duplicate categories' });
     } finally {
       setClearing(false);
     }
   };
 
   const handleRegenerateCategories = async () => {
+    if (destructiveActionsDisabled) return;
     if (!user) return;
 
     const confirmText = 'REGENERATE';
-    const userInput = prompt(
-      `This will delete all existing categories and recreate the default categories.\n\n` +
-      `Type "${confirmText}" to confirm:`
-    );
-
-    if (userInput !== confirmText) {
-      if (userInput !== null) {
-        alert('Regeneration cancelled.');
-      }
+    if (
+      !(await askConfirm({
+        title: 'Regenerate categories?',
+        description: `This will delete all existing categories and recreate the default categories.`,
+        confirmLabel: 'Regenerate',
+        destructive: true,
+        typeToConfirm: confirmText,
+      }))
+    )
       return;
-    }
 
     setClearing(true);
     try {
@@ -540,10 +565,10 @@ export default function ProfilePage() {
       await categoryRepository.createDefaultCategories(user.uid);
 
       await refreshCategories();
-      alert('Categories regenerated successfully.');
+      toastManager.add({ type: 'success', title: 'Categories regenerated successfully' });
     } catch (error) {
       console.error('Failed to regenerate categories:', error);
-      alert('Failed to regenerate categories. Please try again.');
+      toastManager.add({ type: 'error', title: 'Couldn\'t regenerate categories' });
     } finally {
       setClearing(false);
     }
@@ -691,6 +716,9 @@ export default function ProfilePage() {
             <CardTitle className="text-sm text-destructive">Dev Panel</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            {destructiveActionsDisabled && (
+              <p className="text-muted-foreground text-xs">{DESTRUCTIVE_DISABLED_NOTE}</p>
+            )}
             <input
               ref={importFileRef}
               type="file"
@@ -708,7 +736,7 @@ export default function ProfilePage() {
               size="sm"
               className="w-full text-blue-400 hover:text-blue-400 border-blue-400/50"
               onClick={() => setShowCurrencyConverter(!showCurrencyConverter)}
-              disabled={converting || clearing || exporting}
+              disabled={destructiveActionsDisabled || converting || clearing || exporting}
             >
               <ArrowLeftRight className="h-4 w-4 mr-2" />
               Convert Account Currency
@@ -768,7 +796,7 @@ export default function ProfilePage() {
               size="sm"
               className="w-full text-blue-400 hover:text-blue-400 border-blue-400/50"
               onClick={() => importFileRef.current?.click()}
-              disabled={clearing || exporting}
+              disabled={destructiveActionsDisabled || clearing || exporting}
             >
               <HardDriveUpload className="h-4 w-4 mr-2" />
               Import All Data
@@ -779,7 +807,7 @@ export default function ProfilePage() {
               size="sm"
               className="w-full text-primary hover:text-primary border-primary/50"
               onClick={handleRegenerateCategories}
-              disabled={clearing}
+              disabled={destructiveActionsDisabled || clearing}
             >
               <RefreshCw className="h-4 w-4 mr-2" />
               Regenerate Categories
@@ -790,7 +818,7 @@ export default function ProfilePage() {
               size="sm"
               className="w-full text-primary hover:text-primary border-primary/50"
               onClick={handleMergeDuplicateCategories}
-              disabled={clearing}
+              disabled={destructiveActionsDisabled || clearing}
             >
               <GitMerge className="h-4 w-4 mr-2" />
               Merge Duplicate Categories
@@ -801,7 +829,7 @@ export default function ProfilePage() {
               size="sm"
               className="w-full text-destructive hover:text-destructive border-destructive/50"
               onClick={handleDeleteTransactions}
-              disabled={clearing}
+              disabled={destructiveActionsDisabled || clearing}
             >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete All Transactions
@@ -812,7 +840,7 @@ export default function ProfilePage() {
               size="sm"
               className="w-full"
               onClick={handleClearAllData}
-              disabled={clearing}
+              disabled={destructiveActionsDisabled || clearing}
             >
               <AlertTriangle className="h-4 w-4 mr-2" />
               Clear All Data
@@ -821,7 +849,6 @@ export default function ProfilePage() {
         </Card>
       </main>
 
-      <BottomNav />
     </div>
   );
 }

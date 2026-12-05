@@ -102,6 +102,14 @@ test('catalog: new component outside the catalog and a duplicate name', () => {
   assert.deepEqual(r.duplicates, [{ file: 'components/foo/money.tsx', existing: ['components/tinex/money.tsx'] }]);
 });
 
+test('catalog: the legacy kit does not count as a twin of the v2 kit', () => {
+  const all = ['components/ui/button.tsx', 'shared/components/ui/Button.tsx', 'components/tinex/page-header.tsx', 'shared/components/layout/PageHeader.tsx'];
+  const added = ['components/ui/button.tsx', 'components/tinex/page-header.tsx'];
+  const legacyCfg = { ...cfg, legacyComponentDirs: ['shared/components/ui/', 'shared/components/layout/'] };
+  assert.deepEqual(componentFindings(added, all, added, legacyCfg).duplicates, []);
+  assert.equal(componentFindings(added, all, added, { ...cfg, legacyComponentDirs: [] }).duplicates.length, 2);
+});
+
 test('repository imports: only added lines in guarded dirs', () => {
   const diff = [
     'diff --git a/app/x/page.tsx b/app/x/page.tsx',

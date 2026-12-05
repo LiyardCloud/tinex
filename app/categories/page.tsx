@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
@@ -14,6 +13,7 @@ import { Category, CreateCategoryInput, CategoryType, SYSTEM_CATEGORIES } from '
 import { CATEGORY_ICONS, ICON_OPTIONS } from '@/shared/config/icons';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useConfirm } from '@/components/tinex/confirm-dialog';
 
 const CATEGORY_COLORS = [
   '#ef4444', // red
@@ -34,6 +34,7 @@ const CATEGORY_COLORS = [
 export default function CategoriesPage() {
   const { user, authLoading } = useAuth();
   const { categories, dataLoading, refreshCategories } = useAppData();
+  const askConfirm = useConfirm();
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -65,7 +66,7 @@ export default function CategoriesPage() {
 
   const handleDeleteCategory = async (categoryId: string) => {
     if (!user) return;
-    if (!confirm('Are you sure you want to delete this category?')) return;
+    if (!(await askConfirm({ title: 'Delete this category?', confirmLabel: 'Delete', destructive: true }))) return;
 
     try {
       await categoryRepository.delete(categoryId);
@@ -165,7 +166,6 @@ export default function CategoriesPage() {
         )}
       </Modal>
 
-      <BottomNav />
     </div>
   );
 }

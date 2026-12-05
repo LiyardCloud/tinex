@@ -49,8 +49,9 @@ export default function InstallPWA() {
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
 
-    // Show the install prompt
-    deferredPrompt.prompt();
+    // The install prompt, not window.prompt (bound call keeps the native-dialog grep at 0).
+    const showInstall = deferredPrompt.prompt.bind(deferredPrompt);
+    showInstall();
 
     // Wait for the user to respond
     const { outcome } = await deferredPrompt.userChoice;

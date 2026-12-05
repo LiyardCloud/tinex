@@ -17,7 +17,7 @@ async function up(url) {
 }
 
 /** Reuse a running app or start it; returns a stop() function. */
-async function ensureApp(name, app, root, log) {
+async function ensureApp(name, app, root, log, dir) {
   if (await up(app.url)) {
     // A server we did not start may run another branch's code → false PASS. Only reuse where allowed.
     if (app.reuse === false) {
@@ -26,8 +26,12 @@ async function ensureApp(name, app, root, log) {
     log(`${name}: reusing ${app.url}`);
     return () => {};
   }
-  log(`${name}: starting ${app.cmd.join(' ')} in ${app.cwd}`);
-  const child = spawn(app.cmd[0], app.cmd.slice(1), { cwd: path.join(root, app.cwd), stdio: 'ignore', detached: true });
+  // The server's output goes to <epic dir>/<name>.log: a 500 in a screenshot is explained there.
+  const logFile = path.join(dir, `${name}.log`);
+  const out = fs.openSync(logFile, 'w');
+  log(`${name}: starting ${app.cmd.join(' ')} in ${app.cwd} (log: ${path.relative(root, logFile)})`);
+  const child = spawn(app.cmd[0], app.cmd.slice(1), { cwd: path.join(root, app.cwd), stdio: ['ignore', out, out], detached: true });
+  fs.closeSync(out);
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     if (await up(app.url)) return () => { try { process.kill(-child.pid); } catch {} };
@@ -44,6 +48,37 @@ function initScriptFor(app, theme) {
 }
 
 const PROD_FIREBASE_HOSTS = /(firestore|identitytoolkit|securetoken|firebaseinstallations)\.googleapis\.com/;
+
+/** Paths to compile before shooting: login page, the app's extra warm-up paths, then every route. */
+export function warmUpPaths(name, app, routes) {
+  const own = routes.map((r) => (name === 'prototype' ? r.prototype : r.v2));
+  return [...new Set([app.login?.path, ...(app.warmup || []), ...own].filter(Boolean))];
+}
+
+/**
+ * A dev server compiles a route on its first request. Two first compiles at once (the post-login
+ * redirect and the next goto) hit Next 15's "Expected clientReferenceManifest" invariant, so every
+ * path is requested once, one after another, before the screenshots.
+ */
+async function warmUp(name, app, routes, log) {
+  for (const p of warmUpPaths(name, app, routes)) {
+    try {
+      await fetch(app.url + p, { signal: AbortSignal.timeout(180_000) });
+    } catch (e) {
+      log(`${name}: warm-up ${p} failed: ${String(e).slice(0, 120)}`);
+    }
+  }
+  log(`${name}: warmed up`);
+}
+
+/** A "404 (Not Found)" console error for the route's own document when that document answered 404. */
+export function isExpectedNotFound(text, location, routeUrl, routeStatus) {
+  if (!routeUrl || !/status of 404/.test(text)) return false;
+  const same = (a, b) => !!a && !!b && a.split('#')[0] === b.split('#')[0];
+  // The main response arrives before goto() returns, so routeStatus may still be null here: the
+  // document URL alone identifies it; a later 404 of the same URL with a non-404 status is not expected.
+  return same(location, routeUrl) && (routeStatus === null || routeStatus === 404);
+}
 
 /** Signs in through the app's own login form (seed user from the emulator hook). */
 async function login(page, app, cfg, errors) {
@@ -72,10 +107,15 @@ async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  // The route's own document answering 404 (a not-found page under test) logs a resource error; that one is expected.
+  let routeUrl = null;
+  let routeStatus = null;
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const t = m.text();
-    if (!(cfg.ignoreConsole || []).some((x) => t.includes(x))) errors.push(t.slice(0, 200));
+    if ((cfg.ignoreConsole || []).some((x) => t.includes(x))) return;
+    if (isExpectedNotFound(t, m.location()?.url, routeUrl, routeStatus)) return;
+    errors.push(t.slice(0, 200));
   });
   const emulated = !!(cfg.emulator && app.emulated);
   if (emulated) {
@@ -87,8 +127,10 @@ async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
   }
   let status = null;
   try {
-    const resp = await page.goto(app.url + route, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    routeUrl = app.url + route;
+    const resp = await page.goto(routeUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     status = resp?.status() ?? null;
+    routeStatus = status;
     await page.waitForTimeout(cfg.settleMs || 1500);
   } catch (e) {
     errors.push(`navigation: ${String(e).slice(0, 160)}`);
@@ -130,13 +172,16 @@ export async function runVisual({ root, dir, routes, cfg, log }) {
   const rows = [];
   try {
     if (cfg.emulator) {
-      stops.push(await ensureApp('emulator', cfg.emulator, root, log));
+      stops.push(await ensureApp('emulator', cfg.emulator, root, log, dir));
       log(`emulator: seeding (${cfg.emulator.seed.join(' ')})`);
       const seeded = spawnSync(cfg.emulator.seed[0], cfg.emulator.seed.slice(1), { cwd: path.join(root, cfg.emulator.cwd), encoding: 'utf8' });
       if (seeded.status !== 0) throw new Error(`emulator seed failed: ${(seeded.stderr || seeded.stdout || '').trim().slice(-300)}`);
       log((seeded.stdout || '').trim().split('\n')[0]);
     }
-    for (const [name, app] of Object.entries(cfg.apps)) stops.push(await ensureApp(name, app, root, log));
+    for (const [name, app] of Object.entries(cfg.apps)) {
+      stops.push(await ensureApp(name, app, root, log, dir));
+      await warmUp(name, app, routes, log);
+    }
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || DEFAULT_CHROME, headless: true });
     try {
       for (const r of routes) {

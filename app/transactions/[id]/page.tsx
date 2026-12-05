@@ -2,7 +2,6 @@
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import BottomNav from "@/shared/components/layout/BottomNav";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { useAppData } from "@/app/_providers/AppDataProvider";
 import PageHeader from "@/shared/components/layout/PageHeader";
@@ -18,6 +17,8 @@ import { formatDate } from "date-fns";
 import { cn } from "@/shared/utils/cn";
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { getExchangeRate } from "@/shared/services/currencyService";
+import { useConfirm } from '@/components/tinex/confirm-dialog';
+import { toastManager } from '@/components/ui/toast';
 
 
 export default function TransactionDetailPage() {
@@ -29,6 +30,7 @@ export default function TransactionDetailPage() {
 
   const { user, authLoading } = useAuth();
   const { refreshTransactions, userSettings } = useAppData();
+  const askConfirm = useConfirm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -187,9 +189,7 @@ export default function TransactionDetailPage() {
   const handleDelete = async () => {
     if (!user || !transaction) return;
 
-    if (!confirm("Are you sure you want to delete this transaction?")) {
-      return;
-    }
+    if (!(await askConfirm({ title: "Delete this transaction?", confirmLabel: "Delete", destructive: true }))) return;
 
     setDeleting(true);
     try {
@@ -203,7 +203,7 @@ export default function TransactionDetailPage() {
       }
     } catch (error) {
       console.error("Failed to delete transaction:", error);
-      alert("Failed to delete transaction");
+      toastManager.add({ type: "error", title: "Couldn't delete the transaction", description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: () => void handleDelete() } });
       setDeleting(false);
     }
   };
@@ -214,7 +214,6 @@ export default function TransactionDetailPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">Loading...</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -542,7 +541,6 @@ export default function TransactionDetailPage() {
         </div>
       </div>
 
-      <BottomNav />
     </div>
   );
 }

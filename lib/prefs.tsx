@@ -1,0 +1,109 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
+import { createStore } from "./persist";
+import type { Currency } from "./view-types";
+import { convertWith, useRates } from "./rates";
+import { dateFmt } from "@/lib/date-format";
+
+export type Theme = "dark" | "light";
+export type LocaleId = "en-US" | "uk-UA" | "de-DE";
+
+export const LOCALES: { id: LocaleId; label: string }[] = [
+  { id: "en-US", label: "1,234.56" },
+  { id: "uk-UA", label: "1 234,56" },
+  { id: "de-DE", label: "1.234,56" },
+];
+
+export interface Prefs {
+  theme: Theme;
+  baseCurrency: Currency;
+  locale: LocaleId;
+}
+
+// Local display prefs. Base currency moves to userSettings with Settings (TNX-97).
+export const PREFS_KEY = "tinex:prefs";
+export const DEFAULT_PREFS: Prefs = { theme: "dark", baseCurrency: "UAH", locale: "uk-UA" };
+
+const store = createStore<Prefs>(PREFS_KEY, () => DEFAULT_PREFS);
+
+function applyTheme(theme: Theme) {
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  document.documentElement.style.colorScheme = theme;
+}
+
+const Override = createContext<Partial<Prefs> | null>(null);
+
+/** Fixed prefs for a subtree, not saved (landing shows demo money in USD whatever the user picked). */
+export function PrefsOverride({ value, children }: { value: Partial<Prefs>; children: React.ReactNode }) {
+  return <Override.Provider value={value}>{children}</Override.Provider>;
+}
+
+export function usePrefs(): Prefs {
+  const p = useSyncExternalStore(store.subscribe, store.getSnapshot, () => DEFAULT_PREFS);
+  const override = useContext(Override);
+  return useMemo(() => (override ? { ...p, ...override } : p), [p, override]);
+}
+
+export function setPrefs(patch: Partial<Prefs>) {
+  store.set((p) => ({ ...p, ...patch }));
+  if (patch.theme) applyTheme(patch.theme);
+}
+
+/**
+ * Inline script for <head>: sets the theme class before first paint so there
+ * is no light/dark flash. Keep it dependency-free.
+ */
+export const themeInitScript = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)})||"{}");var t=p.theme==="light"?"light":"dark";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){document.documentElement.classList.add("dark");}})();`;
+
+/** Narrow currency symbol ("₴", "$", "€"; the code when there is none). */
+export function currencySymbol(currency: Currency): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
+}
+
+/** Single formatter for money and dates, driven by prefs. */
+export function useFormat() {
+  const { baseCurrency, locale } = usePrefs();
+  const rates = useRates();
+
+  const money = useCallback(
+    (amount: number, currency: Currency = baseCurrency, opts: { sign?: boolean; whole?: boolean } = {}) =>
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        // Narrow symbol ("₴", "$", "€"): Node and browsers agree on it, so SSR and hydration print the same text
+        // (uk-UA "symbol" is "₴" in Node but "грн" in Chrome).
+        currencyDisplay: "narrowSymbol",
+        signDisplay: opts.sign ? "exceptZero" : "auto",
+        maximumFractionDigits: opts.whole ? 0 : 2,
+        minimumFractionDigits: opts.whole ? 0 : 2,
+      }).format(amount),
+    [baseCurrency, locale],
+  );
+
+  /** Short axis labels: 1.2K, 3.4M. */
+  const compact = useCallback(
+    (value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value),
+    [locale],
+  );
+
+  const toBase = useCallback((amount: number, from: Currency) => convertWith(rates, amount, from, baseCurrency), [baseCurrency, rates]);
+
+  // Dates follow the UI language (English), not the number-format locale,
+  // so month names never mix languages.
+  const date = useCallback(
+    (iso: string, style: "short" | "long" = "short") =>
+      dateFmt(style === "short" ? { day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso)),
+    [],
+  );
+
+  const time = useCallback(
+    (iso: string) => dateFmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)),
+    [],
+  );
+
+  return useMemo(
+    () => ({ money, compact, toBase, date, time, baseCurrency, locale }),
+    [money, compact, toBase, date, time, baseCurrency, locale],
+  );
+}
