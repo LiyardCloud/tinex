@@ -10,6 +10,9 @@ export const QUERY_KEYS = {
   budgets:                (userId: string) => [userId, 'budgets']                as const,
   wishlists:              (userId: string) => [userId, 'wishlists']              as const,
   wishlistItems:          (userId: string) => [userId, 'wishlistItems']          as const,
+  importBatches:          (userId: string) => [userId, 'importBatches']          as const,
+  /** Hashes of imported statement rows; one query per source (bank) under it. */
+  importedTransactions:   (userId: string) => [userId, 'importedTransactions']   as const,
 } as const;
 
 /** Every entity with its own query (everything but `all`). */

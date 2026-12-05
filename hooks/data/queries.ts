@@ -4,12 +4,16 @@
  * Query hooks: the only way screens read Firestore. Repositories are imported here and in mutations.ts only
  * (ESLint bans `@/core/repositories/*` in app/ and components/). Keys: app/_providers/queryKeys.ts.
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import type { ImportBank } from '@/core/models';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { QUERY_KEYS } from '@/app/_providers/queryKeys';
 import { accountRepository } from '@/core/repositories/AccountRepository';
 import { budgetRepository } from '@/core/repositories/BudgetRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
+import { importBatchRepository } from '@/core/repositories/ImportBatchRepository';
+import { importedTransactionRepository } from '@/core/repositories/ImportedTransactionRepository';
 import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
 import { tagRepository } from '@/core/repositories/TagRepository';
 import { transactionRepository } from '@/core/repositories/TransactionRepository';
@@ -98,4 +102,37 @@ export function useWishlistItemsQuery() {
     meta: { persist: false },
     ...LIVE,
   });
+}
+
+/** Statement imports, newest first (Import · «Recent imports»). Dates are Date objects: kept in memory only. */
+export function useImportBatchesQuery() {
+  const uid = useUid();
+  return useQuery({
+    queryKey: QUERY_KEYS.importBatches(uid),
+    queryFn: () => importBatchRepository.getByUserId(uid),
+    enabled: !!uid,
+    meta: { persist: false },
+    ...LIVE,
+  });
+}
+
+/**
+ * Reads, when a statement is opened, which of its rows were imported before: hash → id of the transaction the
+ * row created. Always fresh from Firestore (a row imported a minute ago counts), kept in memory only.
+ */
+export function useImportedHashes(): (bank: ImportBank) => Promise<Record<string, string>> {
+  const uid = useUid();
+  const queryClient = useQueryClient();
+  return useCallback(
+    (bank: ImportBank) => {
+      if (!uid) return Promise.reject(new Error('Not signed in'));
+      return queryClient.fetchQuery({
+        queryKey: [...QUERY_KEYS.importedTransactions(uid), bank],
+        queryFn: () => importedTransactionRepository.getImportedMap(uid, bank),
+        meta: { persist: false },
+        staleTime: 0,
+      });
+    },
+    [uid, queryClient],
+  );
 }

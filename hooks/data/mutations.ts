@@ -31,6 +31,7 @@ import { accountRepository } from '@/core/repositories/AccountRepository';
 import { budgetRepository } from '@/core/repositories/BudgetRepository';
 import { categoryMergeRepository } from '@/core/repositories/CategoryMergeRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
+import { importBatchRepository, type ImportStatementInput } from '@/core/repositories/ImportBatchRepository';
 import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
 import { tagRepository } from '@/core/repositories/TagRepository';
 import { transactionRepository } from '@/core/repositories/TransactionRepository';
@@ -148,6 +149,14 @@ export const useCreateWishlistItem = () =>
 export const useUpdateWishlistItem = () =>
   useWrite('updateWishlistItem', (_uid, v: { id: string; input: UpdateWishlistItemInput }) => wishlistItemRepository.update(v.id, v.input));
 export const useDeleteWishlistItem = () => useWrite('deleteWishlistItem', (_uid, id: string) => wishlistItemRepository.delete(id));
+
+/* ---------- statement import ---------- */
+
+/** Saves a reviewed statement as one import (IM1); resolves with the new import batch. */
+export const useImportStatement = () => useWrite('importStatement', (uid, input: ImportStatementInput) => importBatchRepository.importStatement(uid, input));
+
+/** Undo of a whole import: its transactions (balances restored), their hashes and the batch. Resolves with the number removed. */
+export const useUndoImport = () => useWrite('undoImport', (uid, batchId: string) => importBatchRepository.undo(uid, batchId));
 
 /* ---------- settings ---------- */
 

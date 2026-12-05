@@ -32,8 +32,6 @@ const NATIVE_DIALOGS = ["alert", "confirm", "prompt"];
 // screen from this list; TNX-101 deletes the list. New files are never added to it.
 const LEGACY_SCREENS = [
   "app/auth/page.tsx",
-  "app/import/page.tsx",
-  "app/import/preview/page.tsx",
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
   "app/settings/page.tsx",
@@ -54,7 +52,6 @@ const REPOSITORY_IMPORTS = {
 // Screens that still import repositories directly (before TNX-88). Each port epic moves its screen to
 // hooks/data and removes it from this list; new files are never added to it.
 const LEGACY_REPOSITORY_IMPORTS = [
-  "app/import/preview/page.tsx",
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
   "app/settings/page.tsx",
