@@ -157,12 +157,24 @@ export function componentFindings(addedFiles, allFiles, catalog, cfg) {
 
 // ---------- repository imports ----------
 
-/** Added diff lines (unified diff, -U0) that import core/repositories from app/ or a components dir. */
+const repoModule = (line) => /core\/repositories\/[\w./-]+/.exec(line)?.[0] ?? null;
+
+/**
+ * Added diff lines (unified diff, -U0) that import core/repositories from app/ or a components dir.
+ * A changed import of a repository the file already imported (a removed line with the same module) is not new:
+ * legacy screens may be edited until their port.
+ */
 export function repositoryImports(diffText, cfg) {
   const hits = [];
+  const removed = new Map();
   let file = null;
+  let oldFile = null;
   let line = 0;
   for (const raw of diffText.split('\n')) {
+    if (raw.startsWith('--- ')) {
+      oldFile = raw.startsWith('--- a/') ? raw.slice(6) : null;
+      continue;
+    }
     if (raw.startsWith('+++ ')) {
       file = raw.startsWith('+++ b/') ? raw.slice(6) : null;
       continue;
@@ -172,16 +184,21 @@ export function repositoryImports(diffText, cfg) {
       line = Number(h[1]);
       continue;
     }
+    if (raw.startsWith('-') && oldFile && /\b(from|import|require)\b/.test(raw)) {
+      const mod = repoModule(raw);
+      if (mod) removed.set(oldFile, (removed.get(oldFile) ?? new Set()).add(mod));
+      continue;
+    }
     if (!file) continue;
     if (raw.startsWith('+')) {
       const guarded = (cfg.repositoryGuardedDirs || []).some((d) => file.startsWith(d)) || /(^|\/)components\//.test(file);
       if (guarded && /core\/repositories/.test(raw) && /\b(from|import|require)\b/.test(raw)) {
-        hits.push(`${file}:${line}: ${raw.slice(1).trim()}`);
+        hits.push({ file, mod: repoModule(raw), text: `${file}:${line}: ${raw.slice(1).trim()}` });
       }
       line += 1;
     }
   }
-  return hits;
+  return hits.filter((h) => !(h.mod && removed.get(h.file)?.has(h.mod))).map((h) => h.text);
 }
 
 // ---------- model fields ----------

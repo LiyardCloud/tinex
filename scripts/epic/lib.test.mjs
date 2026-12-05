@@ -125,6 +125,22 @@ test('repository imports: only added lines in guarded dirs', () => {
   assert.deepEqual(repositoryImports(diff, cfg), ["app/x/page.tsx:3: import { accountRepository } from '@/core/repositories/AccountRepository';"]);
 });
 
+test('repository imports: a changed import of a repository the file already had is not new', () => {
+  const cfg = { repositoryGuardedDirs: ['app/'] };
+  const diff = [
+    'diff --git a/app/s/page.tsx b/app/s/page.tsx',
+    '--- a/app/s/page.tsx',
+    '+++ b/app/s/page.tsx',
+    '@@ -16,2 +16 @@',
+    "-import { scheduledTransactionRepository, advanceNextDate } from '@/core/repositories/ScheduledTransactionRepository';",
+    "-import { transactionRepository } from '@/core/repositories/TransactionRepository';",
+    "+import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';",
+    '@@ -30,0 +29 @@',
+    "+import { accountRepository } from '@/core/repositories/AccountRepository';",
+  ].join('\n');
+  assert.deepEqual(repositoryImports(diff, cfg), ["app/s/page.tsx:29: import { accountRepository } from '@/core/repositories/AccountRepository';"]);
+});
+
 test('models: removed and renamed fields are reported, added ones are fine', () => {
   const base = 'export interface Account {\n  id: string;\n  balance: number;\n  isDefault?: boolean;\n}\nexport type Rate = { from: string; to: string };';
   const head = 'export interface Account {\n  id: string;\n  amount: number;\n  isDefault?: boolean;\n  color?: string;\n}\nexport type Rate = { from: string; to: string; at?: Date };';
