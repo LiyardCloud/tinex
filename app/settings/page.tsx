@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageLoader from '@/shared/components/ui/PageLoader';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
@@ -842,7 +841,6 @@ export default function ProfilePage() {
         </Card>
       </main>
 
-      <BottomNav />
     </div>
   );
 }

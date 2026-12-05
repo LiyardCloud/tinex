@@ -260,7 +260,9 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
-| Loading skeleton of a screen, empty state | `components/tinex/states.tsx` |
+| Loading skeleton of a screen, empty state, «Couldn't load this» block with Try again (`LoadError`) | `components/tinex/states.tsx` |
+| App chrome: desktop sidebar, phone bottom bar, More sheet (nav in `lib/nav.ts`, badges `lib/nav-badges.ts`) | `components/tinex/app-shell.tsx` |
+| Offline strip + «Back online» toast | `components/tinex/offline-banner.tsx` |
 | Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions) | `components/tinex/confirm-dialog.tsx` |
 
 ### `components/ui` — coss ui kit
@@ -290,7 +292,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | `modules/ai-chat` | `modules/ai-chat/AIChatSidebar.tsx` |
 | `modules/analytics` | `modules/analytics/PresetSelector.tsx`, `modules/analytics/SpendingInsights.tsx` |
 | `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` |
-| `modules/transactions` | `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
+| `modules/transactions` | `modules/transactions/QuickAddDialog.tsx` (shell «+» until TNX-90), `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
 | `modules/wishlists` | `modules/wishlists/AddWishlistForm.tsx`, `modules/wishlists/AddWishlistItemForm.tsx`, `modules/wishlists/EditWishlistItemForm.tsx` |
 | `shared/components` | `shared/components/layout/BottomNav.tsx`, `shared/components/layout/PageHeader.tsx`, `shared/components/layout/SideMenu.tsx`, `shared/components/ui/AccountSelect.tsx`, `shared/components/ui/BottomSheet.tsx`, `shared/components/ui/Button.tsx`, `shared/components/ui/Card.tsx`, `shared/components/ui/CategorySelect.tsx`, `shared/components/ui/FAB.tsx`, `shared/components/ui/HorizontalScrollContainer.tsx`, `shared/components/ui/Input.tsx`, `shared/components/ui/InstallPWA.tsx`, `shared/components/ui/Modal.tsx`, `shared/components/ui/PageLoader.tsx`, `shared/components/ui/Toast.tsx`, `shared/components/ui/TransactionListItem.tsx`, `shared/components/ui/WhatsNewPopup.tsx`, `shared/components/ui/WishlistItem.tsx` |
 

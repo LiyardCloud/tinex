@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { Sparkles, Wrench, Bug, AlertTriangle } from 'lucide-react';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { CHANGELOG, APP_VERSION, getChangeTypeConfig } from '@/shared/config/version';
 import { cn } from '@/shared/utils/cn';
@@ -93,7 +92,6 @@ export default function ChangelogPage() {
         )}
       </div>
 
-      <BottomNav />
     </div>
   );
 }

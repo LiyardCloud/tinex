@@ -2,7 +2,6 @@
 
 import { useState, useCallback } from 'react';
 import { Plus, Play, Trash2, Pencil, CalendarClock, Loader2, MoreHorizontal, RefreshCw } from 'lucide-react';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent } from '@/shared/components/ui/Card';
 import BottomSheet from '@/shared/components/ui/BottomSheet';
@@ -227,7 +226,6 @@ export default function ScheduledPage() {
         />
       </BottomSheet>
 
-      <BottomNav />
     </div>
   );
 }

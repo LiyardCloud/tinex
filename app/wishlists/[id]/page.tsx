@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader } from '@/shared/components/ui/Card';
@@ -177,7 +176,6 @@ export default function WishlistDetailPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">Loading...</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -188,7 +186,6 @@ export default function WishlistDetailPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">Wishlist not found</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -350,7 +347,6 @@ export default function WishlistDetailPage() {
         )}
       </div>
 
-      <BottomNav />
 
       {/* Add Item Modal */}
       <Modal isOpen={showAddItemModal} onClose={() => setShowAddItemModal(false)}>

@@ -4,7 +4,6 @@ import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
@@ -718,7 +717,6 @@ function CategoryTransactionsContent() {
         </div>
       )}
 
-      <BottomNav />
     </div>
   );
 }

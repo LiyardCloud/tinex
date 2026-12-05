@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import BottomNav from "@/shared/components/layout/BottomNav";
 import PageLoader from "@/shared/components/ui/PageLoader";
 import PageHeader from "@/shared/components/layout/PageHeader";
 import { useAuth } from "@/app/_providers/AuthProvider";
@@ -578,7 +577,6 @@ function ImportPageContent() {
         </Card>
       </div>
 
-      <BottomNav />
     </div>
   );
 }
@@ -591,7 +589,6 @@ export default function ImportPage() {
           <div className="container max-w-2xl mx-auto p-4 pb-20">
             <p className="text-center text-muted-foreground">Loading...</p>
           </div>
-          <BottomNav />
         </div>
       }
     >

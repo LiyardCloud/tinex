@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardTitle, CardDescription } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
@@ -161,7 +160,6 @@ export default function TagsPage() {
         )}
       </Modal>
 
-      <BottomNav />
     </div>
   );
 }

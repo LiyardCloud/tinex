@@ -2,7 +2,6 @@
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import BottomNav from "@/shared/components/layout/BottomNav";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { useAppData } from "@/app/_providers/AppDataProvider";
 import PageHeader from "@/shared/components/layout/PageHeader";
@@ -215,7 +214,6 @@ export default function TransactionDetailPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">Loading...</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -543,7 +541,6 @@ export default function TransactionDetailPage() {
         </div>
       </div>
 
-      <BottomNav />
     </div>
   );
 }

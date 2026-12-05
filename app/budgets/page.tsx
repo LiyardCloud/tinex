@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import Modal from '@/shared/components/ui/Modal';
 import { Plus, Clock, FolderOpen } from 'lucide-react';
@@ -177,7 +176,6 @@ export default function BudgetsPage() {
         />
       </Modal>
 
-      <BottomNav />
     </div>
   );
 }

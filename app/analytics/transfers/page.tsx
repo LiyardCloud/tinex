@@ -14,7 +14,6 @@ import {
   Check,
 } from "lucide-react";
 import Link from "next/link";
-import BottomNav from "@/shared/components/layout/BottomNav";
 import PageLoader from "@/shared/components/ui/PageLoader";
 import PageHeader from "@/shared/components/layout/PageHeader";
 import {
@@ -594,7 +593,7 @@ export default function TransferAnalyticsPage() {
                           </p>
                           <div className="flex items-center gap-2 mt-2">
                             <Link
-                              href={`/transactions/${best.outTxn.id}?returnTo=/transfer-analytics`}
+                              href={`/transactions/${best.outTxn.id}?returnTo=/analytics/transfers`}
                               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -602,7 +601,7 @@ export default function TransferAnalyticsPage() {
                             </Link>
                             <span className="text-muted-foreground/40">·</span>
                             <Link
-                              href={`/transactions/${best.inTxn.id}?returnTo=/transfer-analytics`}
+                              href={`/transactions/${best.inTxn.id}?returnTo=/analytics/transfers`}
                               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -663,7 +662,7 @@ export default function TransferAnalyticsPage() {
                           </p>
                           <div className="flex items-center gap-2 mt-2">
                             <Link
-                              href={`/transactions/${worst.outTxn.id}?returnTo=/transfer-analytics`}
+                              href={`/transactions/${worst.outTxn.id}?returnTo=/analytics/transfers`}
                               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -671,7 +670,7 @@ export default function TransferAnalyticsPage() {
                             </Link>
                             <span className="text-muted-foreground/40">·</span>
                             <Link
-                              href={`/transactions/${worst.inTxn.id}?returnTo=/transfer-analytics`}
+                              href={`/transactions/${worst.inTxn.id}?returnTo=/analytics/transfers`}
                               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -750,7 +749,7 @@ export default function TransferAnalyticsPage() {
                               </p>
                             )}
                             <Link
-                              href={`/transactions/${p.outTxn.id}?returnTo=/transfer-analytics`}
+                              href={`/transactions/${p.outTxn.id}?returnTo=/analytics/transfers`}
                               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -771,7 +770,7 @@ export default function TransferAnalyticsPage() {
                               {p.inTxn.description}
                             </p>
                             <Link
-                              href={`/transactions/${p.inTxn.id}?returnTo=/transfer-analytics`}
+                              href={`/transactions/${p.inTxn.id}?returnTo=/analytics/transfers`}
                               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -851,7 +850,7 @@ export default function TransferAnalyticsPage() {
                         </span>
                       </div>
                       <Link
-                        href={`/transactions/${out.id}?returnTo=/transfer-analytics`}
+                        href={`/transactions/${out.id}?returnTo=/analytics/transfers`}
                         className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -948,7 +947,7 @@ export default function TransferAnalyticsPage() {
                       </p>
                     </div>
                     <Link
-                      href={`/transactions/${inTxn.id}?returnTo=/transfer-analytics`}
+                      href={`/transactions/${inTxn.id}?returnTo=/analytics/transfers`}
                       className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors ml-4"
                     >
                       <ExternalLink className="h-3 w-3" />
@@ -961,7 +960,6 @@ export default function TransferAnalyticsPage() {
         )}
       </main>
 
-      <BottomNav />
     </div>
   );
 }

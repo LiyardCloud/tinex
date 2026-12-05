@@ -3,6 +3,10 @@ const nextConfig = {
   reactStrictMode: true,
   // Dev badge overlaps the mobile bottom nav.
   devIndicators: false,
+  // Transfer analytics moved under Analytics in the v2 navigation; old links keep working.
+  async redirects() {
+    return [{ source: '/transfer-analytics', destination: '/analytics/transfers', permanent: true }];
+  },
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },

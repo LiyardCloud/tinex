@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, LogOut, Wallet, TrendingUp, TrendingDown, Upload, Loader2, ArrowUpRight, ArrowRightLeft } from "lucide-react";
+import { Plus, LogOut, Wallet, TrendingUp, TrendingDown, Loader2, ArrowUpRight } from "lucide-react";
 import PageLoader from '@/shared/components/ui/PageLoader';
 import UpcomingTransactionsWidget from "@/modules/transactions/UpcomingTransactionsWidget";
 import { useEffect, useState, useCallback } from "react";
@@ -9,10 +9,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import BottomNav from "@/shared/components/layout/BottomNav";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import PageHeader from "@/shared/components/layout/PageHeader";
-import FAB from "@/shared/components/ui/FAB";
 import AddTransactionForm, { ADD_TRANSACTION_FORM_ID } from "@/modules/transactions/AddTransactionForm";
 import AddTransferForm, { ADD_TRANSFER_FORM_ID } from "@/modules/transactions/AddTransferForm";
 import TransactionListItem from "@/shared/components/ui/TransactionListItem";
@@ -51,7 +49,6 @@ export default function DashboardPage() {
   const [addTransactionLoading, setAddTransactionLoading] = useState(false);
   const [showAddTransfer, setShowAddTransfer] = useState(false);
   const [addTransferLoading, setAddTransferLoading] = useState(false);
-  const [showQuickActions, setShowQuickActions] = useState(false);
   const [stats, setStats] = useState({
     income: 0,
     expenses: 0,
@@ -211,7 +208,6 @@ export default function DashboardPage() {
     try {
       await transactionRepository.create(user.uid, data, currency);
       await refreshTransactions();
-      setShowQuickActions(false);
     } catch (error) {
       console.error("Failed to add transaction:", error);
       throw error;
@@ -500,62 +496,6 @@ export default function DashboardPage() {
         )}
       </main>
 
-      {/* Floating Action Button */}
-      <FAB className="bottom-24 right-4" onClick={() => setShowQuickActions(!showQuickActions)}>
-        <Plus
-          className="h-6 w-6 transition-transform duration-300"
-          style={{ transform: showQuickActions ? 'rotate(45deg)' : 'rotate(0deg)' }}
-        />
-      </FAB>
-
-      {/* Quick Actions Menu */}
-      {showQuickActions && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
-            style={{ animation: 'fade-in 0.2s ease-out both' }}
-            onClick={() => setShowQuickActions(false)}
-          />
-          <div className="fixed bottom-40 right-4 z-50 flex flex-col gap-2 items-end">
-            <Button
-              size="lg"
-              onClick={() => {
-                setShowAddTransaction(true);
-                setShowQuickActions(false);
-              }}
-              className="gap-2 shadow-xl shadow-primary/20"
-              style={{ animation: 'action-pop 0.2s ease-out 0.05s both' }}
-            >
-              <Plus className="h-5 w-5" />
-              Add Transaction
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => {
-                setShowAddTransfer(true);
-                setShowQuickActions(false);
-              }}
-              className="gap-2 shadow-xl shadow-black/30"
-              style={{ animation: 'action-pop 0.2s ease-out 0.1s both' }}
-            >
-              <ArrowRightLeft className="h-5 w-5" />
-              Add Transfer
-            </Button>
-            <Button
-              size="lg"
-              variant="secondary"
-              onClick={() => router.push("/import")}
-              className="gap-2 shadow-xl shadow-black/30"
-              style={{ animation: 'action-pop 0.2s ease-out 0.15s both' }}
-            >
-              <Upload className="h-5 w-5" />
-              Import Statement
-            </Button>
-          </div>
-        </>
-      )}
-
       {/* Add Transaction Bottom Sheet */}
       <BottomSheet
         open={showAddTransaction}
@@ -629,7 +569,6 @@ export default function DashboardPage() {
         />
       </BottomSheet>
 
-      <BottomNav />
 
       {user && <WhatsNewPopup userId={user.uid} />}
     </div>

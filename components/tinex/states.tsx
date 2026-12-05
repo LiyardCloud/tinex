@@ -1,5 +1,7 @@
-import type { LucideIcon } from "lucide-react";
+import { CloudOff, type LucideIcon, RotateCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -45,6 +47,21 @@ export function EmptyState({
       <p className="font-semibold text-sm">{title}</p>
       {description && <p className="max-w-xs text-muted-foreground text-xs">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+/** A card whose data failed to load: says so in place, keeps the rest of the page working (G1). */
+export function LoadError({ onRetry, className }: { onRetry: () => void; className?: string }) {
+  return (
+    <div role="alert" className={cn("flex flex-col items-center gap-2 px-4 py-8 text-center", className)}>
+      <CloudOff className="size-6 text-muted-foreground" />
+      <p className="font-medium text-sm">{t.shell.loadErrorTitle}</p>
+      <p className="max-w-xs text-muted-foreground text-xs">{t.shell.loadErrorHint}</p>
+      <Button size="sm" variant="outline" className="mt-1" onClick={onRetry}>
+        <RotateCw />
+        {t.shell.tryAgain}
+      </Button>
     </div>
   );
 }

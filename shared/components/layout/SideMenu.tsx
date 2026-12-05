@@ -36,7 +36,7 @@ const mainMenuItems = [
   { href: '/budgets', icon: PieChart, label: 'Budgets' },
   { href: '/wishlists', icon: Heart, label: 'Wishlists' },
   { href: '/analytics', icon: BarChart3, label: 'Analytics' },
-  { href: '/transfer-analytics', icon: Banknote, label: 'Transfer Analytics' },
+  { href: '/analytics/transfers', icon: Banknote, label: 'Transfer Analytics' },
   { href: '/transactions', icon: ArrowLeftRight, label: 'Transactions' },
   { href: '/scheduled', icon: CalendarClock, label: 'Scheduled' },
   { href: '/import', icon: Upload, label: 'Import' },

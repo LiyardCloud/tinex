@@ -7,7 +7,6 @@ import {
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 
-import BottomNav from '@/shared/components/layout/BottomNav';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
 import PageHeader from '@/shared/components/layout/PageHeader';
@@ -589,7 +588,6 @@ export default function AccountDetailPage() {
         </div>
       </Modal>
 
-      <BottomNav />
     </div>
   );
 }

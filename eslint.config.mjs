@@ -46,7 +46,7 @@ const LEGACY_SCREENS = [
   "app/tags/page.tsx",
   "app/transactions/[[]id]/page.tsx",
   "app/transactions/category/[[]id]/page.tsx",
-  "app/transfer-analytics/page.tsx",
+  "app/analytics/transfers/page.tsx",
   "app/wishlists/[[]id]/page.tsx",
   "app/wishlists/page.tsx",
 ];
