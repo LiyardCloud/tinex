@@ -26,33 +26,20 @@ export async function parsePrivatPDF(
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const pdf = require('pdf-parse');
 
-    console.log('PDF parse function type:', typeof pdf);
-    console.log('Buffer type:', fileBuffer instanceof Buffer);
-    console.log('Buffer length:', fileBuffer?.length);
-
     const data = await pdf(fileBuffer);
 
-    console.log('PDF parsed successfully');
-    console.log('Text length:', data.text?.length);
-
     const text = data.text;
-
-    console.log('[Privat Parser] First 500 chars of text:', text.substring(0, 500));
-    console.log('[Privat Parser] Text contains lines:', text.split('\n').length);
 
     // Extract card number (format: 545708******2220)
     const cardMatch = text.match(/(\d{6}\*+\d{4})/);
     const cardNumber = cardMatch ? cardMatch[1] : '';
-    console.log('[Privat Parser] Card number:', cardNumber);
 
     // Extract period from "from 25.06.2025"
     const periodMatch = text.match(/from\s+(\d{2}\.\d{2}\.\d{4})/);
     const period = periodMatch ? periodMatch[1] : '';
-    console.log('[Privat Parser] Period:', period);
 
     // Parse transactions
     const transactions = parseTransactions(text);
-    console.log('[Privat Parser] Found transactions:', transactions.length);
 
     return {
       period,
@@ -88,11 +75,7 @@ function parseTransactions(text: string): ParsedTransaction[] {
   // Split text into lines
   const lines = text.split('\n').map(line => line.trim());
 
-  console.log('[Privat Parser] Total lines to parse:', lines.length);
-  console.log('[Privat Parser] First 10 lines:', lines.slice(0, 10));
-
   let i = 0;
-  let dateMatchCount = 0;
   while (i < lines.length) {
     const line = lines[i];
 
@@ -100,18 +83,11 @@ function parseTransactions(text: string): ParsedTransaction[] {
     const dateMatch = line.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
 
     if (dateMatch) {
-      dateMatchCount++;
-      console.log('[Privat Parser] Found date at line', i, ':', line);
-      console.log('[Privat Parser] Next 15 lines:', lines.slice(i + 1, i + 16));
       const [, day, month, year] = dateMatch;
 
       // Next line should be time (HH:MM)
       if (i + 1 < lines.length) {
         const timeMatch = lines[i + 1].match(/^(\d{2}):(\d{2})$/);
-
-        if (!timeMatch) {
-          console.log('[Privat Parser] No time match for line', i + 1, ':', lines[i + 1]);
-        }
 
         if (timeMatch) {
           const [, hour, minute] = timeMatch;
@@ -131,14 +107,11 @@ function parseTransactions(text: string): ParsedTransaction[] {
               skipLine.match(/^from\s+\d{2}\.\d{2}\.\d{4}$/i) ||      // From date: from 25.06.2025 (ONLY date after "from")
               skipLine.match(/SAMDNWFC\d+/)                           // Contract number pattern
             ) {
-              console.log('[Privat Parser] Skipping line:', skipLine);
               descriptionStart++;
             } else {
               break;
             }
           }
-
-          console.log('[Privat Parser] Description starts at line', descriptionStart, ':', lines[descriptionStart]);
 
           // Collect description lines until we hit amount
           let description = '';
@@ -194,15 +167,6 @@ function parseTransactions(text: string): ParsedTransaction[] {
                   // Create unique hash for duplicate detection
                   const hash = createTransactionHash(date, cleanDescription, amount, currency);
 
-                  console.log('[Privat Parser] ✅ Successfully parsed transaction:', {
-                    lineNumber: i,
-                    date: date.toISOString(),
-                    description: cleanDescription,
-                    amount,
-                    currency,
-                    type
-                  });
-
                   transactions.push({
                     date,
                     description: cleanDescription,
@@ -230,23 +194,15 @@ function parseTransactions(text: string): ParsedTransaction[] {
           }
 
           if (!foundAmount) {
-            console.log('[Privat Parser] ❌ Could not find amount for transaction starting at line', i);
-            console.log('[Privat Parser] Description collected:', description);
-            console.log('[Privat Parser] Checked lines from', descriptionStart, 'to', Math.min(descriptionStart + 20, lines.length - 1));
             i++;
             continue;
           }
-        } else {
-          console.log('[Privat Parser] ❌ No time match after date at line', i);
         }
       }
     }
 
     i++;
   }
-
-  console.log('[Privat Parser] Date matches found:', dateMatchCount);
-  console.log('[Privat Parser] Transactions parsed:', transactions.length);
 
   return transactions;
 }

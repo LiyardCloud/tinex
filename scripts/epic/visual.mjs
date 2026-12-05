@@ -1,7 +1,7 @@
 // `visual` stage: screenshots the epic's routes in the prototype and the v2 app (390/1440 px × themes),
 // fails on v2 horizontal overflow, console errors or a wrong theme class, and writes a side-by-side HTML.
 // Checks taken from the prototype's final verification (tmp/shoot/verify.mjs, 02.12).
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -43,6 +43,24 @@ function initScriptFor(app, theme) {
   return { key: app.initScript.localStorageKey, value };
 }
 
+const PROD_FIREBASE_HOSTS = /(firestore|identitytoolkit|securetoken|firebaseinstallations)\.googleapis\.com/;
+
+/** Signs in through the app's own login form (seed user from the emulator hook). */
+async function login(page, app, cfg, errors) {
+  const l = app.login;
+  try {
+    // Wait for hydration: a click before React attaches its handler submits the form natively and stays on the page.
+    await page.goto(app.url + l.path, { waitUntil: 'load', timeout: 90_000 });
+    await page.waitForTimeout(cfg.settleMs || 1500);
+    await page.locator(l.emailSelector).first().fill(l.email);
+    await page.locator(l.passwordSelector).first().fill(l.password);
+    await page.locator(l.submitSelector).first().click();
+    await page.waitForURL((u) => !u.pathname.startsWith(l.path), { timeout: 45_000 });
+  } catch (e) {
+    errors.push(`login as ${l.email} failed: ${String(e).slice(0, 160)}`);
+  }
+}
+
 async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
   const ctx = await browser.newContext({ ...vp, colorScheme: theme });
   const init = initScriptFor(app, theme);
@@ -59,6 +77,14 @@ async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
     const t = m.text();
     if (!(cfg.ignoreConsole || []).some((x) => t.includes(x))) errors.push(t.slice(0, 200));
   });
+  const emulated = !!(cfg.emulator && app.emulated);
+  if (emulated) {
+    // With the emulator hook on, any request to the real Firebase project is a failure.
+    page.on('request', (r) => {
+      if (PROD_FIREBASE_HOSTS.test(new URL(r.url()).host)) errors.push(`request to production Firebase: ${r.url().slice(0, 120)}`);
+    });
+    if (app.login) await login(page, app, cfg, errors);
+  }
   let status = null;
   try {
     const resp = await page.goto(app.url + route, { waitUntil: 'domcontentloaded', timeout: 60_000 });
@@ -103,7 +129,13 @@ export async function runVisual({ root, dir, routes, cfg, log }) {
   const stops = [];
   const rows = [];
   try {
-    if (cfg.emulator) stops.push(await ensureApp('emulator', cfg.emulator, root, log));
+    if (cfg.emulator) {
+      stops.push(await ensureApp('emulator', cfg.emulator, root, log));
+      log(`emulator: seeding (${cfg.emulator.seed.join(' ')})`);
+      const seeded = spawnSync(cfg.emulator.seed[0], cfg.emulator.seed.slice(1), { cwd: path.join(root, cfg.emulator.cwd), encoding: 'utf8' });
+      if (seeded.status !== 0) throw new Error(`emulator seed failed: ${(seeded.stderr || seeded.stdout || '').trim().slice(-300)}`);
+      log((seeded.stdout || '').trim().split('\n')[0]);
+    }
     for (const [name, app] of Object.entries(cfg.apps)) stops.push(await ensureApp(name, app, root, log));
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || DEFAULT_CHROME, headless: true });
     try {

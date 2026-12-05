@@ -19,7 +19,6 @@ export class ParserFactory {
       );
     }
 
-    console.log(`Using parser: ${parser.name} for file: ${file.name}`);
     return parser.parse(file);
   }
 

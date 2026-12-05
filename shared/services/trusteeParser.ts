@@ -26,14 +26,7 @@ export async function parseTrusteePDF(
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const pdf = require('pdf-parse');
 
-    console.log('PDF parse function type:', typeof pdf);
-    console.log('Buffer type:', fileBuffer instanceof Buffer);
-    console.log('Buffer length:', fileBuffer?.length);
-
     const data = await pdf(fileBuffer);
-
-    console.log('PDF parsed successfully');
-    console.log('Text length:', data.text?.length);
 
     const text = data.text;
 
@@ -97,11 +90,6 @@ function parseTransactions(text: string): ParsedTransaction[] {
       const transactionMatch = line.match(
         /^(\d{4}\.\d{2}\.\d{2}),\s*(\d{2}:\d{2})(.+?)([-+]?\d+\.?\d*)\s+([A-Z]{3})$/
       );
-
-      // Log lines that don't match to debug
-      if (!transactionMatch && !line.match(/^(\d{4}\.\d{2}\.\d{2}),\s*(\d{2}:\d{2})(.+)$/)) {
-        console.log('[Parser] Unmatched line:', line);
-      }
 
       if (transactionMatch) {
         const [, dateStr, timeStr, description, amountStr, currency] = transactionMatch;

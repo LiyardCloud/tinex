@@ -16,7 +16,6 @@ class ParserRegistry {
       console.warn(`Parser with id "${parser.id}" already registered. Overwriting.`);
     }
     this.parsers.set(parser.id, parser);
-    console.log(`Registered parser: ${parser.name} (${parser.id})`);
   }
 
   /**

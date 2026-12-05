@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:emu": "NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-tinex next dev",
+    "emu": "npx -y firebase-tools@15.38.1 emulators:start --only auth,firestore,ui --project demo-tinex",
+    "seed": "tsx scripts/seed-emulator/index.ts",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -58,6 +61,7 @@
     "postcss": "^8.4.0",
     "tailwindcss": "^3.4.0",
     "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.0"
   }
 }

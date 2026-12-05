@@ -78,7 +78,22 @@
       "favicon",
       "Download the React DevTools"
     ],
-    "emulator": null,
+    "emulator": {
+      "cwd": ".",
+      "cmd": [
+        "npm",
+        "run",
+        "emu"
+      ],
+      "url": "http://127.0.0.1:8080",
+      "reuse": true,
+      "seed": [
+        "npm",
+        "run",
+        "-s",
+        "seed"
+      ]
+    },
     "apps": {
       "prototype": {
         "cwd": "prototype",
@@ -110,7 +125,7 @@
         "cmd": [
           "npm",
           "run",
-          "dev",
+          "dev:emu",
           "--",
           "-p",
           "3200"
@@ -120,7 +135,16 @@
           "dark"
         ],
         "initScript": null,
-        "reuse": false
+        "reuse": false,
+        "emulated": true,
+        "login": {
+          "path": "/auth",
+          "email": "demo@tinex.test",
+          "password": "tinex-demo-password",
+          "emailSelector": "input[type=\"email\"]",
+          "passwordSelector": "input[type=\"password\"]",
+          "submitSelector": "button[type=\"submit\"]"
+        }
       }
     }
   },
