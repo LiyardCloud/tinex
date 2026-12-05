@@ -45,3 +45,6 @@ next-env.d.ts
 
 # FigCraft design board (83 MB of screenshots, kept local; components live in design/components.figcraft)
 /design/tinex.figcraft
+
+# Local bank statements for parser tests (real data, never commit)
+/test-data/

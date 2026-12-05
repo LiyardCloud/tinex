@@ -57,7 +57,7 @@ After deploying, test the import again:
 
 1. Go to http://localhost:3000/import
 2. Select account
-3. Upload `trustee_statement.pdf`
+3. Upload `test-data/statements/trustee_statement.pdf`
 4. Click "Parse File" → Should show 15 transactions
 5. Click "Import X Transactions" → Should succeed!
 

@@ -9,7 +9,7 @@ async function testAPI() {
 
   try {
     // Read the PDF file
-    const pdfPath = path.join(__dirname, 'trustee_statement.pdf');
+    const pdfPath = path.join(__dirname, 'test-data', 'statements', 'trustee_statement.pdf');
     const fileBuffer = fs.readFileSync(pdfPath);
 
     // Create form data

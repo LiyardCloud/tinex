@@ -59,7 +59,7 @@ Test the complete flow:
 
 1. **Navigate**: http://localhost:3000/import
 2. **Select**: Choose an account
-3. **Upload**: `trustee_statement.pdf`
+3. **Upload**: `test-data/statements/trustee_statement.pdf`
 4. **Parse**: Click "Parse File" → See 15 transactions
 5. **Import**: Click "Import 15 Transactions" → SUCCESS! ✅
 

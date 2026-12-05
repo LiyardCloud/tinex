@@ -147,7 +147,7 @@ npm run dev
 Then:
 1. Navigate to http://localhost:3000/import
 2. Select an account
-3. Upload `trustee_statement.pdf`
+3. Upload `test-data/statements/trustee_statement.pdf`
 4. Click "Parse File"
 5. Should see 15 transactions parsed successfully
 

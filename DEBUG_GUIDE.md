@@ -58,7 +58,7 @@ If you see errors instead, note the exact error message.
 
 1. Navigate to http://localhost:3000/import
 2. Select an account
-3. Upload `trustee_statement.pdf`
+3. Upload `test-data/statements/trustee_statement.pdf`
 4. Click "Parse File"
 5. Watch BOTH:
    - Browser console (F12 → Console)
@@ -91,7 +91,7 @@ Error parsing Trustee PDF: InvalidPDFException
 
 #### Method A: Direct Node Test
 ```bash
-node -e "const pdf = require('pdf-parse'); const fs = require('fs'); const buf = fs.readFileSync('trustee_statement.pdf'); pdf(buf).then(d => console.log('SUCCESS:', d.text.length)).catch(e => console.log('ERROR:', e.message));"
+node -e "const pdf = require('pdf-parse'); const fs = require('fs'); const buf = fs.readFileSync('test-data/statements/trustee_statement.pdf'); pdf(buf).then(d => console.log('SUCCESS:', d.text.length)).catch(e => console.log('ERROR:', e.message));"
 ```
 
 Expected: `SUCCESS: 1726`
@@ -125,7 +125,7 @@ node test-api.js
 **Cause**: Buffer conversion problem or corrupted PDF
 **Solution**:
 1. Check console logs show `Buffer type: true`
-2. Verify PDF file isn't corrupted: `file trustee_statement.pdf` should show "PDF document"
+2. Verify PDF file isn't corrupted: `file test-data/statements/trustee_statement.pdf` should show "PDF document"
 
 ### Issue 3: Module resolution errors
 
