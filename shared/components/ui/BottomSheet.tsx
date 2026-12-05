@@ -201,7 +201,7 @@ export default function BottomSheet({
               className="absolute -top-12 left-0 right-0 h-12 pointer-events-none transition-opacity duration-200"
               style={{
                 background:
-                  "linear-gradient(to bottom, transparent, var(--background-rgb, hsl(var(--background))))",
+                  "linear-gradient(to bottom, transparent, var(--background-rgb, var(--background)))",
                 opacity: isScrolledToBottom ? 0 : 1,
               }}
             />

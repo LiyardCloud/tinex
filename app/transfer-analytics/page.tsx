@@ -466,14 +466,14 @@ export default function TransferAnalyticsPage() {
                       dataKey="label"
                       tick={{
                         fontSize: 10,
-                        fill: "hsl(var(--muted-foreground))",
+                        fill: "var(--muted-foreground)",
                       }}
                       tickLine={false}
                     />
                     <YAxis
                       tick={{
                         fontSize: 10,
-                        fill: "hsl(var(--muted-foreground))",
+                        fill: "var(--muted-foreground)",
                       }}
                       tickLine={false}
                       axisLine={false}
@@ -487,7 +487,7 @@ export default function TransferAnalyticsPage() {
                     />
                     <ReferenceLine
                       y={0}
-                      stroke="hsl(var(--border))"
+                      stroke="var(--border)"
                       strokeDasharray="4 2"
                     />
                     <Line
@@ -495,8 +495,8 @@ export default function TransferAnalyticsPage() {
                       dataKey="cumulative"
                       stroke={
                         totalLoss >= 0
-                          ? "hsl(var(--success))"
-                          : "hsl(var(--destructive))"
+                          ? "var(--success)"
+                          : "var(--destructive)"
                       }
                       strokeWidth={2}
                       dot={false}
