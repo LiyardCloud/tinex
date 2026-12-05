@@ -8,6 +8,7 @@ import { WishlistItem, Category, CURRENCIES, Currency, UpdateWishlistItemInput }
 import { cn } from '@/shared/utils/cn';
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
+import { useConfirm } from '@/components/tinex/confirm-dialog';
 
 interface EditWishlistItemFormProps {
   item: WishlistItem;
@@ -25,6 +26,7 @@ export default function EditWishlistItemForm({
   onCancel,
 }: EditWishlistItemFormProps) {
   const [loading, setLoading] = useState(false);
+  const askConfirm = useConfirm();
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(item.categoryId);
 
@@ -53,7 +55,7 @@ export default function EditWishlistItemForm({
   };
 
   const handleDeleteClick = async () => {
-    if (!confirm('Are you sure you want to delete this item?')) return;
+    if (!(await askConfirm({ title: 'Delete this item?', confirmLabel: 'Delete', destructive: true }))) return;
 
     setLoading(true);
     try {

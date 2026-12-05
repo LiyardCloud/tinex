@@ -17,6 +17,7 @@ import { Category, CURRENCIES } from '@/core/models';
 import { cn } from '@/shared/utils/cn';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { detectCategoryFromDescription, matchCategoryByName } from '@/shared/utils/categoryMatcher';
+import { toastManager } from '@/components/ui/toast';
 
 // Helper function to get currency symbol
 const getCurrencySymbol = (currency: string) => {
@@ -168,7 +169,7 @@ export default function ImportPreviewPage() {
 
     const selectedTransactions = transactions.filter(t => selectedIndices.has(t.index));
     if (selectedTransactions.length === 0) {
-      alert('Please select at least one transaction to import');
+      toastManager.add({ type: 'info', title: 'Select at least one transaction to import' });
       return;
     }
 
@@ -240,21 +241,20 @@ export default function ImportPreviewPage() {
       // Clear session storage
       sessionStorage.removeItem('parsedTransactions');
 
-      // Show results with duplicate details
-      let message = `Import complete!\n\nImported: ${imported}\nDuplicates: ${duplicates}\nFailed: ${failed}`;
-
-      if (duplicates > 0) {
-        message += '\n\n--- Duplicate Transactions ---';
-        duplicateDetails.forEach((dup, idx) => {
-          message += `\n${idx + 1}. ${dup.description}\n   ${dup.amount} | ${dup.date}\n   Hash: ${dup.hash}...`;
-        });
-      }
-
-      alert(message);
+      // Show results; duplicates are listed in the toast description.
+      const dupList = duplicateDetails
+        .slice(0, 5)
+        .map((dup) => `${dup.description} (${dup.amount}, ${dup.date})`)
+        .join('; ');
+      toastManager.add({
+        type: failed > 0 ? 'warning' : 'success',
+        title: `Imported ${imported} · duplicates ${duplicates} · failed ${failed}`,
+        description: duplicates > 0 ? `Skipped duplicates: ${dupList}${duplicates > 5 ? ', …' : ''}` : undefined,
+      });
       router.push('/transactions');
     } catch (error) {
       console.error('Error importing transactions:', error);
-      alert('Failed to import transactions');
+      toastManager.add({ type: 'error', title: "Couldn't import the transactions", description: 'Check your connection and try again.', actionProps: { children: 'Retry', onClick: () => void handleImport() } });
     } finally {
       setImporting(false);
     }
