@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
 import Modal from '@/shared/components/ui/Modal';
@@ -193,7 +192,6 @@ export default function WishlistsPage() {
         )}
       </div>
 
-      <BottomNav />
 
       {/* Add Wishlist Modal */}
       <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)}>

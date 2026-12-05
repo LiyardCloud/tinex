@@ -3,7 +3,7 @@
  * a second dictionary when i18n (TNX-23) lands.
  */
 export const en = {
-  app: { name: "Tinex", tagline: "Prototype" },
+  app: { name: "TineX" },
   nav: {
     dashboard: "Home",
     transactions: "Transactions",
@@ -15,8 +15,32 @@ export const en = {
     wishlists: "Wishlists",
     import: "Import",
     settings: "Settings",
+    transferAnalytics: "Transfer analytics",
+    transfers: "Transfers",
     more: "More",
     add: "Add",
+    main: "Main",
+    groups: { money: "Money", plan: "Plan", tools: "Tools" },
+  },
+  shell: {
+    addTransaction: "Add transaction",
+    addTransfer: "Add transfer",
+    newTransfer: "New transfer",
+    transactionAdded: "Transaction added",
+    transferAdded: "Transfer added",
+    addFailed: "Couldn't save",
+    offlineTitle: "You're offline.",
+    offlineHint: "Changes stay on this device and sync when you're back.",
+    backOnline: "Back online",
+    backOnlineHint: "Changes from this device are synced.",
+    notFoundTitle: "Page not found",
+    notFoundHint: "The link may be old, or the account, budget or list was deleted.",
+    goHome: "Go to Home",
+    errorTitle: "Something went wrong",
+    errorHint: "This page couldn't load. Your data is safe — try again, or go back Home.",
+    tryAgain: "Try again",
+    loadErrorTitle: "Couldn't load this",
+    loadErrorHint: "The rest of the page is up to date. Try again in a moment.",
   },
   common: {
     loading: "Loading…",

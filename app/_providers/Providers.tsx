@@ -6,14 +6,9 @@ import { makeQueryClient } from './queryClient';
 import { querySerializer } from './querySerializer';
 import { AuthProvider } from './AuthProvider';
 import { AppDataProvider } from './AppDataProvider';
-import { useSwipeNavigation } from '@/shared/hooks/useSwipeNavigation';
 import { ToastProvider } from '@/components/ui/toast';
 import { ConfirmProvider } from '@/components/tinex/confirm-dialog';
-
-function SwipeNavigationHandler() {
-  useSwipeNavigation();
-  return null;
-}
+import { AppShell } from '@/components/tinex/app-shell';
 
 // Singleton QueryClient — created once outside of render
 const queryClient = makeQueryClient();
@@ -43,8 +38,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AppDataProvider>
           <ToastProvider position="top-center">
             <ConfirmProvider>
-              <SwipeNavigationHandler />
-              {children}
+              <AppShell>{children}</AppShell>
             </ConfirmProvider>
           </ToastProvider>
         </AppDataProvider>

@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TineX is a personal finance management application built with Next.js 14 (App Router), TypeScript, Firebase, and TailwindCSS. It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark-themed, mobile-first UI.
+TineX is a personal finance management application built with Next.js 15 (App Router), React 19, TypeScript, Firebase, Tailwind CSS 4 and Recharts 3; UI kit is coss ui on `@base-ui/react` (`components/ui`). It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark/light, mobile-first UI.
+
+**Branches**: until the v2 release, port epics target `v2` (own Vercel preview); `main` stays production. The v2 deploy runs on production Firebase, so data changes may only add fields (no removals or renames).
 
 ## Development Commands
 
@@ -148,7 +150,7 @@ await Promise.all([
 
 3. **PWA manifest icons**: Don't combine purposes like `"purpose": "any maskable"` — Chrome rejects this.
 
-4. **ESLint compliance**: Build fails on unused imports and `any` types. Always fix linting errors before finishing.
+4. **ESLint compliance** (ESLint 9 flat config, `eslint.config.mjs`): lint fails on unused imports, `any` (warn in legacy `core/`, `modules/`, `shared/`) and the v2 bans (raw elements, native dialogs, `Intl` formatters). Always fix linting errors before finishing.
 
 ## Firebase Data Models
 
@@ -260,7 +262,9 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
-| Loading skeleton of a screen, empty state | `components/tinex/states.tsx` |
+| Loading skeleton of a screen, empty state, «Couldn't load this» block with Try again (`LoadError`) | `components/tinex/states.tsx` |
+| App chrome: desktop sidebar, phone bottom bar, More sheet (nav in `lib/nav.ts`, badges `lib/nav-badges.ts`) | `components/tinex/app-shell.tsx` |
+| Offline strip + «Back online» toast | `components/tinex/offline-banner.tsx` |
 | Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions) | `components/tinex/confirm-dialog.tsx` |
 
 ### `components/ui` — coss ui kit
@@ -290,7 +294,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | `modules/ai-chat` | `modules/ai-chat/AIChatSidebar.tsx` |
 | `modules/analytics` | `modules/analytics/PresetSelector.tsx`, `modules/analytics/SpendingInsights.tsx` |
 | `modules/budgets` | `modules/budgets/BudgetCard.tsx`, `modules/budgets/BudgetForm.tsx`, `modules/budgets/BudgetList.tsx` |
-| `modules/transactions` | `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
+| `modules/transactions` | `modules/transactions/QuickAddDialog.tsx` (shell «+» until TNX-90), `modules/transactions/AddScheduledForm.tsx`, `modules/transactions/AddTransactionForm.tsx`, `modules/transactions/AddTransferForm.tsx`, `modules/transactions/UpcomingTransactionsWidget.tsx` |
 | `modules/wishlists` | `modules/wishlists/AddWishlistForm.tsx`, `modules/wishlists/AddWishlistItemForm.tsx`, `modules/wishlists/EditWishlistItemForm.tsx` |
 | `shared/components` | `shared/components/layout/BottomNav.tsx`, `shared/components/layout/PageHeader.tsx`, `shared/components/layout/SideMenu.tsx`, `shared/components/ui/AccountSelect.tsx`, `shared/components/ui/BottomSheet.tsx`, `shared/components/ui/Button.tsx`, `shared/components/ui/Card.tsx`, `shared/components/ui/CategorySelect.tsx`, `shared/components/ui/FAB.tsx`, `shared/components/ui/HorizontalScrollContainer.tsx`, `shared/components/ui/Input.tsx`, `shared/components/ui/InstallPWA.tsx`, `shared/components/ui/Modal.tsx`, `shared/components/ui/PageLoader.tsx`, `shared/components/ui/Toast.tsx`, `shared/components/ui/TransactionListItem.tsx`, `shared/components/ui/WhatsNewPopup.tsx`, `shared/components/ui/WishlistItem.tsx` |
 

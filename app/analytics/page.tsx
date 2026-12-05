@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageLoader from '@/shared/components/ui/PageLoader';
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
@@ -1200,7 +1199,6 @@ function AnalyticsContent() {
         </>
       )}
 
-      <BottomNav />
     </div>
   );
 }

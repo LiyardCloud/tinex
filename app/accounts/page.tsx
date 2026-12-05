@@ -4,7 +4,6 @@ import PageLoader from '@/shared/components/ui/PageLoader';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
@@ -285,7 +284,6 @@ export default function AccountsPage() {
         />
       </Modal>
 
-      <BottomNav />
     </div>
   );
 }

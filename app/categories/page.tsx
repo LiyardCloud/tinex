@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import PageHeader from '@/shared/components/layout/PageHeader';
 import { Card, CardContent } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
@@ -167,7 +166,6 @@ export default function CategoriesPage() {
         )}
       </Modal>
 
-      <BottomNav />
     </div>
   );
 }

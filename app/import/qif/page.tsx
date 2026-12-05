@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import BottomNav from '@/shared/components/layout/BottomNav';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui';
 import { Upload, FileText, AlertCircle, ChevronRight, ArrowLeft, Plus, X } from 'lucide-react';
@@ -191,7 +190,6 @@ export default function QIFImportPage() {
         <div className="container max-w-2xl mx-auto p-4 pb-20">
           <p className="text-center text-muted-foreground">Loading...</p>
         </div>
-        <BottomNav />
       </div>
     );
   }
@@ -481,7 +479,6 @@ export default function QIFImportPage() {
         </>
       )}
 
-      <BottomNav />
     </div>
   );
 }
