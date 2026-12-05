@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useAppData } from '@/app/_providers/AppDataProvider';
 import { useAddDialog } from '@/modules/transactions/add-dialog';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -59,6 +60,7 @@ function CustomTooltip({ active, payload }: TooltipProps) {
 }
 
 function CategoryTransactionsContent() {
+  const { transactions: liveTransactions } = useAppData();
   const [user, setUser] = useState<{ uid: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -121,7 +123,7 @@ function CategoryTransactionsContent() {
 
     return () => unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]);
+  }, [router, liveTransactions]); // reload after an edit in the add / edit dialog
 
   const loadData = async (userId: string) => {
     try {

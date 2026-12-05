@@ -32,7 +32,7 @@ export default function AccountDetailPage() {
   const accountId = params.id as string;
   const router = useRouter();
   const { user, authLoading } = useAuth();
-  const { refreshAccounts, categories: ctxCategories, scheduledTransactions } = useAppData();
+  const { refreshAccounts, categories: ctxCategories, scheduledTransactions, transactions: liveTransactions } = useAppData();
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState<Account | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -53,7 +53,7 @@ export default function AccountDetailPage() {
     if (!user?.uid) return;
     loadAccountData(accountId, user.uid);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, accountId]);
+  }, [user?.uid, accountId, liveTransactions]); // reload after an edit in the add / edit dialog
 
   // Settings panel open/close with exit animation
   useEffect(() => {
