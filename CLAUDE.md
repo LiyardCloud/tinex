@@ -353,6 +353,14 @@ Backup file logic (format, check, counts, file name) lives in `modules/settings/
 
 Pure logic (list defaults, the category written for the old app, link check) lives in `modules/wishlists/logic.ts`; status resolution, mapping and groups in `modules/finance/wishlists.ts`; lists and items for the screens in `modules/wishlists/use-wishlists.ts`.
 
+### `modules/welcome` — Landing
+
+| Need | Component |
+|---|---|
+| Signed-out landing `/welcome`: header, hero with the balance card (no Runway), feature sections with the real dashboard widgets (inert), «more» cards, final CTA; money in USD via `PrefsOverride`; Sign in → `/auth`, Create account → `/auth?mode=signup` | `modules/welcome/landing.tsx` |
+
+Static demo data (USD + one EUR account, dates around `now`, fallback rates, no Firebase) lives in `modules/welcome/demo-data.ts`.
+
 ### `components/ui` — coss ui kit
 
 | Need | Component |

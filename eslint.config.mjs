@@ -31,7 +31,6 @@ const NATIVE_DIALOGS = ["alert", "confirm", "prompt"];
 // Screens not yet ported to v2: raw elements only warn there. Each port epic removes its
 // screen from this list; TNX-101 deletes the list. New files are never added to it.
 const LEGACY_SCREENS = [
-  "app/auth/page.tsx",
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
 ];
