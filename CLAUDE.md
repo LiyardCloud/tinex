@@ -264,7 +264,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Available / total balance hero, income / spent figure | `components/tinex/balance-hero.tsx` |
 | Filter chip and chip row | `components/tinex/chip.tsx` |
 | Period switcher with custom range dialog, period in the URL | `components/tinex/period-switcher.tsx` |
-| Amount input, account picker, category picker | `components/tinex/pickers.tsx` |
+| Amount input, account picker, category picker, icon option cards (account type) | `components/tinex/pickers.tsx` |
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
@@ -289,6 +289,12 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Expense / income form (amount → name → date → account → category) | `modules/transactions/transaction-form.tsx` |
 | Transfer form (You send / They receive, fee), add and edit as a pair | `modules/transactions/transfer-form.tsx` |
 | List filter in the URL (`useTxFilter`), filter bar, day list with «Show more», Summary card, spending-by-category links | `modules/transactions/feed.tsx` |
+
+### `modules/accounts` — Accounts
+
+| Need | Component |
+|---|---|
+| Add / Edit account dialog (type, currency with conversion of the history, balance, Savings, Default), delete or archive (`DeleteAccountDialog`), archived strip with Restore (`ArchivedNote`) | `modules/accounts/account-dialog.tsx` |
 
 ### `components/ui` — coss ui kit
 

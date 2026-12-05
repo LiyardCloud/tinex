@@ -1,5 +1,6 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import { accountColor, accountIcon, iconByName } from "@/lib/icons";
 import { currencySymbol } from "@/lib/prefs";
 import type { AccountView as Account, CategoryView as Category, Currency } from "@/lib/view-types";
@@ -48,6 +49,45 @@ export function AccountPicker({
             </button>
           );
         })}
+    </div>
+  );
+}
+
+/** Icon + label cards with radio semantics (account type): same card look as the account and category pickers. */
+export function OptionCards<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  options: { id: T; label: string; icon: LucideIcon }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cn("grid grid-cols-3 gap-2 sm:grid-cols-5", className)}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.id)}
+            className={cn(
+              "flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              on ? "border-primary/60 bg-primary/10" : "border-surface-border bg-surface hover:bg-surface-hover",
+            )}
+          >
+            <IconTile icon={o.icon} color={on ? "var(--primary)" : "var(--muted-foreground)"} size="sm" />
+            <span className="w-full truncate font-medium text-xs">{o.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

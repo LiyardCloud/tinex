@@ -94,3 +94,17 @@ export function getAccountDefaults(type: AccountType): { icon: string; color: st
     color: accountType?.defaultColor || '#6b7280'
   };
 }
+
+/**
+ * Everything that changes when an account with history moves to another currency (ST1): the account, every
+ * transaction on it (transfer legs too, plus the market rate saved on the partner leg) and its scheduled
+ * payments. Built by `accountConversion` (modules/finance), written in one batch by the repository.
+ */
+export interface AccountConversionPlan {
+  accountId: string;
+  currency: Currency;
+  /** New stored balance, in the new currency. */
+  balance: number;
+  transactions: { id: string; amount?: number; currency?: Currency; fee?: number; exchangeRate?: number; marketRate?: number }[];
+  scheduled: { id: string; amount: number; currency: Currency }[];
+}

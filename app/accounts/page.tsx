@@ -1,289 +1,147 @@
-'use client';
-import { MoreHorizontal, Plus, Wallet, ArrowRight, Tag as TagIcon } from 'lucide-react';
-import PageLoader from '@/shared/components/ui/PageLoader';
-import { useState } from 'react';
-import Link from 'next/link';
-import PageHeader from '@/shared/components/layout/PageHeader';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
-import { Button } from '@/shared/components/ui';
-import Modal from '@/shared/components/ui/Modal';
-import FAB from '@/shared/components/ui/FAB';
-import AddAccountForm from '@/modules/accounts/AddAccountForm';
-import { getAccountBalanceBreakdown } from '@/modules/accounts/accountBalance';
+"use client";
 
-import { accountRepository } from '@/core/repositories/AccountRepository';
-import { CreateAccountInput, CURRENCIES } from '@/core/models';
-import { formatCurrency } from '@/shared/services/currencyService';
-import { cn } from '@/shared/utils/cn';
-import { CATEGORY_ICONS } from '@/shared/config/icons';
-import { useAuth } from '@/app/_providers/AuthProvider';
-import { useAppData } from '@/app/_providers/AppDataProvider';
-import { useAddDialog } from '@/modules/transactions';
+import { useMemo, useState } from "react";
+import { Archive, ChevronDown, Plus, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { AccountRow } from "@/components/tinex/account-card";
+import { BalanceChart } from "@/components/tinex/charts";
+import { Money } from "@/components/tinex/money";
+import { EmptyState, LoadError, ScreenSkeleton } from "@/components/tinex/states";
+import { WidgetCard } from "@/components/tinex/widget-card";
+import type { Account, Currency } from "@/core/models";
+import { useFinanceData } from "@/hooks/data";
+import { AccountDialog } from "@/modules/accounts";
+import { accountBalance, activeAccounts, balancesBase, balanceSeries, conv, type FinanceData, isLiquid, round2 } from "@/modules/finance";
 
-
+/**
+ * Accounts (A1). Two groups instead of prod's one list: what you can spend (Available) and Savings &
+ * investments, each with its sum. Archived accounts fold away at the bottom. Prod's «Manage categories» and
+ * «All transactions» blocks are gone — both have their own pages.
+ * Desktop: groups in the main column; the rail holds the total and the balance over 90 days.
+ */
 export default function AccountsPage() {
-  const { open: openEdit } = useAddDialog();
-  const { user, authLoading } = useAuth();
-  const { accounts, transactions, categories, dataLoading, refreshAccounts } = useAppData();
-  const [showAddAccount, setShowAddAccount] = useState(false);
+  const { data, base, error, retry } = useFinanceData();
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-28 md:max-w-6xl md:px-8 md:pt-10 md:pb-10">
+      {error ? <LoadError onRetry={retry} /> : data ? <Accounts data={data} base={base} /> : <ScreenSkeleton rows={4} />}
+    </div>
+  );
+}
 
-  const handleAddAccount = async (data: CreateAccountInput) => {
-    if (!user) return;
-
-    try {
-      await accountRepository.create(user.uid, data);
-      await refreshAccounts();
-      setShowAddAccount(false);
-    } catch (error) {
-      console.error('Failed to add account:', error);
-      throw error;
-    }
-  };
-
-  if (authLoading || dataLoading) return <PageLoader />;
-
-  if (!user) return null;
-
-  const getCurrencySymbol = (currency: string) => {
-    return CURRENCIES.find((c) => c.value === currency)?.symbol || currency;
-  };
-
-  const getCategoryById = (categoryId: string) => {
-    return categories.find((c) => c.id === categoryId);
-  };
-
-  // Sort transactions by date (newest first)
-  const sortedTransactions = [...transactions].sort((a, b) => {
-    const dateA = a.date instanceof Date ? a.date : new Date(a.date);
-    const dateB = b.date instanceof Date ? b.date : new Date(b.date);
-    return dateB.getTime() - dateA.getTime();
-  });
+function Accounts({ data, base }: { data: FinanceData; base: Currency }) {
+  const [adding, setAdding] = useState(false);
+  const active = activeAccounts(data);
+  const archived = data.accounts.filter((a) => a.archived);
+  const available = active.filter(isLiquid);
+  const savings = active.filter((a) => !isLiquid(a));
+  const bal = balancesBase(data, base);
+  const sum = (xs: Account[]) => round2(xs.reduce((s, a) => s + conv(data, accountBalance(data, a), a.currency, base), 0));
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <PageHeader title="Accounts" description="Manage your accounts" />
+    <>
+      <header className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="font-heading font-semibold text-2xl tracking-tight">Accounts</h1>
+        {data.accounts.length > 0 && (
+          <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+            <Plus />
+            Add account
+          </Button>
+        )}
+      </header>
 
-      <main className="px-4 py-4 space-y-4">
-        {/* Accounts List - Compact */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Your Accounts</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {accounts.length === 0 ? (
-              <div className="text-center py-8 px-4">
-                <Wallet className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <p className="text-sm text-muted-foreground mb-3">No accounts yet</p>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setShowAddAccount(true)}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Account
-                </Button>
-              </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {accounts.map((account) => {
-                  const IconComponent = account.icon
-                    ? CATEGORY_ICONS[account.icon as keyof typeof CATEGORY_ICONS] || Wallet
-                    : Wallet;
-                  const accountColor = account.color || '#6b7280';
-                  const currentBalance = getAccountBalanceBreakdown(account, transactions).current;
-
-                  return (
-                  <Link
-                    key={account.id}
-                    href={`/accounts/${account.id}`}
-                    className="block p-3 hover:bg-muted/30 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div
-                          className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: `${accountColor}20` }}
-                        >
-                          <IconComponent className="h-4 w-4" style={{ color: accountColor }} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-sm font-medium truncate">{account.name}</h3>
-                            {account.isDefault && (
-                              <span className="text-xs px-1.5 py-0.5 rounded bg-primary/20 text-primary flex-shrink-0">
-                                Default
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground capitalize">
-                            {account.type.replace('_', ' ')}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <div className="text-right">
-                          <p className={cn(
-                            "text-sm font-bold",
-                            currentBalance < 0 && "text-destructive"
-                          )}>
-                            {getCurrencySymbol(account.currency)} {currentBalance.toFixed(2)}
-                          </p>
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                    </div>
-                  </Link>
-                  );
-                })}
-                {/* Add Account Button inside card */}
-                <button
-                  onClick={() => setShowAddAccount(true)}
-                  className="w-full p-3 flex items-center justify-center gap-2 text-sm text-primary hover:bg-muted/30 transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Account
-                </button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Categories Button */}
-        <div className="mt-6">
-          <Link href="/categories">
-            <Button variant="outline" className="w-full">
-              <TagIcon className="h-4 w-4 mr-2" />
-              Manage Categories
+      {data.accounts.length === 0 ? (
+        <EmptyState
+          icon={Wallet}
+          title="No accounts yet"
+          description="Add a card, cash or savings. Every transaction belongs to an account."
+          className="py-16"
+          action={
+            <Button size="sm" onClick={() => setAdding(true)}>
+              <Plus />
+              Add account
             </Button>
-          </Link>
-        </div>
-
-        {/* All Transactions */}
-        {transactions.length > 0 && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">All Transactions</CardTitle>
-                <Link href="/transactions">
-                  <Button variant="ghost" size="sm" className="h-8 text-xs">
-                    View All
-                  </Button>
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-border">
-                {sortedTransactions.slice(0, 10).map((transaction) => {
-                  const category = getCategoryById(transaction.categoryId);
-                  const account = accounts.find((a) => a.id === transaction.accountId);
-                  const txnDate = transaction.date instanceof Date ? transaction.date : new Date(transaction.date);
-                  const IconComponent = category
-                    ? CATEGORY_ICONS[category.icon as keyof typeof CATEGORY_ICONS] || MoreHorizontal
-                    : MoreHorizontal;
-
-                  return (
-                    <div
-                      key={transaction.id}
-                      onClick={() => openEdit({ editId: transaction.id })}
-                      className="flex items-center gap-3 p-3 relative overflow-hidden hover:bg-muted/30 transition-colors cursor-pointer"
-                    >
-                      {/* Side gradient bar */}
-                      {category && (
-                        <div
-                          className="absolute left-0 top-0 bottom-0 w-1"
-                          style={{
-                            background: `linear-gradient(to bottom, ${category.color}, ${category.color}80)`,
-                          }}
-                        />
-                      )}
-
-                      {/* Category icon */}
-                      <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ml-2"
-                        style={{
-                          backgroundColor: category ? `${category.color}20` : '#6b728020',
-                        }}
-                      >
-                        <IconComponent
-                          className="h-5 w-5"
-                          style={{ color: category?.color || '#6b7280' }}
-                        />
-                      </div>
-
-                      {/* Transaction details */}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{transaction.description}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <p className="text-xs text-muted-foreground">
-                            {txnDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                          </p>
-                          <span className="text-xs text-muted-foreground">•</span>
-                          <p className="text-xs text-muted-foreground">
-                            {account?.name || 'Unknown'}
-                          </p>
-                          {category && (
-                            <span className="text-xs text-muted-foreground">•</span>
-                          )}
-                          {category && (
-                            <p className="text-xs text-muted-foreground">{category.name}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Amount */}
-                      <p
-                        className={cn(
-                          'text-sm font-semibold flex-shrink-0',
-                          transaction.type === 'income' ? 'text-success' : 'text-destructive'
-                        )}
-                      >
-                        {transaction.type === 'income' ? '+' : '-'}
-                        {formatCurrency(transaction.amount, transaction.currency)}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Empty State for Transactions */}
-        {transactions.length === 0 && accounts.length > 0 && (
-          <Card>
-            <CardContent className="text-center py-8">
-              <p className="text-sm text-muted-foreground">No transactions yet</p>
-              <Link href="/transactions">
-                <Button variant="default" size="sm" className="mt-3">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Transaction
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        )}
-      </main>
-
-      {/* Floating Action Button */}
-      <FAB
-        className="bottom-24 right-4"
-        onClick={() => setShowAddAccount(true)}
-      >
-        <Plus className="h-6 w-6" />
-      </FAB>
-
-      {/* Add Account Modal */}
-      <Modal
-        isOpen={showAddAccount}
-        onClose={() => setShowAddAccount(false)}
-        title="Add Account"
-      >
-        <AddAccountForm
-          onSubmit={handleAddAccount}
-          onCancel={() => setShowAddAccount(false)}
+          }
         />
-      </Modal>
+      ) : (
+        <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start md:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="md:hidden">
+              <TotalCard total={bal.total} available={bal.liquid} savings={round2(bal.total - bal.liquid)} />
+            </div>
+            {available.length > 0 && <Group title="Available" accounts={available} sum={sum(available)} data={data} />}
+            {savings.length > 0 && <Group title="Savings & investments" accounts={savings} sum={sum(savings)} data={data} />}
+            {archived.length > 0 && <ArchivedGroup accounts={archived} data={data} />}
+          </div>
+          <aside className="hidden flex-col gap-6 md:sticky md:top-10 md:flex">
+            <TotalCard total={bal.total} available={bal.liquid} savings={round2(bal.total - bal.liquid)} />
+            {(data.transactions.length > 0 || data.transfers.length > 0) && <TotalChart data={data} base={base} />}
+          </aside>
+        </div>
+      )}
 
-    </div>
+      <AccountDialog open={adding} onOpenChange={setAdding} data={data} />
+    </>
+  );
+}
+
+function Group({ title, accounts, sum, data }: { title: string; accounts: Account[]; sum: number; data: FinanceData }) {
+  return (
+    <WidgetCard title={title} action={<Money amount={sum} whole tone="muted" className="text-xs" />} list>
+      {accounts.map((a) => (
+        <AccountRow key={a.id} account={a} balance={accountBalance(data, a)} />
+      ))}
+    </WidgetCard>
+  );
+}
+
+function ArchivedGroup({ accounts, data }: { accounts: Account[]; data: FinanceData }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-lg px-1 py-2 text-muted-foreground text-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <Archive className="size-4" />
+        Archived · {accounts.length}
+        <ChevronDown className="ms-auto size-4 transition-transform group-data-panel-open:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div className="mt-2 overflow-hidden rounded-xl border border-surface-border opacity-70">
+          {accounts.map((a) => (
+            <AccountRow key={a.id} account={a} balance={accountBalance(data, a)} />
+          ))}
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+function TotalCard({ total, available, savings }: { total: number; available: number; savings: number }) {
+  return (
+    <WidgetCard title="Total" className="flex flex-col gap-3 p-4">
+      <Money amount={total} whole tone={total < 0 ? "expense" : "none"} className="block font-bold text-3xl tracking-tight" />
+      <div className="grid grid-cols-2 gap-3 border-divider border-t pt-3">
+        <div>
+          <p className="text-muted-foreground text-xs">Available</p>
+          <Money amount={available} whole className="block font-semibold text-sm" />
+        </div>
+        <div>
+          <p className="text-muted-foreground text-xs">Savings & investments</p>
+          <Money amount={savings} whole className="block font-semibold text-saving text-sm" />
+        </div>
+      </div>
+    </WidgetCard>
+  );
+}
+
+function TotalChart({ data, base }: { data: FinanceData; base: Currency }) {
+  const points = useMemo(() => {
+    const end = new Date();
+    const start = new Date(end);
+    start.setDate(start.getDate() - 90);
+    return balanceSeries(data, base, start, end);
+  }, [data, base]);
+  return (
+    <WidgetCard title="Total · 90 days" className="p-3">
+      <BalanceChart points={points} currency={base} height={160} yWidth={72} />
+    </WidgetCard>
   );
 }
