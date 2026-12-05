@@ -72,7 +72,7 @@ export function useScheduledQuery() {
   const uid = useUid();
   return useQuery({
     queryKey: QUERY_KEYS.scheduledTransactions(uid),
-    queryFn: () => scheduledTransactionRepository.getByUserId(uid),
+    queryFn: () => scheduledTransactionRepository.getAllByUserId(uid),
     enabled: !!uid,
     ...LIVE,
   });
