@@ -5,9 +5,14 @@ import { createStore } from "./persist";
 import type { Currency } from "./view-types";
 import { convertWith, useRates } from "./rates";
 import { dateFmt } from "@/lib/date-format";
+import type { NumberFormat } from "@/core/models";
+import { PREFS_KEY } from "./theme-script";
+
+export { PREFS_KEY, themeInitScript } from "./theme-script";
 
 export type Theme = "dark" | "light";
-export type LocaleId = "en-US" | "uk-UA" | "de-DE";
+/** Number format (Settings → Preferences); stored in userSettings as `numberFormat`. */
+export type LocaleId = NumberFormat;
 
 export const LOCALES: { id: LocaleId; label: string }[] = [
   { id: "en-US", label: "1,234.56" },
@@ -21,8 +26,8 @@ export interface Prefs {
   locale: LocaleId;
 }
 
-// Local display prefs. Base currency moves to userSettings with Settings (TNX-97).
-export const PREFS_KEY = "tinex:prefs";
+// Display prefs, kept on the device. Theme lives only here (per device, applied before first paint by
+// themeInitScript); base currency and number format are the user's settings, copied here by AppDataProvider.
 export const DEFAULT_PREFS: Prefs = { theme: "dark", baseCurrency: "UAH", locale: "uk-UA" };
 
 const store = createStore<Prefs>(PREFS_KEY, () => DEFAULT_PREFS);
@@ -49,12 +54,6 @@ export function setPrefs(patch: Partial<Prefs>) {
   store.set((p) => ({ ...p, ...patch }));
   if (patch.theme) applyTheme(patch.theme);
 }
-
-/**
- * Inline script for <head>: sets the theme class before first paint so there
- * is no light/dark flash. Keep it dependency-free.
- */
-export const themeInitScript = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)})||"{}");var t=p.theme==="light"?"light":"dark";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 /** Narrow currency symbol ("₴", "$", "€"; the code when there is none). */
 export function currencySymbol(currency: Currency): string {

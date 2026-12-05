@@ -34,7 +34,6 @@ const LEGACY_SCREENS = [
   "app/auth/page.tsx",
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
-  "app/settings/page.tsx",
   "app/wishlists/[[]id]/page.tsx",
   "app/wishlists/page.tsx",
 ];
@@ -54,7 +53,6 @@ const REPOSITORY_IMPORTS = {
 const LEGACY_REPOSITORY_IMPORTS = [
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
-  "app/settings/page.tsx",
   "app/wishlists/[[]id]/page.tsx",
   "app/wishlists/page.tsx",
 ];
