@@ -13,6 +13,8 @@ export const INVALIDATES = {
   createTransfer: ['transactions', 'accounts'],
   updateTransfer: ['transactions', 'accounts'],
   deleteTransfer: ['transactions', 'accounts'],
+  /** Undo of a delete: the same documents created again. */
+  restoreTransactions: ['transactions', 'accounts'],
 
   createAccount: ['accounts'],
   updateAccount: ['accounts'],

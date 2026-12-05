@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle } from "@/components/ui/sheet";
 import { OfflineBanner } from "@/components/tinex/offline-banner";
-import { QuickAddProvider, useQuickAdd } from "@/modules/transactions/QuickAddDialog";
+import { AddDialogProvider, useAddDialog } from "@/modules/transactions/add-dialog";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { t } from "@/lib/i18n";
 import { BARE_PATHS, HOME_HREF, isActive, MOBILE_TABS, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
@@ -27,16 +27,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, authLoading } = useAuth();
   if (BARE_PATHS.includes(pathname) || (pathname === "/" && !authLoading && !user)) return <>{children}</>;
   return (
-    <QuickAddProvider>
+    <AddDialogProvider>
       <Shell>{children}</Shell>
       {user && <WhatsNewPopup userId={user.uid} />}
-    </QuickAddProvider>
+    </AddDialogProvider>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const add = useQuickAdd();
+  const add = useAddDialog();
   const [moreOpen, setMoreOpen] = useState(false);
 
   // "N" opens the add dialog (desktop keyboard use — TNX-25).

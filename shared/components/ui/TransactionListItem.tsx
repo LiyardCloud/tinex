@@ -5,8 +5,8 @@
 
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Transaction, Category, Tag } from "@/core/models";
+import { Transaction, Category } from "@/core/models";
+import { useAddDialog } from "@/modules/transactions/add-dialog";
 import { CATEGORY_ICONS } from "@/shared/config/icons";
 import { MoreHorizontal, Clock } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
@@ -20,8 +20,8 @@ const getCurrencySymbol = (currency: string) => {
 interface TransactionListItemProps {
   transaction: Transaction;
   category?: Category;
-  tags?: Tag[];
   accountName?: string;
+  /** Ignored since rows open the edit dialog (kept for older callers). */
   returnTo?: string;
   onClick?: (e: React.MouseEvent) => void;
   onCategoryIconClick?: (e: React.MouseEvent, transaction: Transaction) => void;
@@ -30,13 +30,11 @@ interface TransactionListItemProps {
 export default function TransactionListItem({
   transaction,
   category,
-  tags = [],
   accountName,
-  returnTo,
   onClick,
   onCategoryIconClick,
 }: TransactionListItemProps) {
-  const router = useRouter();
+  const { open } = useAddDialog();
   const IconComponent = category
     ? CATEGORY_ICONS[category.icon as keyof typeof CATEGORY_ICONS] ||
       MoreHorizontal
@@ -51,12 +49,8 @@ export default function TransactionListItem({
     if (onClick) {
       onClick(e);
     } else {
-      const returnUrl = returnTo || "/transactions";
-      router.push(
-        `/transactions/${transaction.id}?returnTo=${encodeURIComponent(
-          returnUrl
-        )}`
-      );
+      // The detail page is gone (TNX-90): rows open the edit dialog.
+      open({ editId: transaction.id });
     }
   };
 
@@ -129,22 +123,6 @@ export default function TransactionListItem({
             <p className="text-xs text-muted-foreground">{category.name}</p>
           )}
         </div>
-        {tags.length > 0 && (
-          <div className="flex gap-1 flex-wrap mt-1">
-            {tags.map((tag) => (
-              <span
-                key={tag.id}
-                className="px-2 py-0.5 rounded-full text-xs"
-                style={{
-                  backgroundColor: `${tag.color}20`,
-                  color: tag.color,
-                }}
-              >
-                {tag.name}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Amount */}

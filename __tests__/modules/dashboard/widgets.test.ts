@@ -3,7 +3,7 @@ import { buildFinanceData, type FinanceInput } from '@/modules/finance';
 import { buildCtx, collectAlerts, dashStage } from '@/modules/dashboard/widgets';
 
 // The add dialog pulls Firebase in; the helpers under test never use it.
-jest.mock('@/modules/transactions/QuickAddDialog', () => ({ useQuickAdd: () => ({ open: () => undefined }) }));
+jest.mock('@/modules/transactions/add-dialog', () => ({ useAddDialog: () => ({ open: () => undefined }) }));
 
 const now = new Date(2026, 11, 15, 12, 0, 0);
 const T0 = new Date(2026, 0, 1);

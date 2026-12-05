@@ -19,8 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { accountRepository } from '@/core/repositories/AccountRepository';
 import { transactionRepository } from '@/core/repositories/TransactionRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
-import { tagRepository } from '@/core/repositories/TagRepository';
-import { Account, Transaction, Category, Tag, CURRENCIES, ACCOUNT_TYPES, AccountType, getAccountDefaults } from '@/core/models';
+import { Account, Transaction, Category, CURRENCIES, ACCOUNT_TYPES, AccountType, getAccountDefaults } from '@/core/models';
 import { getAccountBalanceBreakdown } from '@/modules/accounts/accountBalance';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { cn } from '@/shared/utils/cn';
@@ -33,12 +32,11 @@ export default function AccountDetailPage() {
   const accountId = params.id as string;
   const router = useRouter();
   const { user, authLoading } = useAuth();
-  const { refreshAccounts, categories: ctxCategories, tags: ctxTags, scheduledTransactions } = useAppData();
+  const { refreshAccounts, categories: ctxCategories, scheduledTransactions, transactions: liveTransactions } = useAppData();
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState<Account | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>(ctxCategories);
-  const [tags, setTags] = useState<Tag[]>(ctxTags);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editingBalance, setEditingBalance] = useState(false);
   const [newBalance, setNewBalance] = useState('');
@@ -55,7 +53,7 @@ export default function AccountDetailPage() {
     if (!user?.uid) return;
     loadAccountData(accountId, user.uid);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, accountId]);
+  }, [user?.uid, accountId, liveTransactions]); // reload after an edit in the add / edit dialog
 
   // Settings panel open/close with exit animation
   useEffect(() => {
@@ -94,13 +92,11 @@ export default function AccountDetailPage() {
         router.push('/accounts');
         return;
       }
-      const [userCategories, userTags, accountTransactions] = await Promise.all([
+      const [userCategories, accountTransactions] = await Promise.all([
         categoryRepository.getByUserId(userId),
-        tagRepository.getByUserId(userId),
         transactionRepository.getByAccountId(id, userId),
       ]);
       setCategories(userCategories);
-      setTags(userTags);
       setTransactions(accountTransactions);
     } catch (error) {
       console.error('Failed to load account data:', error);
@@ -544,13 +540,11 @@ export default function AccountDetailPage() {
               <CardContent className="p-0 divide-y divide-white/[0.05]">
                 {transactions.map((txn) => {
                   const category = categories.find(c => c.id === txn.categoryId);
-                  const transactionTags = tags.filter(t => txn.tags?.includes(t.id));
                   return (
                     <TransactionListItem
                       key={txn.id}
                       transaction={txn}
                       category={category}
-                      tags={transactionTags}
                       returnTo={`/accounts/${accountId}`}
                     />
                   );

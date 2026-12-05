@@ -13,7 +13,6 @@ import {
   Link2Off,
   Check,
 } from "lucide-react";
-import Link from "next/link";
 import PageLoader from "@/shared/components/ui/PageLoader";
 import PageHeader from "@/shared/components/layout/PageHeader";
 import {
@@ -26,6 +25,8 @@ import { useAuth } from "@/app/_providers/AuthProvider";
 import { useAppData } from "@/app/_providers/AppDataProvider";
 import { convertWith, formatCurrency } from "@/shared/services/currencyService";
 import { useFinanceData } from "@/hooks/data";
+import { Button } from "@/components/ui/button";
+import { useAddDialog } from "@/modules/transactions";
 import { transferLosses, transferPairs } from "@/modules/finance";
 import { Currency, SYSTEM_CATEGORIES, Transaction } from "@/core/models";
 import { transactionRepository } from "@/core/repositories/TransactionRepository";
@@ -112,6 +113,7 @@ function diffColor(value: number) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function TransferAnalyticsPage() {
+  const { open: openEdit } = useAddDialog();
   const { user, authLoading } = useAuth();
   const {
     transactions,
@@ -532,21 +534,15 @@ export default function TransferAnalyticsPage() {
                             {formatCurrency(best.diff, baseCurrency)})
                           </p>
                           <div className="flex items-center gap-2 mt-2">
-                            <Link
-                              href={`/transactions/${best.outTxn.id}?returnTo=/analytics/transfers`}
-                              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                            >
+                            <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: best.outTxn.id })} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors h-auto px-0">
                               <ExternalLink className="h-3 w-3" />
                               Out
-                            </Link>
+                            </Button>
                             <span className="text-muted-foreground/40">·</span>
-                            <Link
-                              href={`/transactions/${best.inTxn.id}?returnTo=/analytics/transfers`}
-                              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                            >
+                            <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: best.inTxn.id })} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors h-auto px-0">
                               <ExternalLink className="h-3 w-3" />
                               In
-                            </Link>
+                            </Button>
                           </div>
                         </div>
                       </div>
@@ -601,21 +597,15 @@ export default function TransferAnalyticsPage() {
                             {formatCurrency(worst.diff, baseCurrency)})
                           </p>
                           <div className="flex items-center gap-2 mt-2">
-                            <Link
-                              href={`/transactions/${worst.outTxn.id}?returnTo=/analytics/transfers`}
-                              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                            >
+                            <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: worst.outTxn.id })} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors h-auto px-0">
                               <ExternalLink className="h-3 w-3" />
                               Out
-                            </Link>
+                            </Button>
                             <span className="text-muted-foreground/40">·</span>
-                            <Link
-                              href={`/transactions/${worst.inTxn.id}?returnTo=/analytics/transfers`}
-                              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                            >
+                            <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: worst.inTxn.id })} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors h-auto px-0">
                               <ExternalLink className="h-3 w-3" />
                               In
-                            </Link>
+                            </Button>
                           </div>
                         </div>
                       </div>
@@ -688,13 +678,10 @@ export default function TransferAnalyticsPage() {
                                 {p.sentCurrency}
                               </p>
                             )}
-                            <Link
-                              href={`/transactions/${p.outTxn.id}?returnTo=/analytics/transfers`}
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5"
-                            >
+                            <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: p.outTxn.id })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5 h-auto px-0">
                               <ExternalLink className="h-3 w-3" />
                               Open
-                            </Link>
+                            </Button>
                           </div>
 
                           {/* TO (was OUT) */}
@@ -709,13 +696,10 @@ export default function TransferAnalyticsPage() {
                             <p className="text-xs text-muted-foreground mt-0.5 truncate">
                               {p.inTxn.description}
                             </p>
-                            <Link
-                              href={`/transactions/${p.inTxn.id}?returnTo=/analytics/transfers`}
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5"
-                            >
+                            <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: p.inTxn.id })} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1.5 h-auto px-0">
                               <ExternalLink className="h-3 w-3" />
                               Open
-                            </Link>
+                            </Button>
                           </div>
                         </div>
 
@@ -789,12 +773,9 @@ export default function TransferAnalyticsPage() {
                           })}
                         </span>
                       </div>
-                      <Link
-                        href={`/transactions/${out.id}?returnTo=/analytics/transfers`}
-                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                      >
+                      <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: out.id })} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors h-auto px-0">
                         <ExternalLink className="h-3 w-3" />
-                      </Link>
+                      </Button>
                     </div>
                     <p className="text-sm font-medium">
                       {out.amount.toLocaleString()} {out.currency}
@@ -886,12 +867,9 @@ export default function TransferAnalyticsPage() {
                         {inTxn.description}
                       </p>
                     </div>
-                    <Link
-                      href={`/transactions/${inTxn.id}?returnTo=/analytics/transfers`}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors ml-4"
-                    >
+                    <Button variant="ghost" size="xs" onClick={() => openEdit({ editId: inTxn.id })} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors ml-4 h-auto px-0">
                       <ExternalLink className="h-3 w-3" />
-                    </Link>
+                    </Button>
                   </div>
                 ))}
               </div>

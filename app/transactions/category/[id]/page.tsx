@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useAppData } from '@/app/_providers/AppDataProvider';
+import { useAddDialog } from '@/modules/transactions/add-dialog';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import PageHeader from '@/shared/components/layout/PageHeader';
@@ -12,11 +14,10 @@ import Input from '@/shared/components/ui/Input';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart, ReferenceLine } from 'recharts';
 import { transactionRepository } from '@/core/repositories/TransactionRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
-import { tagRepository } from '@/core/repositories/TagRepository';
 import { accountRepository } from '@/core/repositories/AccountRepository';
 import { userSettingsRepository } from '@/core/repositories/UserSettingsRepository';
 import { budgetRepository } from '@/core/repositories/BudgetRepository';
-import { Transaction, Category, Tag, Account, CURRENCIES, UserSettings, Currency, BudgetProgress } from '@/core/models';
+import { Transaction, Category, Account, CURRENCIES, UserSettings, Currency, BudgetProgress } from '@/core/models';
 import { cn } from '@/shared/utils/cn';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { formatCurrency, convertCurrency } from '@/shared/services/currencyService';
@@ -59,11 +60,11 @@ function CustomTooltip({ active, payload }: TooltipProps) {
 }
 
 function CategoryTransactionsContent() {
+  const { transactions: liveTransactions } = useAppData();
   const [user, setUser] = useState<{ uid: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [userSettings, setUserSettings] = useState<UserSettings | null>(null);
   const [budgetProgress, setBudgetProgress] = useState<BudgetProgress[]>([]);
@@ -76,6 +77,7 @@ function CategoryTransactionsContent() {
   const [chartData, setChartData] = useState<{ week: string; amount: number; currency: string }[]>([]);
 
   const router = useRouter();
+  const addDialog = useAddDialog();
   const params = useParams();
   const searchParams = useSearchParams();
   const categoryId = params.id as string;
@@ -121,14 +123,13 @@ function CategoryTransactionsContent() {
 
     return () => unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]);
+  }, [router, liveTransactions]); // reload after an edit in the add / edit dialog
 
   const loadData = async (userId: string) => {
     try {
-      const [txns, userCategories, userTags, userAccounts, settings, userBudgets] = await Promise.all([
+      const [txns, userCategories, userAccounts, settings, userBudgets] = await Promise.all([
         transactionRepository.getByUserId(userId),
         categoryRepository.getByUserId(userId),
-        tagRepository.getByUserId(userId),
         accountRepository.getByUserId(userId),
         userSettingsRepository.getOrCreate(userId),
         budgetRepository.getByUserId(userId),
@@ -136,7 +137,6 @@ function CategoryTransactionsContent() {
 
       setTransactions(txns);
       setCategories(userCategories);
-      setTags(userTags);
       setAccounts(userAccounts);
       setUserSettings(settings);
 
@@ -485,14 +485,10 @@ function CategoryTransactionsContent() {
                   <CardContent className="p-0">
                     <div className="divide-y divide-border">
                       {txns.map((txn) => {
-                        const transactionTags = tags.filter((t) => txn.tags?.includes(t.id));
-
                         return (
                           <div
                             key={txn.id}
-                            onClick={() => {
-                              router.push(`/transactions/${txn.id}?returnTo=${encodeURIComponent(`/transactions/category/${categoryId}?returnTo=${returnTo || '/analytics'}`)}`);
-                            }}
+                            onClick={() => addDialog.open({ editId: txn.id })}
                             className="flex items-center gap-3 p-3 relative overflow-hidden hover:bg-muted/30 transition-colors cursor-pointer"
                           >
                             {/* Side gradient bar */}
@@ -530,22 +526,6 @@ function CategoryTransactionsContent() {
                                   {getAccountName(txn.accountId)}
                                 </p>
                               </div>
-                              {transactionTags.length > 0 && (
-                                <div className="flex gap-1 flex-wrap mt-1">
-                                  {transactionTags.map((tag) => (
-                                    <span
-                                      key={tag.id}
-                                      className="px-2 py-0.5 rounded-full text-xs"
-                                      style={{
-                                        backgroundColor: `${tag.color}20`,
-                                        color: tag.color,
-                                      }}
-                                    >
-                                      {tag.name}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
                             </div>
 
                             {/* Amount */}
