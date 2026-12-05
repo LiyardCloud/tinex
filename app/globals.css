@@ -294,39 +294,3 @@ html[data-swipe="left"] main {
 html[data-swipe="right"] main {
   animation: slide-in-from-left 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
 }
-
-/* Legacy utilities used by not-yet-ported pages (removed in TNX-101). */
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  .glass {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    background: rgba(255, 255, 255, 0.03);
-  }
-
-  .glow-primary {
-    box-shadow: 0 0 20px -5px color-mix(in srgb, var(--primary) 25%, transparent);
-  }
-
-  .glow-destructive {
-    box-shadow: 0 0 20px -5px color-mix(in srgb, var(--destructive) 25%, transparent);
-  }
-
-  .gradient-text-primary {
-    background: linear-gradient(
-      135deg,
-      var(--primary) 0%,
-      color-mix(in srgb, var(--primary) 60%, transparent) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-}

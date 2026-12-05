@@ -1,3 +1,6 @@
+// Dates in tests (seed, periods, golden snapshots) are local; pin the zone so CI (UTC) sees the same days.
+process.env.TZ = 'Europe/Kyiv';
+
 const nextJest = require('next/jest');
 
 const createJestConfig = nextJest({
