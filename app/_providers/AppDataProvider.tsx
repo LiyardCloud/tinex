@@ -1,15 +1,17 @@
 'use client';
 
 import { createContext, useCallback, useContext } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthProvider';
 import { QUERY_KEYS } from './queryKeys';
-import { transactionRepository } from '@/core/repositories/TransactionRepository';
-import { accountRepository } from '@/core/repositories/AccountRepository';
-import { categoryRepository } from '@/core/repositories/CategoryRepository';
-import { tagRepository } from '@/core/repositories/TagRepository';
-import { userSettingsRepository } from '@/core/repositories/UserSettingsRepository';
-import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
+import {
+  useAccountsQuery,
+  useCategoriesQuery,
+  useScheduledQuery,
+  useTagsQuery,
+  useTransactionsQuery,
+  useUserSettingsQuery,
+} from '@/hooks/data/queries';
 import { Transaction, Account, Category, Tag, UserSettings, ScheduledTransaction } from '@/core/models';
 
 interface AppDataContextValue {
@@ -36,64 +38,13 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const uid = user?.uid ?? null;
 
-  const { data: transactions = [], isLoading: txLoading } = useQuery({
-    queryKey: QUERY_KEYS.transactions(uid ?? ''),
-    queryFn: () => transactionRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: accounts = [], isLoading: accLoading } = useQuery({
-    queryKey: QUERY_KEYS.accounts(uid ?? ''),
-    queryFn: () => accountRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: categories = [], isLoading: catLoading } = useQuery({
-    queryKey: QUERY_KEYS.categories(uid ?? ''),
-    queryFn: async () => {
-      const cats = await categoryRepository.getByUserId(uid!);
-      if (cats.length === 0) {
-        // getDocs can return an empty cached snapshot when offline. Seed defaults only
-        // when the server confirms the user has no categories — otherwise they get duplicated.
-        let hasOnServer: boolean;
-        try {
-          hasOnServer = await categoryRepository.hasAnyOnServer(uid!);
-        } catch {
-          return cats;
-        }
-        if (!hasOnServer) {
-          await categoryRepository.createDefaultCategories(uid!);
-        }
-        return categoryRepository.getByUserId(uid!);
-      }
-      return cats;
-    },
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: tags = [], isLoading: tagLoading } = useQuery({
-    queryKey: QUERY_KEYS.tags(uid ?? ''),
-    queryFn: () => tagRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: userSettings = null, isLoading: settingsLoading } = useQuery({
-    queryKey: QUERY_KEYS.userSettings(uid ?? ''),
-    queryFn: () => userSettingsRepository.getOrCreate(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
-
-  const { data: scheduledTransactions = [], isLoading: schedLoading } = useQuery({
-    queryKey: QUERY_KEYS.scheduledTransactions(uid ?? ''),
-    queryFn: () => scheduledTransactionRepository.getByUserId(uid!),
-    enabled: !!uid,
-    staleTime: 0,
-  });
+  // Legacy context for not-yet-ported screens: the same queries as hooks/data, so both stay in sync.
+  const { data: transactions = [], isLoading: txLoading } = useTransactionsQuery();
+  const { data: accounts = [], isLoading: accLoading } = useAccountsQuery();
+  const { data: categories = [], isLoading: catLoading } = useCategoriesQuery();
+  const { data: tags = [], isLoading: tagLoading } = useTagsQuery();
+  const { data: userSettings = null, isLoading: settingsLoading } = useUserSettingsQuery();
+  const { data: scheduledTransactions = [], isLoading: schedLoading } = useScheduledQuery();
 
   // True only on first load (no cached data yet); false instantly when cache is warm
   const dataLoading = !!uid && (txLoading || accLoading || catLoading || tagLoading || settingsLoading || schedLoading);
