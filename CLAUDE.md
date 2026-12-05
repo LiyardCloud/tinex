@@ -261,6 +261,7 @@ npm run epic -- review TNX-N    # independent `claude -p` reviewer
 npm run epic -- pr TNX-N        # PR into base + Kaneo report
 npm run epic -- done TNX-N      # after merge
 npm run epic -- status TNX-N
+npm run epic -- board [--open]  # tmp/epics/board.html: every epic, stage pipeline, checks, review; regenerated after each stage
 ```
 
 - check/visual/review are tied to the commit they ran on; any new commit means re-running them before `pr`.
