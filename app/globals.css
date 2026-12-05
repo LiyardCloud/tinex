@@ -1,6 +1,7 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+/* Legacy theme (hsl tokens) until TNX-85 tokens land; dark mode is the `.dark` class. */
+@config "../tailwind.config.ts";
+@custom-variant dark (&:is(.dark *));
 
 @layer base {
   :root {
