@@ -8,6 +8,7 @@ import {
   query,
   where,
   Timestamp,
+  deleteField,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -82,6 +83,12 @@ export class ScheduledTransactionRepository {
       .sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime());
   }
 
+  /** Every payment, ended (inactive) ones too: v2 lists those under «Ended». */
+  async getAllByUserId(userId: string): Promise<ScheduledTransaction[]> {
+    const snap = await getDocs(query(collection(db, this.col), where('userId', '==', userId)));
+    return snap.docs.map((d) => this.map(d.id, d.data() as Record<string, unknown>)).sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime());
+  }
+
   async getUpcoming(userId: string, days: number): Promise<ScheduledTransaction[]> {
     const cutoff = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     const all = await this.getByUserId(userId);
@@ -102,7 +109,8 @@ export class ScheduledTransactionRepository {
     if (rest.fee !== undefined) payload.fee = rest.fee;
     if (rest.nextDate !== undefined) payload.nextDate = Timestamp.fromDate(rest.nextDate);
     if (rest.recurrence !== undefined) payload.recurrence = rest.recurrence;
-    if (rest.endDate !== undefined) payload.endDate = Timestamp.fromDate(rest.endDate);
+    if (rest.endDate !== undefined) payload.endDate = rest.endDate === null ? deleteField() : Timestamp.fromDate(rest.endDate);
+    if (rest.currency !== undefined) payload.currency = rest.currency;
     if (rest.isActive !== undefined) payload.isActive = rest.isActive;
 
     await updateDoc(doc(db, this.col, id), payload);

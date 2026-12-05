@@ -13,6 +13,7 @@ import {
   periodTotals,
   pickableCategories,
   runwayForecast,
+  scheduledOver,
   transferLosses,
   transferPairCreate,
   transferPairUpdate,
@@ -233,6 +234,30 @@ describe('budgetState', () => {
       budgets: [budget(100, { id: 'd', period: 'day' as Budget['period'] }), budget(1200, { id: 'y', period: 'year' as Budget['period'] }), budget(5, { id: 'off', isActive: false })],
     });
     expect(data.budgets.map((b) => [b.id, b.period, b.limit])).toEqual([['d', 'month', 3043.75], ['y', 'month', 100]]);
+  });
+
+  it('keeps inactive scheduled payments only when they are over: shown as ended, never forecast', () => {
+    const sch = (id: string, extra: Partial<ScheduledTransaction>): ScheduledTransaction => ({ id, userId: 'u', accountId: 'a', type: 'expense', amount: 10, currency: 'UAH', description: id, categoryId: 'food', tags: [], nextDate: new Date(2020, 0, 1), recurrence: 'monthly', isActive: false, createdAt: T0, updatedAt: T0, ...extra });
+    const data = build({
+      accounts,
+      scheduled: [
+        sch('ended', { endDate: new Date(2020, 5, 1) }),
+        sch('once-past', { recurrence: 'once' }),
+        sch('paused', { nextDate: new Date(2099, 0, 1) }),
+        sch('active', { isActive: true, nextDate: new Date(2099, 0, 1) }),
+      ],
+    });
+    expect(data.scheduled.map((s) => s.id)).toEqual(['ended', 'once-past', 'active']);
+    expect(nextOccurrence(data.scheduled[0], new Date(2026, 11, 5))).toBeNull();
+  });
+
+  it('marks a payment over by its end date or a past one-off date, so an edit into the future switches it back on', () => {
+    const at = new Date(2026, 11, 5);
+    expect(scheduledOver({ recurrence: 'monthly', nextDate: new Date(2026, 0, 1), endDate: new Date(2026, 5, 1) }, at)).toBe(true);
+    expect(scheduledOver({ recurrence: 'monthly', nextDate: new Date(2026, 0, 1), endDate: new Date(2027, 5, 1) }, at)).toBe(false);
+    expect(scheduledOver({ recurrence: 'monthly', nextDate: new Date(2026, 0, 1) }, at)).toBe(false);
+    expect(scheduledOver({ recurrence: 'once', nextDate: new Date(2026, 11, 1) }, at)).toBe(true);
+    expect(scheduledOver({ recurrence: 'once', nextDate: new Date(2026, 11, 12) }, at)).toBe(false);
   });
 
   it('drops budgets whose category was deleted, so totals and runway never count them', () => {
