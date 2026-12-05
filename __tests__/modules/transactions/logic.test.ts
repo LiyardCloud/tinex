@@ -53,7 +53,7 @@ describe('list totals and day cards', () => {
     tx('uah', 'expense', 100, new Date(2026, 11, 14, 10)),
     tx('usd', 'expense', 10, new Date(2026, 11, 14, 9)),
     tx('uah', 'income', 1000, new Date(2026, 11, 13, 9), { categoryId: 'salary' }),
-    tx('uah', 'expense', 50, new Date(2026, 11, 12, 9), { pairId: 'p', categoryId: 'tout', fee: 2 }),
+    tx('uah', 'expense', 50, new Date(2026, 11, 12, 9), { pairId: 'p', categoryId: 'tout', fee: 2, marketRate: 0.025 }),
     tx('usd', 'income', 1, new Date(2026, 11, 12, 9), { pairId: 'p', categoryId: 'tin', currency: 'USD' }),
   ];
   const data = build({ accounts, transactions });
@@ -80,6 +80,8 @@ describe('list totals and day cards', () => {
     expect(row).toMatchObject({ title: 'uah → usd', isTransfer: true, amount: 50, currency: 'UAH', received: { amount: 1, currency: 'USD' } });
     // Market: 50 UAH = 1.25 USD, got 1 → 20 % below.
     expect(transferMarketDelta(data, tr, 'UAH')).toBeCloseTo(-20);
+    // An older transfer saved without a market rate: no «below market» (its loss is unknown).
+    expect(transferMarketDelta(data, { ...tr, marketRate: undefined }, 'UAH')).toBeNull();
     const inAccount = rowOf(data, { type: 'transfer', id: tr.id, date: tr.date, createdAt: tr.createdAt, tr }, 'UAH', 'uah');
     expect([inAccount.amount, inAccount.currency, inAccount.received]).toEqual([-52, 'UAH', undefined]);
   });
