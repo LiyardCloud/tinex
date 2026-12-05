@@ -21,6 +21,8 @@ export interface Transaction {
   exchangeRate?: number; // Rate used at time of transfer (fromCurrency → toCurrency), stored on Transfer Out txn
   fee?: number; // Transaction fee in the same currency as the transaction
   pairId?: string; // Links Transfer Out ↔ Transfer In as a pair
+  /** Market rate (target currency per 1 unit of source) when the transfer was made; Transfer Out only. No rate → no loss counted. */
+  marketRate?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -40,6 +42,7 @@ export interface CreateTransactionInput {
   exchangeRate?: number; // Rate used at time of transfer
   fee?: number; // Transaction fee in the same currency
   pairId?: string; // Links Transfer Out ↔ Transfer In as a pair
+  marketRate?: number; // Market rate at creation, Transfer Out only
 }
 
 export interface UpdateTransactionInput extends Partial<CreateTransactionInput> {

@@ -75,13 +75,17 @@ The app is a Progressive Web App with service worker (`public/sw.js`) and manife
 
 **Service Worker**: Only cache truly static assets (manifest.json, icons). Don't try to cache Next.js dynamic routes in the install event.
 
-#### 3. Currency Conversion
+#### 3. Finance core (`modules/finance`)
 
-- Uses `shared/services/currencyService.ts` for all currency operations
+All money calculations (balances, feed, period totals, runway, transfer losses, scheduled, budgets, wishlists) are pure functions over `FinanceData`, built once with `buildFinanceData({ accounts, transactions, categories, budgets, scheduled, rates, baseCurrency })`. Screens never sum money themselves. Rules: Available = active non-saving accounts, Total = all active; scheduled payments are a forecast and never change a balance; a transfer is a Transfer Out / Transfer In pair (`pairId`), its fee leaves the source account, its loss counts only against the `marketRate` saved on Transfer Out.
+
+#### 4. Currency Conversion
+
+- Uses `shared/services/currencyService.ts` for all currency operations; `convertWith(rates, …)` converts synchronously with a rates table
 - Exchange rates cached for 1 hour; calls `/api/currency` (keeps API key server-side)
 - Has fallback rates if API fails; all conversions go through USD
 
-#### 4. Bank Statement Import System
+#### 5. Bank Statement Import System
 
 **Two Parser Systems** (historical reasons):
 
@@ -106,17 +110,17 @@ The app is a Progressive Web App with service worker (`public/sw.js`) and manife
 - Check `existingHashes.has(parsed.hash)` before importing; store hash after successful import
 - **IMPORTANT**: `TransactionRepository.delete()` automatically deletes the associated `importedTransactions` record to prevent false duplicate detection
 
-#### 5. Analytics Charts
+#### 6. Analytics Charts
 
 - Uses Recharts library (`AreaChart`, `Line`, `XAxis`, `YAxis`, `Tooltip`, `ResponsiveContainer`)
 - Custom tooltip component with TypeScript interface (not `any`)
 - Dynamic coloring based on positive/negative values; week-based navigation
 
-#### 6. Firebase Collections
+#### 7. Firebase Collections
 
 All collection names defined in `shared/config/constants.ts` as `FIREBASE_COLLECTIONS`. Always use constants, never hardcode collection names.
 
-#### 7. Component Patterns
+#### 8. Component Patterns
 
 **Repository Usage in Components**:
 ```typescript
@@ -223,7 +227,9 @@ Set Firebase vars in `.env.local`. Dev fallbacks exist in `lib/firebase.ts`.
 
 ## Testing Approach
 
-No automated tests. Manual workflow: `npm run build` → `npm run lint` → test in browser → check Firebase Console.
+- `npm test` — jest (`__tests__/**/*.test.ts`, node environment). Unit tests for pure logic: `__tests__/modules/finance/` (every calculation, plus parity with the prototype on the seed), parsers, currency service, seed transform.
+- `npm run test:epic` — self-tests of the epic harness.
+- New calculations or pure helpers come with tests in `__tests__/` next to the matching path. Screens are checked by the harness `visual` stage and in the browser on the emulator (`npm run dev:emu`).
 
 ## Styling Conventions
 

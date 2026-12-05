@@ -78,6 +78,18 @@ export function getFallbackRates(): Record<string, number> {
 }
 
 /**
+ * Synchronous conversion with a rates table (1 USD = table[currency], as /api/currency returns it).
+ * Unknown currencies are left as is. Used by modules/finance and useFormat().toBase.
+ */
+export function convertWith(table: Record<string, number>, amount: number, from: string, to: string): number {
+  if (from === to) return amount;
+  const f = table[from];
+  const t = table[to];
+  if (!f || !t) return amount;
+  return (amount / f) * t;
+}
+
+/**
  * Convert amount from one currency to another
  */
 export async function convertCurrency(

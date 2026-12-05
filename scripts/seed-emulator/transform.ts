@@ -73,6 +73,8 @@ export function toProduction(mock: MockData, userId: string, now: Date, appVersi
       tags: [],
       ...(tr.fee ? { fee: tr.fee } : {}),
       exchangeRate: rateToUsd(from.currency),
+      // Market rate of the day (target per 1 source), as the v2 transfer form saves it: losses count against it.
+      marketRate: RATES_TO_UAH[from.currency] / RATES_TO_UAH[to.currency],
       pairId: tr.id,
     });
     transactions.push({
@@ -125,13 +127,14 @@ export function toProduction(mock: MockData, userId: string, now: Date, appVersi
     { id: TRANSFER_IN_ID, ...stamp, name: SYSTEM_CATEGORIES.TRANSFER_IN, type: 'income', icon: 'ArrowDownLeft', color: '#6b7280', isDefault: true },
   ];
 
-  // Production budgets have no currency: they count in the base currency (UAH here).
+  // Budgets keep their own currency (v2 field); older production budgets without one count in the base currency.
   const budgetStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
   const budgets: Doc[] = mock.budgets.map((b) => ({
     id: b.id,
     ...stamp,
     categoryId: b.categoryId,
-    amount: round2((b.limit * RATES_TO_UAH[b.currency]) / RATES_TO_UAH.UAH),
+    amount: b.limit,
+    currency: b.currency,
     period: b.period,
     startDate: budgetStart,
     alertThreshold: 80,
