@@ -11,7 +11,6 @@ import {
   Globe,
   Download,
   Smartphone,
-  Tag,
   FolderOpen,
   Upload,
   LogOut,
@@ -672,16 +671,6 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-2">
                   <FolderOpen className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">Manage Categories</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/tags"
-                className="flex items-center justify-between p-3 hover:bg-muted/30 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <Tag className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">Manage Tags</span>
                 </div>
               </Link>
 

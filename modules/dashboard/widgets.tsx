@@ -32,7 +32,7 @@ import {
   type UpcomingItem,
   upcomingTotals,
 } from "@/modules/finance";
-import { useQuickAdd } from "@/modules/transactions/QuickAddDialog";
+import { useAddDialog } from "@/modules/transactions/add-dialog";
 
 /** Everything the widgets read, computed once per render of Home. */
 export interface DashCtx {
@@ -304,7 +304,7 @@ export function dashStage(data: Pick<FinanceData, "accounts" | "transactions" | 
  * done steps are ticked and struck through; the optional budget step never gets a button.
  */
 export function GetStartedWidget({ ctx }: { ctx: DashCtx }) {
-  const add = useQuickAdd();
+  const add = useAddDialog();
   const stage = dashStage(ctx.data);
   const steps: { id: string; title: string; detail: string; done: boolean; optional?: boolean; action: React.ReactNode }[] = [
     {

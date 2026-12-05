@@ -13,7 +13,6 @@ import {
   ArrowLeftRight,
   Upload,
   FolderOpen,
-  Tag,
   Settings,
   X,
   Heart,
@@ -44,7 +43,6 @@ const mainMenuItems = [
 
 const otherMenuItems = [
   { href: '/categories', icon: FolderOpen, label: 'Categories' },
-  { href: '/tags', icon: Tag, label: 'Tags' },
   { href: '/changelog', icon: FileText, label: 'Changelog' },
   { href: '/settings', icon: Settings, label: 'Settings' },
 ];

@@ -9,14 +9,13 @@ import {
   TransactionType,
   Account,
   Category,
-  Tag,
   RecurrenceType,
   RECURRENCE_LABELS,
   ScheduledTransaction,
 } from '@/core/models';
 import { CURRENCIES } from '@/core/models/account';
 import { cn } from '@/shared/utils/cn';
-import { X, MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { pickableCategories } from '@/modules/finance';
 
@@ -27,7 +26,6 @@ interface AddScheduledFormProps {
   onCancel: () => void;
   accounts: Account[];
   categories: Category[];
-  tags: Tag[];
   initialData?: ScheduledTransaction;
   onLoadingChange?: (loading: boolean) => void;
 }
@@ -39,7 +37,6 @@ export default function AddScheduledForm({
   onCancel,
   accounts,
   categories,
-  tags,
   initialData,
   onLoadingChange,
 }: AddScheduledFormProps) {
@@ -50,7 +47,6 @@ export default function AddScheduledForm({
   const [selectedAccountId, setSelectedAccountId] = useState<string>(initialData?.accountId || '');
   const [selectedCurrency, setSelectedCurrency] = useState<string>(initialData?.currency || 'USD');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(initialData?.categoryId || '');
-  const [selectedTags, setSelectedTags] = useState<string[]>(initialData?.tags || []);
   const [recurrence, setRecurrence] = useState<RecurrenceType>(initialData?.recurrence && RECURRENCES.includes(initialData.recurrence) ? initialData.recurrence : 'monthly');
 
   const { register, handleSubmit, formState: { errors }, setValue } = useForm<
@@ -90,7 +86,7 @@ export default function AddScheduledForm({
           amount: Math.abs(Number(data.amount)),
           description: data.description,
           categoryId: selectedCategoryId,
-          tags: selectedTags,
+          tags: initialData?.tags || [],
           fee: data.fee ? Math.abs(Number(data.fee)) : undefined,
           nextDate,
           recurrence,
@@ -232,35 +228,6 @@ export default function AddScheduledForm({
         )}
       </div>
 
-      {/* Tags */}
-      {tags.length > 0 && (
-        <div>
-          <label className="text-xs font-medium mb-1.5 block">Tags (Optional)</label>
-          <div className="flex flex-wrap gap-2 p-3 border border-input rounded-md bg-background min-h-[42px]">
-            {tags.map((tag) => {
-              const isSelected = selectedTags.includes(tag.id);
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() => setSelectedTags((prev) =>
-                    prev.includes(tag.id) ? prev.filter((id) => id !== tag.id) : [...prev, tag.id]
-                  )}
-                  disabled={loading}
-                  className={cn(
-                    'px-3 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1',
-                    isSelected ? 'ring-2 ring-offset-1 scale-105' : 'opacity-60 hover:opacity-100',
-                  )}
-                  style={{ backgroundColor: isSelected ? tag.color : `${tag.color}40`, color: isSelected ? '#fff' : tag.color }}
-                >
-                  {tag.name}
-                  {isSelected && <X className="h-3 w-3" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Recurrence */}
       <div>
