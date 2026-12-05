@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TineX is a personal finance management application built with Next.js 14 (App Router), TypeScript, Firebase, and TailwindCSS. It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark-themed, mobile-first UI.
+TineX is a personal finance management application built with Next.js 15 (App Router), React 19, TypeScript, Firebase, Tailwind CSS 4 and Recharts 3; UI kit is coss ui on `@base-ui/react` (`components/ui`). It provides transaction tracking, budget management, analytics, and bank statement import capabilities with a dark/light, mobile-first UI.
+
+**Branches**: until the v2 release, port epics target `v2` (own Vercel preview); `main` stays production. The v2 deploy runs on production Firebase, so data changes may only add fields (no removals or renames).
 
 ## Development Commands
 
@@ -148,7 +150,7 @@ await Promise.all([
 
 3. **PWA manifest icons**: Don't combine purposes like `"purpose": "any maskable"` — Chrome rejects this.
 
-4. **ESLint compliance**: Build fails on unused imports and `any` types. Always fix linting errors before finishing.
+4. **ESLint compliance** (ESLint 9 flat config, `eslint.config.mjs`): lint fails on unused imports, `any` (warn in legacy `core/`, `modules/`, `shared/`) and the v2 bans (raw elements, native dialogs, `Intl` formatters). Always fix linting errors before finishing.
 
 ## Firebase Data Models
 
