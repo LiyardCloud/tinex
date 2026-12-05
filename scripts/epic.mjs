@@ -28,7 +28,7 @@ function sh(cmd, args, opts = {}) {
   if (opts.check !== false && r.status !== 0) {
     throw new GateError(`${cmd} ${args.join(' ')} failed (${r.status}):\n${(r.stderr || r.stdout || '').trim().slice(0, 2000)}`);
   }
-  return (r.stdout || '').trim();
+  return opts.raw ? r.stdout || '' : (r.stdout || '').trim();
 }
 
 const git = (...a) => sh('git', a);
@@ -57,7 +57,8 @@ function saveState(id, s) {
 /** Tracked changes (minus local allowDirty) and untracked files in source dirs make the tree dirty. */
 function dirtyFiles() {
   const allow = new Set(LOCAL.allowDirty || []);
-  const tracked = sh('git', ['status', '--porcelain', '--untracked-files=no'])
+  // Porcelain lines are "XY path"; keep the raw output so a leading space in XY is not trimmed away.
+  const tracked = sh('git', ['status', '--porcelain', '--untracked-files=no'], { raw: true })
     .split('\n').filter(Boolean).map((l) => l.slice(3)).filter((f) => !allow.has(f));
   const untracked = sh('git', ['ls-files', '--others', '--exclude-standard'])
     .split('\n').filter(Boolean)
