@@ -20,15 +20,6 @@ export function accountUsage(data: FinanceData, id: string) {
   };
 }
 
-/** What points at a category (merge / delete, C1). */
-export function categoryUsage(data: FinanceData, id: string) {
-  return {
-    transactions: data.transactions.filter((t) => t.categoryId === id).length,
-    scheduled: data.scheduled.filter((s) => s.categoryId === id).length,
-    budget: data.budgets.find((b) => b.categoryId === id),
-  };
-}
-
 /**
  * Balance at `at`, in the account currency. The stored balance already holds every transaction, future-dated
  * ones too (TransactionRepository), so entries after `at` are taken back out. Transfer fees are not in the

@@ -112,14 +112,17 @@ export const ICONS: Record<string, LucideIcon> = {
   Zap,
 };
 
-/** Icons offered for categories (C1): spending and income themes, no account / system icons. */
-export const CATEGORY_ICON_NAMES = [
-  "ShoppingCart", "Utensils", "Coffee", "Pizza", "Beer", "Wine", "House", "Zap", "Wifi", "Smartphone",
-  "Bus", "Car", "Fuel", "TrainFront", "Plane", "Bike", "HeartPulse", "Pill", "Stethoscope", "Dumbbell",
-  "ShoppingBag", "Shirt", "Scissors", "Sparkles", "Gem", "Sofa", "Hammer", "Package", "Clapperboard", "Music",
-  "Gamepad2", "Book", "GraduationCap", "Baby", "Dog", "TreePine", "Umbrella", "Gift", "Repeat", "Receipt",
-  "Briefcase", "Laptop", "Percent", "HandCoins", "TrendingUp", "PiggyBank",
-] as const;
+export {
+  CATEGORY_ICON_NAMES,
+  type CategoryIconName,
+  categoryIconName,
+  EMOJI_ICON_MAP,
+  FALLBACK_CATEGORY_ICON,
+  LEGACY_ICON_MAP,
+  PROD_FALLBACK_ICON,
+  PROD_ICON_MAP,
+  prodIconName,
+} from "./category-icons";
 
 export const CATEGORY_COLORS = ["#22c55e", "#16a34a", "#65a30d", "#eab308", "#f97316", "#ef4444", "#f43f5e", "#ec4899", "#d946ef", "#8b5cf6", "#6366f1", "#2563eb", "#0ea5e9", "#14b8a6", "#64748b", "#a16207"];
 

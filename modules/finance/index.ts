@@ -10,3 +10,4 @@ export * from './runway';
 export * from './transfers';
 export * from './insights';
 export * from './wishlists';
+export * from './categories';

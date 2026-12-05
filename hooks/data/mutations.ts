@@ -108,12 +108,12 @@ export const useCreateCategory = () => useWrite('createCategory', (uid, input: C
 export const useUpdateCategory = () => useWrite('updateCategory', (_uid, input: UpdateCategoryInput) => categoryRepository.update(input));
 export const useDeleteCategory = () => useWrite('deleteCategory', (_uid, id: string) => categoryRepository.delete(id));
 
-/** Points everything at the kept category (transactions, scheduled, budgets, presets), then removes the duplicates. */
-export const useMergeCategories = () =>
-  useWrite('mergeCategories', async (uid, v: { idMap: Record<string, string>; duplicateIds: string[] }) => {
-    const updates = await categoryMergeRepository.collectReferenceUpdates(uid, v.idMap);
-    await categoryMergeRepository.apply(updates, v.duplicateIds);
-  });
+/**
+ * «Merge X into…» (C1): moves the category's transactions, scheduled payments, wishlist items, presets and budget
+ * (dropped when the target already has one) to `into`, then deletes it. See CategoryMergeRepository.mergeInto.
+ */
+export const useMergeCategory = () =>
+  useWrite('mergeCategories', (uid, v: { from: string; into: string }) => categoryMergeRepository.mergeInto(uid, v.from, v.into));
 
 export const useCreateTag = () => useWrite('createTag', (uid, input: CreateTagInput) => tagRepository.create(uid, input));
 export const useUpdateTag = () => useWrite('updateTag', (_uid, input: UpdateTagInput) => tagRepository.update(input));
