@@ -137,7 +137,7 @@ export default function BottomNav() {
             ref={glowRef}
             className="absolute bottom-0 h-full pointer-events-none opacity-0"
             style={{
-              background: 'radial-gradient(ellipse 80% 60% at 50% 100%, hsl(var(--primary) / 0.22) 0%, hsl(var(--primary) / 0.07) 60%, transparent 100%)',
+              background: 'radial-gradient(ellipse 80% 60% at 50% 100%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, color-mix(in srgb, var(--primary) 7%, transparent) 60%, transparent 100%)',
             }}
           />
 
