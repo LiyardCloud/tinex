@@ -160,14 +160,18 @@ export function toProduction(mock: MockData, userId: string, now: Date, appVersi
     };
   });
 
-  const wishlists: Doc[] = mock.wishlists.map((w) => ({
+  // Created a minute apart in the prototype's order: the screen lists them oldest first.
+  const wishlists: Doc[] = mock.wishlists.map((w, i) => ({
     id: w.id,
     ...stamp,
+    createdAt: new Date(now.getTime() - (mock.wishlists.length - i) * 60_000),
     name: w.name,
     ...(w.description ? { description: w.description } : {}),
+    icon: w.icon,
+    color: w.color,
   }));
 
-  // Production has no "bought" status: anything past "wish" counts as confirmed.
+  // v2 status, plus the old app's `isConfirmed` (anything past "wish" counts as confirmed there) and category.
   const wishlistItems: Doc[] = mock.wishlists.flatMap((w) =>
     w.items.map((i) => ({
       id: i.id,
@@ -178,6 +182,9 @@ export function toProduction(mock: MockData, userId: string, now: Date, appVersi
       currency: i.currency,
       categoryId: WISHLIST_CATEGORY_ID,
       isConfirmed: i.status !== 'wish',
+      status: i.status,
+      ...(i.url ? { url: i.url } : {}),
+      boughtAt: i.status === 'bought' && i.boughtAt ? new Date(i.boughtAt) : null,
       addedAt: now,
     })),
   );

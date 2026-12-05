@@ -34,8 +34,6 @@ const LEGACY_SCREENS = [
   "app/auth/page.tsx",
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
-  "app/wishlists/[[]id]/page.tsx",
-  "app/wishlists/page.tsx",
 ];
 
 // Data goes through hooks/data (TanStack Query) only: no repository imports in screens and components.
@@ -53,8 +51,6 @@ const REPOSITORY_IMPORTS = {
 const LEGACY_REPOSITORY_IMPORTS = [
   "app/import/qif/page.tsx",
   "app/import/qif/preview/page.tsx",
-  "app/wishlists/[[]id]/page.tsx",
-  "app/wishlists/page.tsx",
 ];
 
 const eslintConfig = [
