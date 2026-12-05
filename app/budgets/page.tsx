@@ -14,6 +14,8 @@ import { calculateBudgetsProgress } from '@/modules/budgets/budgetProgressServic
 import { useAuth } from '@/app/_providers/AuthProvider';
 import { useAppData } from '@/app/_providers/AppDataProvider';
 import { useConfirm } from '@/components/tinex/confirm-dialog';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateFor } from '@/hooks/data';
 
 type GroupMode = 'period' | 'category';
 
@@ -22,6 +24,7 @@ export default function BudgetsPage() {
   const { user, authLoading } = useAuth();
   const { categories, dataLoading } = useAppData();
   const askConfirm = useConfirm();
+  const queryClient = useQueryClient();
   const [budgetsLoading, setBudgetsLoading] = useState(true);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [budgetProgress, setBudgetProgress] = useState<BudgetProgress[]>([]);
@@ -79,6 +82,7 @@ export default function BudgetsPage() {
 
     try {
       await budgetRepository.delete(budgetId);
+      if (user) await invalidateFor(queryClient, user.uid, 'deleteBudget');
       await loadData();
     } catch (error) {
       console.error('Failed to delete budget:', error);
@@ -88,6 +92,8 @@ export default function BudgetsPage() {
   const handleFormSuccess = async () => {
     setShowAddModal(false);
     setEditingBudget(null);
+    // Nav badges read budgets through the query layer; the legacy form writes through the repository.
+    if (user) await invalidateFor(queryClient, user.uid, 'updateBudget');
     await loadData();
   };
 

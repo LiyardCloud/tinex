@@ -25,7 +25,8 @@ export function useNavBadges(): Record<string, NavBadge> {
     if (over) out["/budgets"] = { count: over, tone: "destructive", label: `${over} over the limit` };
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const end = new Date(start.getTime() + 86_400_000 - 1);
-    const due = upcoming(data, end, start).filter((u) => u.source === "scheduled").length;
+    // Payments are saved at local midnight; `upcoming` keeps dates after `from`, so start just before the day.
+    const due = upcoming(data, end, new Date(start.getTime() - 1)).filter((u) => u.source === "scheduled").length;
     if (due) out["/scheduled"] = { count: due, tone: "warning", label: `${due} due today` };
     return out;
   }, [data]);
