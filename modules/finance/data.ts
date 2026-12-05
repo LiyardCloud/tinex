@@ -146,8 +146,10 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
     });
   }
 
+  // A budget whose category was deleted counts nowhere: no screen can show, edit or delete it.
+  const categoryIds = new Set(input.categories.map((c) => c.id));
   const budgets: FinanceBudget[] = (input.budgets ?? [])
-    .filter((b) => b.isActive !== false && !transferCategoryIds.has(b.categoryId))
+    .filter((b) => b.isActive !== false && categoryIds.has(b.categoryId) && !transferCategoryIds.has(b.categoryId))
     .map((b) => {
       const period = b.period as string;
       const limit = period === 'day' ? b.amount * DAYS_PER_MONTH : period === 'year' ? b.amount / 12 : b.amount;
