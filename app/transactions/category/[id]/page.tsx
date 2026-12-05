@@ -21,6 +21,7 @@ import { cn } from '@/shared/utils/cn';
 import { CATEGORY_ICONS } from '@/shared/config/icons';
 import { formatCurrency, convertCurrency } from '@/shared/services/currencyService';
 import { SpendingInsights } from '@/modules/analytics';
+import { pickableCategories } from '@/modules/finance';
 import BudgetCard from '@/modules/budgets/BudgetCard';
 import { calculateCategoryBudgetsProgress } from '@/modules/budgets/budgetProgressService';
 
@@ -603,12 +604,12 @@ function CategoryTransactionsContent() {
               </Button>
             </div>
             <div className="p-4 space-y-2 overflow-y-auto max-h-[calc(100vh-80px)]">
-              {categories.length === 0 ? (
+              {pickableCategories(categories).length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
                   No categories available
                 </p>
               ) : (
-                categories.map((cat) => {
+                pickableCategories(categories).map((cat) => {
                   const CatIcon = CATEGORY_ICONS[cat.icon as keyof typeof CATEGORY_ICONS] || MoreHorizontal;
                   const isSelected = selectedTransaction?.categoryId === cat.id;
                   return (
