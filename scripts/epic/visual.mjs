@@ -45,6 +45,15 @@ function initScriptFor(app, theme) {
 
 const PROD_FIREBASE_HOSTS = /(firestore|identitytoolkit|securetoken|firebaseinstallations)\.googleapis\.com/;
 
+/** A "404 (Not Found)" console error for the route's own document when that document answered 404. */
+export function isExpectedNotFound(text, location, routeUrl, routeStatus) {
+  if (!routeUrl || !/status of 404/.test(text)) return false;
+  const same = (a, b) => !!a && !!b && a.split('#')[0] === b.split('#')[0];
+  // The main response arrives before goto() returns, so routeStatus may still be null here: the
+  // document URL alone identifies it; a later 404 of the same URL with a non-404 status is not expected.
+  return same(location, routeUrl) && (routeStatus === null || routeStatus === 404);
+}
+
 /** Signs in through the app's own login form (seed user from the emulator hook). */
 async function login(page, app, cfg, errors) {
   const l = app.login;
@@ -72,10 +81,15 @@ async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  // The route's own document answering 404 (a not-found page under test) logs a resource error; that one is expected.
+  let routeUrl = null;
+  let routeStatus = null;
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const t = m.text();
-    if (!(cfg.ignoreConsole || []).some((x) => t.includes(x))) errors.push(t.slice(0, 200));
+    if ((cfg.ignoreConsole || []).some((x) => t.includes(x))) return;
+    if (isExpectedNotFound(t, m.location()?.url, routeUrl, routeStatus)) return;
+    errors.push(t.slice(0, 200));
   });
   const emulated = !!(cfg.emulator && app.emulated);
   if (emulated) {
@@ -87,8 +101,10 @@ async function shoot(browser, app, route, vpName, vp, theme, file, cfg) {
   }
   let status = null;
   try {
-    const resp = await page.goto(app.url + route, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    routeUrl = app.url + route;
+    const resp = await page.goto(routeUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     status = resp?.status() ?? null;
+    routeStatus = status;
     await page.waitForTimeout(cfg.settleMs || 1500);
   } catch (e) {
     errors.push(`navigation: ${String(e).slice(0, 160)}`);
