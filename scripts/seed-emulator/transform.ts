@@ -91,10 +91,10 @@ export function toProduction(mock: MockData, userId: string, now: Date, appVersi
     });
   }
 
-  // Stored balance as TransactionRepository keeps it: amounts only (no fee), future-dated entries not yet applied.
+  // Stored balance as TransactionRepository keeps it: every amount applied at once, future-dated ones too
+  // (getAccountBalanceBreakdown subtracts them back for display); the fee is not applied.
   const balance = new Map(mock.accounts.map((a) => [a.id, a.initialBalance]));
   for (const t of transactions) {
-    if ((t.date as Date) > now) continue;
     const sign = t.type === 'income' ? 1 : -1;
     balance.set(t.accountId as string, balance.get(t.accountId as string)! + sign * (t.amount as number));
   }

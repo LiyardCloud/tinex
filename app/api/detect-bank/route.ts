@@ -54,7 +54,6 @@ export async function POST(request: NextRequest) {
       text.includes(marker) || textLower.includes(marker.toLowerCase())
     );
 
-
     let detectedBank: 'trustee' | 'privat' = 'trustee';
 
     // If both or neither found, check for more specific patterns

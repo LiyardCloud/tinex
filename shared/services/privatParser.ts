@@ -26,12 +26,9 @@ export async function parsePrivatPDF(
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const pdf = require('pdf-parse');
 
-
     const data = await pdf(fileBuffer);
 
-
     const text = data.text;
-
 
     // Extract card number (format: 545708******2220)
     const cardMatch = text.match(/(\d{6}\*+\d{4})/);
@@ -78,9 +75,7 @@ function parseTransactions(text: string): ParsedTransaction[] {
   // Split text into lines
   const lines = text.split('\n').map(line => line.trim());
 
-
   let i = 0;
-  let dateMatchCount = 0;
   while (i < lines.length) {
     const line = lines[i];
 
@@ -88,7 +83,6 @@ function parseTransactions(text: string): ParsedTransaction[] {
     const dateMatch = line.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
 
     if (dateMatch) {
-      dateMatchCount++;
       const [, day, month, year] = dateMatch;
 
       // Next line should be time (HH:MM)
@@ -118,7 +112,6 @@ function parseTransactions(text: string): ParsedTransaction[] {
               break;
             }
           }
-
 
           // Collect description lines until we hit amount
           let description = '';
@@ -174,7 +167,6 @@ function parseTransactions(text: string): ParsedTransaction[] {
                   // Create unique hash for duplicate detection
                   const hash = createTransactionHash(date, cleanDescription, amount, currency);
 
-
                   transactions.push({
                     date,
                     description: cleanDescription,
@@ -211,7 +203,6 @@ function parseTransactions(text: string): ParsedTransaction[] {
 
     i++;
   }
-
 
   return transactions;
 }

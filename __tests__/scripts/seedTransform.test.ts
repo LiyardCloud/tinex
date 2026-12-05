@@ -27,16 +27,26 @@ describe('seed transform (prototype → production models)', () => {
     }
   });
 
-  it('stores balances the way TransactionRepository does (past amounts only)', () => {
+  it('stores balances the way TransactionRepository does (every amount, future ones too)', () => {
     for (const a of mock.accounts) {
       const delta = docs.transactions
-        .filter((t) => t.accountId === a.id && (t.date as Date) <= now)
+        .filter((t) => t.accountId === a.id)
         .reduce((s, t) => s + (t.type === 'income' ? 1 : -1) * (t.amount as number), 0);
       const acc = docs.accounts.find((x) => x.id === a.id)!;
       expect(acc.balance).toBeCloseTo(a.initialBalance + delta, 2);
     }
-    // The future-dated entry is in the list but not in the balance.
-    expect(docs.transactions.some((t) => (t.date as Date) > now)).toBe(true);
+  });
+
+  it('shows the prototype current balance once future entries are subtracted for display', () => {
+    // getAccountBalanceBreakdown: current = stored − futureImpact. Prototype: initial + past entries (no fees).
+    const mono = docs.accounts.find((a) => a.id === 'acc-mono')!;
+    const future = docs.transactions.filter((t) => t.accountId === 'acc-mono' && (t.date as Date) > now);
+    expect(future.length).toBeGreaterThan(0);
+    const futureImpact = future.reduce((s, t) => s + (t.type === 'income' ? 1 : -1) * (t.amount as number), 0);
+    const pastDelta = docs.transactions
+      .filter((t) => t.accountId === 'acc-mono' && (t.date as Date) <= now)
+      .reduce((s, t) => s + (t.type === 'income' ? 1 : -1) * (t.amount as number), 0);
+    expect((mono.balance as number) - futureImpact).toBeCloseTo(18500 + pastDelta, 2);
   });
 
   it('gives every document the owner, no undefined values, and production enums', () => {

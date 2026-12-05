@@ -26,9 +26,7 @@ export async function parseTrusteePDF(
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const pdf = require('pdf-parse');
 
-
     const data = await pdf(fileBuffer);
-
 
     const text = data.text;
 
