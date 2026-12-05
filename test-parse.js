@@ -7,7 +7,7 @@ async function testParse() {
 
   try {
     // Read the PDF file
-    const pdfPath = path.join(__dirname, 'trustee_statement.pdf');
+    const pdfPath = path.join(__dirname, 'test-data', 'statements', 'trustee_statement.pdf');
     console.log('Reading PDF from:', pdfPath);
 
     const fileBuffer = fs.readFileSync(pdfPath);

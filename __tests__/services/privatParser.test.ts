@@ -1,14 +1,16 @@
 import { describe, test, expect, beforeAll } from '@jest/globals';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { parsePrivatPDF } from '@/shared/services/privatParser';
 
-describe('Privat PDF Parser', () => {
+// Real statement kept locally in test-data/statements/ (gitignored); the suite is skipped without it.
+const pdfPath = join(process.cwd(), 'test-data', 'statements', 'privat_statement.pdf');
+const describeIfFile = existsSync(pdfPath) ? describe : describe.skip;
+
+describeIfFile('Privat PDF Parser', () => {
   let pdfBuffer: Buffer;
 
   beforeAll(() => {
-    // Load the test PDF file
-    const pdfPath = join(process.cwd(), 'privat_statement.pdf');
     pdfBuffer = readFileSync(pdfPath);
   });
 
