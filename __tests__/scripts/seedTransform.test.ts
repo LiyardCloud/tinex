@@ -61,6 +61,18 @@ describe('seed transform (prototype → production models)', () => {
     expect(docs.userSettings[0]).toMatchObject({ id: 'uid-1', baseCurrency: 'UAH', seenVersion: '1.3.0' });
   });
 
+  it('writes wishlists with icon and colour, items with status and the old app\'s fields', () => {
+    for (const w of docs.wishlists) expect(w).toMatchObject({ icon: expect.any(String), color: expect.any(String) });
+    const items = mock.wishlists.flatMap((w) => w.items);
+    for (const i of items) {
+      const d = docs.wishlistItems.find((x) => x.id === i.id)!;
+      expect(d).toMatchObject({ status: i.status, isConfirmed: i.status !== 'wish', categoryId: expect.any(String) });
+      expect(d.url).toBe(i.url);
+      if (i.status === 'bought') expect(d.boughtAt).toBeInstanceOf(Date);
+      else expect(d.boughtAt).toBeNull();
+    }
+  });
+
   it('marks scheduled payments that already ended as inactive', () => {
     const ended = docs.scheduledTransactions.filter((s) => s.endDate && (s.endDate as Date) < now);
     expect(ended.length).toBeGreaterThan(0);

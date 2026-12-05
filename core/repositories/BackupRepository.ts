@@ -229,7 +229,14 @@ export class BackupRepository {
 
     const wishlistIds = new Map<string, string>();
     for (const w of d.wishlists) {
-      const id = add(FIREBASE_COLLECTIONS.WISHLISTS, { userId, name: str(w.name, 'Wishlist'), ...opt('description', w.description), ...stamps(w) });
+      const id = add(FIREBASE_COLLECTIONS.WISHLISTS, {
+        userId,
+        name: str(w.name, 'Wishlist'),
+        ...opt('description', w.description),
+        ...opt('icon', typeof w.icon === 'string' ? w.icon : undefined),
+        ...opt('color', typeof w.color === 'string' ? w.color : undefined),
+        ...stamps(w),
+      });
       wishlistIds.set(str(w.id), id);
     }
 
@@ -242,6 +249,9 @@ export class BackupRepository {
         currency: str(item.currency, 'USD'),
         categoryId: mapId(categoryIds, item.categoryId),
         isConfirmed: item.isConfirmed === true,
+        ...opt('status', ['wish', 'confirmed', 'bought'].includes(str(item.status)) ? item.status : undefined),
+        ...opt('url', typeof item.url === 'string' ? item.url : undefined),
+        ...opt('boughtAt', ts(item.boughtAt)),
         addedAt: ts(item.addedAt) ?? now,
         ...stamps(item),
       });
