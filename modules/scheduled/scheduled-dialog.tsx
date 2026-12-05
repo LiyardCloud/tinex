@@ -16,7 +16,7 @@ import type { RecurrenceType } from "@/core/models";
 import { useCreateScheduled, useDeleteScheduled, useUpdateScheduled } from "@/hooks/data";
 import { dateFmt } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
-import { type FinanceData, type FinanceScheduled, occurrences, pickableCategories } from "@/modules/finance";
+import { type FinanceData, type FinanceScheduled, occurrences, pickableCategories, scheduledOver } from "@/modules/finance";
 import { pickerAccounts, startAccountId } from "@/modules/transactions/form-logic";
 import { repeatLabel } from "./scheduled-row";
 
@@ -123,7 +123,14 @@ function ScheduledForm({ data, payment, actionsTarget, onDone }: { data: Finance
     };
     const run = payment
       ? update
-          .mutateAsync({ id: payment.id, ...fields, endDate: endDate ?? (payment.endDate ? null : undefined), currency: account.currency })
+          .mutateAsync({
+            id: payment.id,
+            ...fields,
+            endDate: endDate ?? (payment.endDate ? null : undefined),
+            currency: account.currency,
+            // The old app switched ended payments off; new dates that still run switch it back on.
+            isActive: !scheduledOver({ ...fields, endDate }),
+          })
           .then(() => "Changes saved")
       : create.mutateAsync({ input: { ...fields, endDate }, currency: account.currency }).then(() => "Payment scheduled");
     run

@@ -13,6 +13,7 @@ import {
   periodTotals,
   pickableCategories,
   runwayForecast,
+  scheduledOver,
   transferLosses,
   transferPairCreate,
   transferPairUpdate,
@@ -248,6 +249,15 @@ describe('budgetState', () => {
     });
     expect(data.scheduled.map((s) => s.id)).toEqual(['ended', 'once-past', 'active']);
     expect(nextOccurrence(data.scheduled[0], new Date(2026, 11, 5))).toBeNull();
+  });
+
+  it('marks a payment over by its end date or a past one-off date, so an edit into the future switches it back on', () => {
+    const at = new Date(2026, 11, 5);
+    expect(scheduledOver({ recurrence: 'monthly', nextDate: new Date(2026, 0, 1), endDate: new Date(2026, 5, 1) }, at)).toBe(true);
+    expect(scheduledOver({ recurrence: 'monthly', nextDate: new Date(2026, 0, 1), endDate: new Date(2027, 5, 1) }, at)).toBe(false);
+    expect(scheduledOver({ recurrence: 'monthly', nextDate: new Date(2026, 0, 1) }, at)).toBe(false);
+    expect(scheduledOver({ recurrence: 'once', nextDate: new Date(2026, 11, 1) }, at)).toBe(true);
+    expect(scheduledOver({ recurrence: 'once', nextDate: new Date(2026, 11, 12) }, at)).toBe(false);
   });
 
   it('drops budgets whose category was deleted, so totals and runway never count them', () => {

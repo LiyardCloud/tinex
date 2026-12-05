@@ -67,7 +67,8 @@ function PaymentView({ data, base, s }: { data: FinanceData; base: Currency; s: 
   const dates = useMemo(() => occurrences(s, now, new Date(now.getFullYear() + 3, now.getMonth(), now.getDate()), 6), [s, now]);
   const left = s.endDate ? occurrences(s, now, s.endDate) : null;
   const history = useMemo(() => scheduledHistory(data, s, now), [data, s, now]);
-  const paid = history.flatMap((f) => (f.type === "tx" ? [f.tx.amount] : []));
+  // Average only the matches in the payment's currency, so amounts from other accounts don't mix.
+  const paid = history.flatMap((f) => (f.type === "tx" && f.tx.currency === currency ? [f.tx.amount] : []));
   const average = paid.length ? round2(paid.reduce((a, b) => a + b, 0) / paid.length) : 0;
   const monthly = scheduledMonthly(data, s, base);
   const signed = (n: number) => (income ? n : -n);
@@ -149,9 +150,11 @@ function PaymentView({ data, base, s }: { data: FinanceData; base: Currency; s: 
             <section className="flex flex-col gap-3">
               <div className="flex items-baseline justify-between gap-3 px-0.5">
                 <h2 className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">Paid before · {history.length}</h2>
-                <span className="text-muted-foreground text-xs">
-                  avg <Money amount={average} currency={currency} whole />
-                </span>
+                {paid.length > 0 && (
+                  <span className="text-muted-foreground text-xs">
+                    avg <Money amount={average} currency={currency} whole />
+                  </span>
+                )}
               </div>
               <DayList data={data} feed={history} base={base} />
             </section>
