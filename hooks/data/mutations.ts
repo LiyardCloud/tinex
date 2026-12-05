@@ -5,6 +5,7 @@
  * INVALIDATES (hooks/data/invalidation.ts). Repositories are imported here and in queries.ts only.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEYS } from '@/app/_providers/queryKeys';
 import type {
   Account,
   AccountConversionPlan,
@@ -17,6 +18,7 @@ import type {
   CreateWishlistInput,
   CreateWishlistItemInput,
   Currency,
+  RestorableBackup,
   UpdateAccountInput,
   UpdateBudgetInput,
   UpdateCategoryInput,
@@ -25,9 +27,11 @@ import type {
   UpdateTransactionInput,
   UpdateUserSettingsInput,
   UpdateWishlistInput,
+  UserSettings,
   UpdateWishlistItemInput,
 } from '@/core/models';
 import { accountRepository } from '@/core/repositories/AccountRepository';
+import { backupRepository } from '@/core/repositories/BackupRepository';
 import { budgetRepository } from '@/core/repositories/BudgetRepository';
 import { categoryMergeRepository } from '@/core/repositories/CategoryMergeRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
@@ -160,4 +164,44 @@ export const useUndoImport = () => useWrite('undoImport', (uid, batchId: string)
 
 /* ---------- settings ---------- */
 
-export const useUpdateSettings = () => useWrite('updateSettings', (uid, input: UpdateUserSettingsInput) => userSettingsRepository.update(uid, input));
+/**
+ * Saves preferences (base currency, number format, seen version). Optimistic: the cached settings change at once,
+ * so money is converted and formatted in the new currency together; a failed save puts the old settings back.
+ */
+export function useUpdateSettings() {
+  const queryClient = useQueryClient();
+  const uid = useUid();
+  const base = withInvalidation(queryClient, uid || null, 'updateSettings', (id, input: UpdateUserSettingsInput) => userSettingsRepository.update(id, input));
+  return useMutation({
+    ...base,
+    onMutate: async (input: UpdateUserSettingsInput) => {
+      if (!uid) return { previous: undefined };
+      const key = QUERY_KEYS.userSettings(uid);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<UserSettings>(key);
+      if (previous) {
+        const { activeAnalyticsPresetId, ...rest } = input;
+        queryClient.setQueryData<UserSettings>(key, {
+          ...previous,
+          ...rest,
+          ...(activeAnalyticsPresetId !== undefined ? { activeAnalyticsPresetId: activeAnalyticsPresetId ?? undefined } : {}),
+        });
+      }
+      return { previous };
+    },
+    onError: (_err: unknown, _input: UpdateUserSettingsInput, ctx: { previous: UserSettings | undefined } | undefined) => {
+      if (uid && ctx?.previous) queryClient.setQueryData(QUERY_KEYS.userSettings(uid), ctx.previous);
+    },
+  });
+}
+
+/* ---------- settings: data and danger zone (ST1) ---------- */
+
+/** Delete all transactions: transfers, import hashes and history too; balances go back to the start. Resolves with the count. */
+export const useDeleteAllTransactions = () => useWrite<void, number>('deleteAllTransactions', (uid) => backupRepository.deleteAllTransactions(uid));
+
+/** Delete all data: everything but settings; categories come back as the defaults. */
+export const useDeleteAllData = () => useWrite<void, void>('deleteAllData', (uid) => backupRepository.deleteAllData(uid));
+
+/** Replaces all data with a checked backup (modules/settings `readBackup`). */
+export const useRestoreBackup = () => useWrite('restoreBackup', (uid, backup: RestorableBackup) => backupRepository.restore(uid, backup));

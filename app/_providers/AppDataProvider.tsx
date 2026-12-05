@@ -42,13 +42,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const { data: categories = [], isLoading: catLoading } = useCategoriesQuery();
   const { data: userSettings = null, isLoading: settingsLoading } = useUserSettingsQuery();
 
-  // Money formatting reads the local prefs; the base currency the numbers are converted to is the user's
-  // setting. Keep them one currency until Settings moves it (prefs default UAH, a new account's setting USD).
-  const prefsBase = usePrefs().baseCurrency;
+  // Money formatting reads the local prefs; base currency and number format are the user's settings (Settings,
+  // TNX-97), so they follow the account across devices and sign-ins. Copy them into the prefs whenever they differ;
+  // Settings saves through useUpdateSettings, which updates the cached settings first.
+  const prefs = usePrefs();
   const settingsBase = userSettings?.baseCurrency;
+  const settingsLocale = userSettings?.numberFormat;
   useEffect(() => {
-    if (settingsBase && settingsBase !== prefsBase) setPrefs({ baseCurrency: settingsBase });
-  }, [settingsBase, prefsBase]);
+    if (settingsBase && settingsBase !== prefs.baseCurrency) setPrefs({ baseCurrency: settingsBase });
+  }, [settingsBase, prefs.baseCurrency]);
+  useEffect(() => {
+    if (settingsLocale && settingsLocale !== prefs.locale) setPrefs({ locale: settingsLocale });
+  }, [settingsLocale, prefs.locale]);
   const { data: allScheduled, isLoading: schedLoading } = useScheduledQuery();
   // The query also returns ended (inactive) payments for v2 «Ended»; legacy screens keep seeing active ones only.
   const scheduledTransactions = useMemo(() => (allScheduled ?? []).filter((s) => s.isActive), [allScheduled]);

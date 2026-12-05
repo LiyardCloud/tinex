@@ -56,6 +56,19 @@ export const INVALIDATES = {
   undoImport: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],
 
   updateSettings: ['userSettings'],
+
+  /** Settings · Danger zone: transactions and transfers, balances back to the start, import hashes and history. */
+  deleteAllTransactions: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],
+  /** Settings · Danger zone: every entity; categories come back as the defaults, the active preset is cleared. */
+  deleteAllData: [
+    'transactions', 'accounts', 'categories', 'tags', 'budgets', 'scheduledTransactions',
+    'wishlists', 'wishlistItems', 'importedTransactions', 'importBatches', 'userSettings',
+  ],
+  /** Settings · Restore from backup: everything replaced, base currency and number format included. */
+  restoreBackup: [
+    'transactions', 'accounts', 'categories', 'tags', 'budgets', 'scheduledTransactions',
+    'wishlists', 'wishlistItems', 'importedTransactions', 'importBatches', 'userSettings',
+  ],
 } as const satisfies Record<string, readonly EntityKey[]>;
 
 export type MutationName = keyof typeof INVALIDATES;

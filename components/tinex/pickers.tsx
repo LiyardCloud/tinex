@@ -1,6 +1,9 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
+import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { CURRENCIES } from "@/core/models";
 import { accountColor, accountIcon, iconByName } from "@/lib/icons";
 import { currencySymbol } from "@/lib/prefs";
 import type { AccountView as Account, CategoryView as Category, Currency } from "@/lib/view-types";
@@ -190,4 +193,36 @@ export const parseAmount = (s: string) => {
 
 export function accountById<A extends { id: string }>(accounts: A[], id: string): A {
   return accounts.find((a) => a.id === id) ?? accounts[0];
+}
+
+const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
+
+/** Currency: UAH / USD / EUR as segments, the rest under «More» (account dialog, Settings base currency). */
+export function CurrencyPicker({ value, onChange, label = "Currency" }: { value: Currency; onChange: (c: Currency) => void; label?: string }) {
+  const others = CURRENCIES.map((c) => c.value).filter((c) => !MAIN_CURRENCIES.includes(c));
+  const other = !MAIN_CURRENCIES.includes(value);
+  return (
+    <SegmentedControl className="w-full" aria-label={label}>
+      {MAIN_CURRENCIES.map((c) => (
+        <SegmentedControlItem key={c} className="flex-1" data-checked={value === c ? "" : undefined} aria-pressed={value === c} onClick={() => onChange(c)}>
+          {c}
+        </SegmentedControlItem>
+      ))}
+      <Menu>
+        <MenuTrigger render={<SegmentedControlItem className="flex-1" data-checked={other ? "" : undefined} aria-pressed={other} />} aria-label="Other currency">
+          {other ? value : "More"}
+          <ChevronDown className="size-3.5 opacity-60" />
+        </MenuTrigger>
+        <MenuPopup align="end">
+          <MenuRadioGroup value={value} onValueChange={(c) => onChange(c as Currency)}>
+            {others.map((c) => (
+              <MenuRadioItem key={c} value={c}>
+                {c}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuPopup>
+      </Menu>
+    </SegmentedControl>
+  );
 }

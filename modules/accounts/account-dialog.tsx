@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, ChevronDown, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -16,20 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { toastManager } from "@/components/ui/toast";
 import { FormActions, FormLabel } from "@/components/tinex/form-actions";
-import { AmountInput, OptionCards, parseAmount } from "@/components/tinex/pickers";
-import { type Account, type AccountType, type Currency, CURRENCIES } from "@/core/models";
+import { AmountInput, CurrencyPicker, OptionCards, parseAmount } from "@/components/tinex/pickers";
+import { type Account, type AccountType, type Currency } from "@/core/models";
 import { useConvertAccount, useCreateAccount, useDeleteAccount, useSetDefaultAccount, useUpdateAccount } from "@/hooks/data";
 import { ACCOUNT_TYPE_ICON, ACCOUNT_TYPE_LABEL } from "@/lib/icons";
 import { accountBalance, accountConversion, accountUsage, conv, type FinanceData, round2 } from "@/modules/finance";
 
 const TYPES: AccountType[] = ["bank", "cash", "credit_card", "investment", "other"];
-/** The three the prototype shows as a switch; the rest sit behind «More». */
-const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
 const COLORS = ["#6366f1", "#10b981", "#0ea5e9", "#a855f7", "#ec4899", "#64748b"];
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -187,9 +183,6 @@ function AccountForm({
       });
   };
 
-  const others = CURRENCIES.map((c) => c.value).filter((c) => !MAIN_CURRENCIES.includes(c));
-  const other = !MAIN_CURRENCIES.includes(v.currency);
-
   return (
     <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
       <Field>
@@ -204,31 +197,7 @@ function AccountForm({
 
       <div>
         <FormLabel>Currency</FormLabel>
-        <SegmentedControl className="w-full">
-          {MAIN_CURRENCIES.map((c) => (
-            <SegmentedControlItem key={c} className="flex-1" data-checked={v.currency === c ? "" : undefined} aria-pressed={v.currency === c} onClick={() => pickCurrency(c)}>
-              {c}
-            </SegmentedControlItem>
-          ))}
-          <Menu>
-            <MenuTrigger
-              render={<SegmentedControlItem className="flex-1" data-checked={other ? "" : undefined} aria-pressed={other} />}
-              aria-label="Other currency"
-            >
-              {other ? v.currency : "More"}
-              <ChevronDown className="size-3.5 opacity-60" />
-            </MenuTrigger>
-            <MenuPopup align="end">
-              <MenuRadioGroup value={v.currency} onValueChange={(c) => pickCurrency(c as Currency)}>
-                {others.map((c) => (
-                  <MenuRadioItem key={c} value={c}>
-                    {c}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </MenuPopup>
-          </Menu>
-        </SegmentedControl>
+        <CurrencyPicker value={v.currency} onChange={pickCurrency} />
         {converting && (
           <p className="mt-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
             {plural(items, "transaction")} will be converted from {account.currency} to {v.currency} at today&apos;s rate ({rateLabel(data, account.currency, v.currency)}). This can&apos;t be undone.

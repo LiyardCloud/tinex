@@ -161,6 +161,14 @@ export class ImportBatchRepository {
     return txs.docs.length;
   }
 
+  /** Removes every import batch of the user (Settings → Delete all transactions / Delete all data). Transactions stay. */
+  async deleteAllForUser(userId: string): Promise<void> {
+    const snap = await getDocs(query(collection(db, this.collectionName), where('userId', '==', userId)));
+    for (let i = 0; i < snap.docs.length; i += DELETES_PER_COMMIT) {
+      await this.commit(snap.docs.slice(i, i + DELETES_PER_COMMIT).map((d) => (b) => b.delete(d.ref)));
+    }
+  }
+
   private async commit(ops: Op[]): Promise<void> {
     const b = writeBatch(db);
     ops.forEach((op) => op(b));

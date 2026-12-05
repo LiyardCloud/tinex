@@ -22,6 +22,8 @@ export interface ConfirmOptions {
   destructive?: boolean;
   /** The confirm button stays disabled until this exact text is typed (bulk deletions). */
   typeToConfirm?: string;
+  /** Extra button between Cancel and confirm that keeps the dialog open (e.g. «Export backup first»). */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
@@ -52,7 +54,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     setOptions(null);
   };
 
-  const blocked = !!options?.typeToConfirm && typed !== options.typeToConfirm;
+  const blocked = !!options?.typeToConfirm && typed.trim().toLowerCase() !== options.typeToConfirm.toLowerCase();
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -73,6 +75,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           )}
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="ghost" />}>Cancel</AlertDialogClose>
+            {options?.secondaryAction && (
+              <Button variant="outline" onClick={options.secondaryAction.onClick}>
+                {options.secondaryAction.label}
+              </Button>
+            )}
             <Button variant={options?.destructive ? "destructive" : "default"} disabled={blocked} onClick={() => finish(true)}>
               {options?.confirmLabel ?? "Confirm"}
             </Button>
