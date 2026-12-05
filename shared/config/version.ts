@@ -22,6 +22,7 @@ export interface ChangelogEntry {
     type: "feature" | "improvement" | "fix" | "breaking";
     text: string;
     title?: string; // Short bold line above the text in "What's New" (optional)
+    icon?: "home" | "add" | "transfer" | "runway"; // Icon tile in "What's New" (optional; default by type)
     isHighlight?: boolean; // Show in "What's New" popup
   }[];
 }
@@ -40,10 +41,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-05",
     title: "Tinex 2.0 — a new look",
     changes: [
-      { type: "feature", title: "A calmer Home", text: "Balance, runway and only what needs attention. Transactions moved to their own page.", isHighlight: true },
-      { type: "improvement", title: "One Add for everything", text: "Expense, income and transfer in one dialog. Press N on desktop.", isHighlight: true },
-      { type: "improvement", title: "Transfers in two currencies", text: "Enter what you sent and what arrived — the loss on the rate is shown.", isHighlight: true },
-      { type: "feature", title: "Runway", text: "How many months your money lasts at your usual spending.", isHighlight: true },
+      { type: "feature", title: "A calmer Home", icon: "home", text: "Balance, runway and only what needs attention. Transactions moved to their own page.", isHighlight: true },
+      { type: "improvement", title: "One Add for everything", icon: "add", text: "Expense, income and transfer in one dialog. Press N on desktop.", isHighlight: true },
+      { type: "improvement", title: "Transfers in two currencies", icon: "transfer", text: "Enter what you sent and what arrived — the loss on the rate is shown.", isHighlight: true },
+      { type: "feature", title: "Runway", icon: "runway", text: "How many months your money lasts at your usual spending.", isHighlight: true },
       { type: "improvement", text: "New design on every screen: dark and light themes, desktop sidebar, phone bottom bar" },
       { type: "improvement", text: "Transactions: filters in the address bar, day totals, summary and spending by category" },
       { type: "improvement", text: "Accounts: Available and Savings, archive instead of delete, change currency with the history converted" },

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bug, type LucideIcon, RefreshCw, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Bug, Gauge, LayoutDashboard, type LucideIcon, PlusCircle, RefreshCw, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { useUpdateSettings, useUserSettingsQuery } from "@/hooks/data";
@@ -17,6 +17,16 @@ const CHANGE_LOOK: Record<ChangeType, { icon: LucideIcon; color: string; tag: st
   improvement: { icon: TrendingUp, color: "var(--income)", tag: "Improved" },
   fix: { icon: Bug, color: "var(--warning)", tag: "Fixed" },
   breaking: { icon: RefreshCw, color: "var(--expense)", tag: "Changed" },
+};
+
+type ChangeIcon = NonNullable<ChangelogEntry["changes"][number]["icon"]>;
+
+/** Icon tiles a highlighted change can ask for (`icon` in CHANGELOG); others get their type's tile. */
+const CHANGE_ICON: Record<ChangeIcon, { icon: LucideIcon; color: string }> = {
+  home: { icon: LayoutDashboard, color: "var(--primary)" },
+  add: { icon: PlusCircle, color: "var(--income)" },
+  transfer: { icon: ArrowLeftRight, color: "var(--saving)" },
+  runway: { icon: Gauge, color: "var(--warning)" },
 };
 
 const latest = (): ChangelogEntry | null => CHANGELOG[0] ?? null;
@@ -94,9 +104,10 @@ export function WhatsNew() {
           <ul className="flex flex-col gap-4">
             {items.map((c) => {
               const look = CHANGE_LOOK[c.type] ?? CHANGE_LOOK.feature;
+              const tile = (c.icon && CHANGE_ICON[c.icon]) || look;
               return (
                 <li key={c.text} className="flex gap-3">
-                  <IconTile icon={look.icon} color={look.color} size="sm" />
+                  <IconTile icon={tile.icon} color={tile.color} size="sm" />
                   <div className="min-w-0">
                     {c.title ? (
                       <>
