@@ -17,7 +17,7 @@ import { categoryAverage, type FinanceBudget, type FinanceData } from "@/modules
 import { BUDGET_PERIOD_LABEL } from "./budget-row";
 
 const PERIODS: FinanceBudget["period"][] = ["month", "week"];
-const CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
+const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
 
 const errorToast = (title: string, retry: () => void) =>
   toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
@@ -86,11 +86,13 @@ function BudgetForm({
     const taken = new Set(data.budgets.filter((b) => b.id !== budget?.id).map((b) => b.categoryId));
     return data.categories.filter((c) => c.type === "expense" && !data.transferCategoryIds.has(c.id) && !taken.has(c.id));
   }, [data, budget]);
+  // The three main ones plus the base and the budget's own currency, when those are something else.
+  const currencies = useMemo(() => [...new Set([...MAIN_CURRENCIES, base, ...(budget ? [budget.currency] : [])])], [base, budget]);
   const start = useMemo(
     () => ({
       categoryId: budget?.categoryId ?? categoryId ?? null,
       period: budget?.period ?? ("month" as FinanceBudget["period"]),
-      currency: budget?.currency ?? (CURRENCIES.includes(base) ? base : "UAH"),
+      currency: budget?.currency ?? base,
       limit: budget ? String(budget.limit) : "",
     }),
     [budget, categoryId, base],
@@ -185,7 +187,7 @@ function BudgetForm({
               v.categoryId && "No spending here in the last 3 months."
             )}
           </p>
-          <Segmented options={CURRENCIES.map((c) => [c, c])} value={v.currency} onChange={(currency) => set({ currency })} small />
+          <Segmented options={currencies.map((c) => [c, c])} value={v.currency} onChange={(currency) => set({ currency })} small />
         </div>
       </div>
 

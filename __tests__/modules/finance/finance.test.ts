@@ -3,6 +3,7 @@ import {
   accountBalance,
   balancesBase,
   budgetState,
+  budgetsSummary,
   buildFeed,
   buildFinanceData,
   type FinanceInput,
@@ -232,6 +233,12 @@ describe('budgetState', () => {
       budgets: [budget(100, { id: 'd', period: 'day' as Budget['period'] }), budget(1200, { id: 'y', period: 'year' as Budget['period'] }), budget(5, { id: 'off', isActive: false })],
     });
     expect(data.budgets.map((b) => [b.id, b.period, b.limit])).toEqual([['d', 'month', 3043.75], ['y', 'month', 100]]);
+  });
+
+  it('drops budgets whose category was deleted, so totals and runway never count them', () => {
+    const data = build({ accounts, budgets: [budget(1000), budget(500, { id: 'gone', categoryId: 'deleted' })] });
+    expect(data.budgets.map((b) => b.id)).toEqual(['b']);
+    expect(budgetsSummary(data, 'UAH', now).limit).toBe(1000);
   });
 
   it('leaves analytics-excluded spending out of budgets and totals', () => {
