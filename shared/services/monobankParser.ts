@@ -81,8 +81,9 @@ function parseTransactions(data: Papa.ParseResult<unknown>['data']): ParsedTrans
         continue;
       }
 
-      // Parse amount (negative = expense, positive = income)
-      const amountValue = parseFloat(amountStr);
+      // Parse amount (negative = expense, positive = income). Only a plain dot-decimal number:
+      // parseFloat would read "-1 234,50" as -1 and import a wrong sum.
+      const amountValue = /^\s*[-+]?\d+(\.\d+)?\s*$/.test(amountStr) ? Number(amountStr) : NaN;
       if (isNaN(amountValue)) {
         console.warn(`Failed to parse amount: ${amountStr}`);
         continue;
@@ -136,8 +137,8 @@ function parseMonobankDateTime(dateTimeStr: string): Date | null {
       parseInt(second)
     );
 
-    // Validate date
-    if (isNaN(date.getTime())) {
+    // Validate date: Date rolls 31.02 over to March, so the day and month must survive
+    if (isNaN(date.getTime()) || date.getDate() !== parseInt(day) || date.getMonth() !== parseInt(month) - 1) {
       return null;
     }
 
