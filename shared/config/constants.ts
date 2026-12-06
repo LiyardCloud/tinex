@@ -48,6 +48,10 @@ export const FIREBASE_COLLECTIONS = {
   PUSH_SUBSCRIPTIONS: 'pushSubscriptions',
   /** Notifications already sent (TNX-129): one document per user and key; server-only, like PUSH_SUBSCRIPTIONS. */
   NOTIFICATION_LOG: 'notificationLog',
+  /** Bank notifications forwarded by the iPhone Shortcut (TNX-131): raw text + what it became; server-only. */
+  BANK_NOTIFICATIONS: 'bankNotifications',
+  /** «source + card → account» rules for bank notifications (TNX-131); server-only. */
+  BANK_NOTIFICATION_RULES: 'bankNotificationRules',
 } as const;
 
 export const DATE_FORMATS = {

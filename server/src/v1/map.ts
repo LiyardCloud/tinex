@@ -51,6 +51,7 @@ export const toTransaction = (d: Raw): Transaction => ({
   pairId: d.pairId,
   marketRate: d.marketRate,
   importId: d.importId,
+  notificationId: d.notificationId,
   createdAt: date(d.createdAt),
   updatedAt: date(d.updatedAt),
 });
@@ -141,6 +142,8 @@ export const transactionJson = (t: Transaction) =>
     /** Set on the two legs of a transfer: the transfer id. */
     transferId: t.pairId,
     importId: t.importId,
+    /** Auto-added from a bank notification (/v1/bank-notifications). */
+    notificationId: t.notificationId,
     sourceName: t.sourceName,
     createdAt: iso(t.createdAt),
     updatedAt: iso(t.updatedAt),
