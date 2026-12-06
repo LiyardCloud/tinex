@@ -83,7 +83,7 @@ function parseTransactions(data: Papa.ParseResult<unknown>['data']): ParsedTrans
 
       // Parse amount (negative = expense, positive = income). Only a plain dot-decimal number:
       // parseFloat would read "-1 234,50" as -1 and import a wrong sum.
-      const amountValue = /^\s*-?\d+(\.\d+)?\s*$/.test(amountStr) ? Number(amountStr) : NaN;
+      const amountValue = /^\s*[-+]?\d+(\.\d+)?\s*$/.test(amountStr) ? Number(amountStr) : NaN;
       if (isNaN(amountValue)) {
         console.warn(`Failed to parse amount: ${amountStr}`);
         continue;

@@ -48,12 +48,13 @@ describe('Monobank CSV parser', () => {
     expect(c.amount).toBe(200);
   });
 
-  it('keeps cents exactly and reads a whole number amount', () => {
+  it('keeps cents exactly and reads a whole or a «+» signed amount', () => {
     const rows = parse(csv('"01.12.2025 10:00:00","A",1,-0.01,-0.01,UAH,—,0,—,1', '"01.12.2025 10:01:00","B",1,25000,25000,UAH,—,0,—,1'));
     expect(rows.map((t) => [t.amount, t.type])).toEqual([
       [0.01, 'expense'],
       [25000, 'income'],
     ]);
+    expect(parse(csv('"01.12.2025 10:02:00","C",1,+1500.00,1500.00,UAH,—,0,—,1'))[0]).toMatchObject({ amount: 1500, type: 'income' });
   });
 
   it('reads the time to the second and keeps midnight and the last second of the year', () => {
