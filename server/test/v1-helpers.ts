@@ -32,14 +32,18 @@ export function makeApp(extra: Partial<AppDeps> = {}) {
 
 export const newUid = (tag: string) => `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-export interface Res<T = any> {
+/** Answers are read field by field in the tests; their shapes are checked by the assertions themselves. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
+
+export interface Res<T = Json> {
   status: number;
   body: T;
 }
 
 /** A caller: `api('GET', '/v1/accounts')`, `api('POST', '/v1/accounts', {...})`. */
 export function client(app: ReturnType<typeof createApp>, uid: string) {
-  return async <T = any>(method: string, path: string, body?: unknown): Promise<Res<T>> => {
+  return async <T = Json>(method: string, path: string, body?: unknown): Promise<Res<T>> => {
     const res = await app.request(path, {
       method,
       headers: { Authorization: `Bearer uid:${uid}`, 'Content-Type': 'application/json' },
