@@ -4,9 +4,22 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { APP_VERSION } from '@/shared/config/version';
 import { requireAuth, requireScopeForMethod, type AuthEnv, type VerifyIdToken } from './auth';
 import { log } from './log';
+import { DOCS_HTML, openApiSpec } from './openapi';
 import { RateLimiter } from './rate-limit';
+import { ratesSource, type RatesSource } from './rates';
 import { TokenStore } from './tokens';
+import { accountRoutes } from './v1/accounts';
+import { budgetRoutes } from './v1/budgets';
+import { categoryRoutes } from './v1/categories';
+import type { V1Deps } from './v1/deps';
+import { ApiError, errorBody } from './v1/http';
+import { scheduledRoutes } from './v1/scheduled';
+import { summaryRoutes } from './v1/summary';
 import { tokenRoutes } from './v1/tokens';
+import { transactionRoutes } from './v1/transactions';
+import { transferRoutes } from './v1/transfers';
+import { TransactionsCache } from './v1/tx-cache';
+import { wishlistRoutes } from './v1/wishlists';
 
 export interface AppDeps {
   /** Firestore, or null when the process could not create it (readiness then fails). */
@@ -20,6 +33,12 @@ export interface AppDeps {
   rateLimit?: number;
   /** Requests per minute per client address, checked before any token lookup (default 600). */
   ipRateLimit?: number;
+  /** Exchange rates for the numbers (default: provider / app / fallback table, see rates.ts). */
+  rates?: RatesSource;
+  /** The moment numbers are computed for (tests pin it). */
+  now?: () => Date;
+  /** Public address of the API for /openapi.json (default: the request's origin). */
+  publicUrl?: string;
 }
 
 /** Answers every /v1 request when Firestore is unavailable: nothing can be authorised. */
@@ -39,7 +58,18 @@ async function firestoreReady(db: Firestore | null): Promise<boolean> {
   }
 }
 
-export function createApp({ db, version, commit, startedAt = Date.now(), verifyIdToken = null, rateLimit = 120, ipRateLimit = 600 }: AppDeps): Hono {
+export function createApp({
+  db,
+  version,
+  commit,
+  startedAt = Date.now(),
+  verifyIdToken = null,
+  rateLimit = 120,
+  ipRateLimit = 600,
+  rates = ratesSource(),
+  now = () => new Date(),
+  publicUrl,
+}: AppDeps): Hono {
   const app = new Hono();
 
   app.use('*', async (c, next) => {
@@ -63,6 +93,13 @@ export function createApp({ db, version, commit, startedAt = Date.now(), verifyI
     return c.json({ status: ok ? 'ok' : 'unavailable', firestore: ok }, ok ? 200 : 503);
   });
 
+  // API description and its page: public, no data.
+  app.get('/openapi.json', (c) => {
+    c.header('Access-Control-Allow-Origin', '*');
+    return c.json(openApiSpec(publicUrl ?? new URL(c.req.url).origin));
+  });
+  app.get('/docs', (c) => c.html(DOCS_HTML));
+
   // The API is called from the browser (Settings) and from scripts. Auth is a Bearer header, never a cookie, so any
   // origin may call it: a page cannot send the user's token without having it.
   app.use('/v1/*', cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type'], allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'], maxAge: 600 }));
@@ -77,6 +114,15 @@ export function createApp({ db, version, commit, startedAt = Date.now(), verifyI
       return c.json({ uid, kind, scope });
     });
     v1.route('/tokens', tokenRoutes(tokens));
+    const deps: V1Deps = { db, rates, now, txCache: new TransactionsCache() };
+    v1.route('/summary', summaryRoutes(deps));
+    v1.route('/accounts', accountRoutes(deps));
+    v1.route('/transactions', transactionRoutes(deps));
+    v1.route('/transfers', transferRoutes(deps));
+    v1.route('/categories', categoryRoutes(deps));
+    v1.route('/budgets', budgetRoutes(deps));
+    v1.route('/scheduled', scheduledRoutes(deps));
+    v1.route('/wishlists', wishlistRoutes(deps));
     app.route('/v1', v1);
   } else {
     app.all('/v1/*', (c) => c.json({ error: 'unavailable', message: 'Server is starting, try again shortly' }, 503));
@@ -85,6 +131,7 @@ export function createApp({ db, version, commit, startedAt = Date.now(), verifyI
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint' }, 404));
 
   app.onError((err, c) => {
+    if (err instanceof ApiError) return c.json(errorBody(err), err.status);
     // Firestore out of its daily quota (RESOURCE_EXHAUSTED) or unreachable (UNAVAILABLE): not our bug, try later.
     const code = (err as { code?: unknown }).code;
     if (code === 8 || code === 14) {

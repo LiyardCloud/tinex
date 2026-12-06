@@ -144,6 +144,10 @@ await Promise.all([
 ]);
 ```
 
+#### 9. API server (`server/`, api.tinex.liyard.cloud)
+
+Hono + firebase-admin on the VPS (`scripts/deploy-server.sh`). firebase-admin bypasses the rules: handlers reach data only through `UserData` / `Ledger` (`server/src/v1/ledger.ts`), scoped to the caller's uid. Auth: `Authorization: Bearer` with a Firebase ID token (the app) or a personal API token (`tnx_…`, TNX-113). Public API `/v1` (TNX-114): CRUD for accounts, transactions, transfers, categories, budgets, scheduled, wishlists (+ items) and `/v1/summary` (Home numbers through `modules/finance`). Writes repeat the app's repository rules (balance `increment` in the same batch, `importedTransactions` cleanup, transfer pairs via `transferPairCreate` / `transferPairUpdate`, account delete cascade, category merge) — change both places together. Input: zod (`server/src/v1/schemas.ts`); every route must be in `server/src/openapi.ts` (test `v1-openapi`); docs page `/docs`. Transactions for the numbers are cached per user and refreshed with the TNX-121 change check (`server/src/v1/tx-cache.ts`). Rates: `CURRENCY_API_KEY`, else `TINEX_RATES_URL` (the app's `/api/currency`), else fallback.
+
 ### Common Pitfalls
 
 1. **CommonJS modules**: Use `require()` for `pdf-parse` and other CommonJS modules:

@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import net from 'node:net';
 
-const JEST = `npx jest -c ${process.argv[2] ?? 'server/jest.config.js'} --silent`;
+const JEST = `npx jest -c ${process.argv[2] ?? 'server/jest.config.js'} --silent ${process.argv.slice(3).join(' ')}`;
 const env = {
   ...process.env,
   // Client SDK (lib/firebase.ts): emulators and a demo project, so a missed emulator switch cannot reach production.
