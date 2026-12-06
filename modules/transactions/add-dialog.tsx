@@ -201,7 +201,10 @@ function DialogBody({
   );
 }
 
-/** Saves through the data hooks; errors offer Retry (G1), deletes offer Undo. */
+/**
+ * Saves through the data hooks; errors offer Retry (G1), deletes offer Undo. A new expense or income is saved in
+ * the background (TNX-124): the form is already empty for the next one, the dialog stays open, the toast confirms.
+ */
 function useActions(onDone: () => void) {
   const createTx = useCreateTransaction();
   const updateTx = useUpdateTransaction();
@@ -210,7 +213,7 @@ function useActions(onDone: () => void) {
   const updateTr = useUpdateTransfer();
   const deleteTr = useDeleteTransfer();
   const restore = useRestoreTransactions();
-  const busy = [createTx, updateTx, deleteTx, createTr, updateTr, deleteTr].some((m) => m.isPending);
+  const busy = [updateTx, deleteTx, createTr, updateTr, deleteTr].some((m) => m.isPending);
 
   const run = async (work: () => Promise<unknown>, ok: string | null, fail: string, retry: () => void) => {
     try {
@@ -245,7 +248,13 @@ function useActions(onDone: () => void) {
     busy,
     createTx: (data: FinanceData, p: TxPayload) => {
       const currency = data.accountById.get(p.accountId)!.currency;
-      void run(() => createTx.mutateAsync({ input: { ...p, tags: [] }, currency }), p.type === "income" ? "Income added" : "Expense added", "Couldn't add it", () => actions.createTx(data, p));
+      createTx
+        .mutateAsync({ input: { ...p, tags: [] }, currency })
+        .then(() => toastManager.add({ type: "success", title: p.type === "income" ? "Income added" : "Expense added", description: p.description }))
+        .catch((e) => {
+          console.error("Couldn't add it", e);
+          errorToast("Couldn't add it", () => actions.createTx(data, p));
+        });
     },
     updateTx: (data: FinanceData, tx: FinanceTx, p: TxPayload) => {
       const currency = data.accountById.get(p.accountId)!.currency;

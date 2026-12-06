@@ -47,6 +47,13 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "Add Tinex to Claude as a connector and ask how much you spent this month, add an expense or plan a purchase. Claude asks before it deletes anything. Settings → Connected apps has the address.",
         isHighlight: true,
       },
+      {
+        type: "improvement",
+        title: "Add several in a row",
+        icon: "add",
+        text: "After Add the form stays open and empties for the next one, keeping the account and date. The category follows the name, and the accounts and categories you use most come first.",
+        isHighlight: true,
+      },
     ],
   },
   {

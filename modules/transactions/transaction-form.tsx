@@ -9,7 +9,7 @@ import { FormActions, FormLabel, useFormSide } from "@/components/tinex/form-act
 import { accountById, AccountPicker, AmountInput, CategoryPicker, parseAmount } from "@/components/tinex/pickers";
 import { cn } from "@/lib/utils";
 import { type FinanceData, type FinanceTx, pickableCategories } from "@/modules/finance";
-import { pickerAccounts, splitDate, startAccountId } from "./form-logic";
+import { byUsage, categoryForName, pickerAccounts, splitDate, startAccountId, usageCounts } from "./form-logic";
 
 export type TxKind = "expense" | "income";
 
@@ -27,6 +27,8 @@ export interface TxPayload {
  * Order (I2): amount → name → date/time → account → category. No tags, merchant, notes or fee.
  * Desktop: amount, name, date left; account and category in the side panel, tops aligned (I4/I6).
  * The type comes from the dialog switch. Edit saves only on Save.
+ * Add (TNX-124): the category follows the name until the person picks one; accounts and categories most used in the
+ * last 30 days come first; after Add the form empties for the next entry, keeping account, date and time.
  */
 export function TransactionForm({
   data,
@@ -52,7 +54,9 @@ export function TransactionForm({
   /** Type switch from the dialog, the first row of the left column. */
   switcher?: React.ReactNode;
 }) {
-  const accounts = useMemo(() => pickerAccounts(data, undefined, [initial?.accountId]), [data, initial?.accountId]);
+  // Counted once per open: the order must not shift between entries of a series.
+  const [usage] = useState(() => usageCounts(data.transactions));
+  const accounts = useMemo(() => byUsage(pickerAccounts(data, undefined, [initial?.accountId]), usage), [data, initial?.accountId, usage]);
   // The form starts once per open (the dialog remounts it with a new key).
   const [start] = useState(() => ({
     kind: initial?.type ?? kind,
@@ -64,13 +68,25 @@ export function TransactionForm({
   }));
   const [v, setV] = useState(start);
   const set = (patch: Partial<typeof v>) => setV((s) => ({ ...s, ...patch }));
+  // A category the person picked stays; until then (new entries only) it follows the name.
+  const [picked, setPicked] = useState(!!initial);
+  // Entries added in this open dialog: a new key remounts the amount field, which focuses it.
+  const [added, setAdded] = useState(0);
+  const pickable = useMemo(() => pickableCategories(data.categories), [data.categories]);
+  const guess = (name: string, k: TxKind) => categoryForName(data.transactions, pickable.filter((c) => c.type === k), name, k);
   useEffect(() => {
-    setV((s) => (s.kind === kind ? s : { ...s, kind, categoryId: null }));
+    setV((s) => (s.kind === kind ? s : { ...s, kind, categoryId: initial ? null : guess(s.name, kind) }));
+    if (!initial) setPicked(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a switch of the type re-guesses
   }, [kind]);
+  const setName = (name: string) => {
+    // Not picked by hand: the category is the guess, or none once the name stops matching.
+    set(picked ? { name } : { name, categoryId: guess(name, v.kind) });
+  };
 
   const account = accountById(accounts, v.accountId);
   const amount = parseAmount(v.amount);
-  const categories = pickableCategories(data.categories).filter((c) => c.type === v.kind);
+  const categories = byUsage(pickable.filter((c) => c.type === v.kind), usage);
   const valid = amount > 0 && !!v.categoryId && !!v.date && !!v.time;
   const dirty = JSON.stringify(v) !== JSON.stringify(start);
   const formId = useId();
@@ -87,6 +103,12 @@ export function TransactionForm({
       categoryId: v.categoryId,
       date: new Date(`${v.date}T${v.time}`),
     });
+    // Add keeps the dialog open for the next entry (TNX-118): same account, date and time.
+    if (!initial) {
+      set({ amount: "", name: "", categoryId: null });
+      setPicked(false);
+      setAdded((n) => n + 1);
+    }
   };
 
   return (
@@ -96,11 +118,11 @@ export function TransactionForm({
         {switcher && <div className="order-0">{switcher}</div>}
         <div className="order-1">
           <FormLabel>Amount</FormLabel>
-          <AmountInput value={v.amount} onChange={(amount) => set({ amount })} currency={account.currency} tone={v.kind} label="" autoFocus={!initial} />
+          <AmountInput key={added} value={v.amount} onChange={(amount) => set({ amount })} currency={account.currency} tone={v.kind} label="" autoFocus={!initial} />
         </div>
         <Field className="order-2">
           <FieldLabel>Name</FieldLabel>
-          <Input autoComplete="off" placeholder="e.g. Silpo" value={v.name} onChange={(e) => set({ name: e.target.value })} />
+          <Input autoComplete="off" placeholder="e.g. Silpo" value={v.name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <div className="order-3 grid grid-cols-2 gap-3">
           <Field>
@@ -121,7 +143,14 @@ export function TransactionForm({
         </div>
         <div className="order-5">
           <FormLabel>Category</FormLabel>
-          <CategoryPicker categories={categories} value={v.categoryId} onChange={(id) => set({ categoryId: id })} />
+          <CategoryPicker
+            categories={categories}
+            value={v.categoryId}
+            onChange={(id) => {
+              setPicked(true);
+              set({ categoryId: id });
+            }}
+          />
         </div>
       </div>
 
