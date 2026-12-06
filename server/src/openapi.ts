@@ -388,7 +388,7 @@ export function openApiSpec(serverUrl: string) {
           operationId: 'summary',
           summary: 'The numbers on Home',
           description: 'Available and Total, account balances now, income and spending of the period (this month by default, server time zone UTC), budgets, Runway — computed as Home computes them.',
-          parameters: [queryParam('from', str(), 'Period start (with `to`)'), queryParam('to', str(), 'Period end, exclusive'), queryParam('currency', currency, 'Default: your base currency')],
+          parameters: [queryParam('from', str(), 'Period start (with `to`)'), queryParam('to', str(), 'Period end, exclusive: `to=2027-01-01` for all of December 2026'), queryParam('currency', currency, 'Default: your base currency')],
           responses: { 200: json(ref('Summary')), ...errors(400, 401, 429) },
         },
       },
@@ -423,12 +423,12 @@ export const DOCS_HTML = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Tinex API</title>
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css" integrity="sha384-wxLW6kwyHktdDGr6Pv1zgm/VGJh99lfUbzSn6HNHBENZlCN7W602k9VkGdxuFvPn" crossorigin="anonymous" />
 <style>body{margin:0;background:#fff}</style>
 </head>
 <body>
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js" integrity="sha384-wmyclcVGX/WhUkdkATwhaK1X1JtiNrr2EoYJ+diV3vj4v6OC5yCeSu+yW13SYJep" crossorigin="anonymous"></script>
 <script>
 window.onload = () => {
   window.ui = SwaggerUIBundle({ url: '/openapi.json', dom_id: '#swagger-ui', deepLinking: true, tryItOutEnabled: true, displayRequestDuration: true });

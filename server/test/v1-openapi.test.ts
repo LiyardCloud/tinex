@@ -42,6 +42,8 @@ describe('OpenAPI', () => {
     const html = await res.text();
     expect(html).toContain("url: '/openapi.json'");
     expect(html).toMatch(/swagger-ui-dist@\d+\.\d+\.\d+\/swagger-ui-bundle\.js/);
+    // The page takes a token: the CDN files must match their hashes.
+    expect(html.match(/integrity="sha384-[A-Za-z0-9+/=]{64}"/g)).toHaveLength(2);
   });
 
   it('the server url keeps the scheme the client used behind the proxy', async () => {

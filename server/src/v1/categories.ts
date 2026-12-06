@@ -18,6 +18,8 @@ const systemConflict = () => conflict('system_category', 'Transfer In / Out belo
 
 /** Names are unique per kind, ignoring case (the category dialog's check). */
 async function assertFreeName(ledger: Ledger, name: string, type: string, except?: string) {
+  // Transfers are found by these names: a user category with one would turn its transactions into transfers.
+  if (isTransferCategory({ name: name.trim() })) throw conflict('reserved_name', `«${name.trim()}» is reserved for transfers`);
   const taken = (await ledger.categories()).some((c) => c.id !== except && c.type === type && c.name.trim().toLowerCase() === name.trim().toLowerCase());
   if (taken) throw conflict('duplicate_name', `There is already an ${type} category «${name}»`);
 }

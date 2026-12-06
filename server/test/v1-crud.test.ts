@@ -202,6 +202,9 @@ describe('/v1/categories', () => {
     const dup = await api('POST', '/v1/categories', { name: ' food ', type: 'expense' });
     expect(dup.status).toBe(409);
     expect(dup.body.error).toBe('duplicate_name');
+    // Transfers are found by name: a user category can't take it.
+    expect((await api('POST', '/v1/categories', { name: 'Transfer Out', type: 'expense' })).body.error).toBe('reserved_name');
+    expect((await api('PATCH', `/v1/categories/${food.id}`, { name: 'Transfer In ' })).body.error).toBe('reserved_name');
     expect((await api('POST', '/v1/categories', { name: 'Food', type: 'income' })).status).toBe(201);
     expect((await api('GET', `/v1/categories/${salary.id}`)).body.name).toBe('Salary');
     expect((await api('GET', '/v1/categories')).body.data.length).toBe(3);
