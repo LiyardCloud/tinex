@@ -12,7 +12,7 @@
  * - PATCH: Bug fixes, small improvements
  */
 
-export const APP_VERSION = "2.0.0";
+export const APP_VERSION = "2.0.1";
 
 export interface ChangelogEntry {
   version: string;
@@ -36,6 +36,19 @@ export interface ChangelogEntry {
  * 3. Mark important changes with isHighlight: true
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2.0.1",
+    date: "2026-12-06",
+    title: "Lighter on your data",
+    changes: [
+      {
+        type: "improvement",
+        title: "Fewer reloads",
+        text: "Saving, editing or deleting a transaction no longer loads your whole history again, and switching screens uses what is already loaded.",
+        isHighlight: true,
+      },
+    ],
+  },
   {
     version: "2.0.0",
     date: "2026-12-05",
