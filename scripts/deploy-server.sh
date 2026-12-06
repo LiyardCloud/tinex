@@ -2,8 +2,9 @@
 # Deploy the Tinex API server to the VPS over SSH (no CI).
 #
 #   scripts/deploy-server.sh            build, upload a release, switch, restart, check /health; roll back on failure
-#   scripts/deploy-server.sh --setup    one-time: user, dirs, env file, systemd unit, nginx vhost, TLS certificate
-#   scripts/deploy-server.sh --status   service state, current release, /health and /ready on the server
+#   scripts/deploy-server.sh --setup    one-time: user, dirs, env file, systemd units, nginx vhost, TLS certificate
+#   scripts/deploy-server.sh --status   service state, current release, /health and /ready, last backup
+#   scripts/deploy-server.sh --backup   run the nightly backup now (skips if today's exists) and show its log
 #
 # Env: TINEX_DEPLOY_HOST (default root@ssh.liyard.cloud).
 # The service-account key is never uploaded by this script: put it on the server yourself at
@@ -22,7 +23,8 @@ say() { printf '\033[1m%s\033[0m\n' "$*"; }
 
 setup() {
   say "Setup on $HOST"
-  scp -q "$ROOT/server/deploy/tinex-server.service" "$ROOT/server/deploy/nginx.conf" "$ROOT/server/deploy/nginx-http.conf" \
+  scp -q "$ROOT/server/deploy/tinex-server.service" "$ROOT/server/deploy/tinex-backup.service" "$ROOT/server/deploy/tinex-backup.timer" \
+    "$ROOT/server/deploy/nginx.conf" "$ROOT/server/deploy/nginx-http.conf" \
     "$ROOT/server/deploy/env.example" "$HOST:/tmp/"
   "${SSH[@]}" DOMAIN="$DOMAIN" BASE="$BASE" bash -s <<'REMOTE'
 set -euo pipefail
@@ -37,8 +39,13 @@ if [ ! -f /etc/tinex-server/env ]; then
   echo "created /etc/tinex-server/env"
 fi
 install -o root -g root -m 644 /tmp/tinex-server.service /etc/systemd/system/tinex-server.service
+# Nightly backup (TNX-117): only tinex-server reads it.
+install -d -o tinex-server -g tinex-server -m 700 /var/backups/tinex
+install -o root -g root -m 644 /tmp/tinex-backup.service /etc/systemd/system/tinex-backup.service
+install -o root -g root -m 644 /tmp/tinex-backup.timer /etc/systemd/system/tinex-backup.timer
 systemctl daemon-reload
 systemctl enable tinex-server >/dev/null
+systemctl enable --now tinex-backup.timer >/dev/null
 
 if [ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
   install -m 644 /tmp/nginx.conf "/etc/nginx/sites-available/$DOMAIN"
@@ -64,7 +71,7 @@ if [ ! -f "$hook" ]; then
   printf '#!/bin/sh\n# Reload nginx so renewed webroot certificates are served.\nsystemctl reload nginx\n' > "$hook"
   chmod 755 "$hook"
 fi
-rm -f /tmp/tinex-server.service /tmp/nginx.conf /tmp/nginx-http.conf /tmp/env.example
+rm -f /tmp/tinex-server.service /tmp/tinex-backup.service /tmp/tinex-backup.timer /tmp/nginx.conf /tmp/nginx-http.conf /tmp/env.example
 [ -f /etc/tinex-server/service-account.json ] && echo "key: present" || echo "key: MISSING — put it at /etc/tinex-server/service-account.json (root:tinex-server 640)"
 REMOTE
 }
@@ -75,6 +82,16 @@ echo "service: $(systemctl is-active tinex-server)"
 echo "release: $(readlink "$BASE/current" 2>/dev/null || echo none)"
 echo "health:  $(curl -s -m 5 "http://127.0.0.1:$PORT/health" || echo down)"
 echo "ready:   $(curl -s -m 10 "http://127.0.0.1:$PORT/ready" || echo down)"
+echo "backup:  timer $(systemctl is-active tinex-backup.timer 2>/dev/null), last run $(systemctl show tinex-backup -p Result --value 2>/dev/null), next $(systemctl show tinex-backup.timer -p NextElapseUSecRealtime --value 2>/dev/null)"
+echo "latest:  $(ls -1 /var/backups/tinex/daily 2>/dev/null | tail -n 1 || echo none)"
+REMOTE
+}
+
+backup() {
+  "${SSH[@]}" bash -s <<'REMOTE'
+systemctl start tinex-backup || true
+journalctl -u tinex-backup -n 5 --no-pager -o cat
+ls -la /var/backups/tinex/daily 2>/dev/null | tail -n 5
 REMOTE
 }
 
@@ -126,6 +143,7 @@ REMOTE
 case "${1:-}" in
   --setup) setup ;;
   --status) status ;;
+  --backup) backup ;;
   "") deploy ;;
-  *) echo "Usage: $0 [--setup|--status]"; exit 2 ;;
+  *) echo "Usage: $0 [--setup|--status|--backup]"; exit 2 ;;
 esac

@@ -1,0 +1,35 @@
+# Installed by scripts/deploy-server.sh --setup into /etc/systemd/system/. Started by tinex-backup.timer (TNX-117).
+# Restore guide: server/deploy/BACKUP.md.
+[Unit]
+Description=Tinex nightly Firestore backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tinex-server
+Group=tinex-server
+WorkingDirectory=/opt/tinex-server/current
+EnvironmentFile=/etc/tinex-server/env
+Environment=NODE_ENV=production
+Environment=TINEX_BACKUP_DIR=/var/backups/tinex
+UMask=0077
+ExecStart=/usr/bin/node --enable-source-maps backup.cjs
+TimeoutStartSec=30min
+MemoryMax=768M
+Nice=10
+
+# Hardening: reads the release and the key, writes only the backup folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadOnlyPaths=/opt/tinex-server /etc/tinex-server
+ReadWritePaths=/var/backups/tinex
