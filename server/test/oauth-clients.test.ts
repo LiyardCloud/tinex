@@ -3,7 +3,7 @@ import { metadataUrl, privateAddress, redirectAllowed, validRedirectUri } from '
 
 describe('privateAddress (SSRF guard for client metadata documents)', () => {
   it('refuses this machine, private networks, link-local, CGNAT and multicast', () => {
-    for (const ip of ['127.0.0.1', '10.0.0.1', '172.16.5.4', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1', 'not-an-ip']) {
+    for (const ip of ['127.0.0.1', '10.0.0.1', '172.16.5.4', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1', '::ffff:a00:1', '::10.0.0.1', '64:ff9b::a00:1', '2002:a00:1::1', 'not-an-ip']) {
       expect([ip, privateAddress(ip)]).toEqual([ip, true]);
     }
   });

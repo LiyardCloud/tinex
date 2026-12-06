@@ -67,9 +67,11 @@ export function privateAddress(ip: string): boolean {
   const v = ip.toLowerCase();
   if (isIP(v) === 6) {
     if (v === '::' || v === '::1') return true;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
+    const mapped = /^::(?:ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(v);
     if (mapped) return privateAddress(mapped[1]);
-    return /^f[cd]/.test(v) || /^fe[89ab]/.test(v); // unique local, link-local
+    // unique local, link-local; NAT64 (64:ff9b::/96), 6to4 (2002::/16) and IPv4-compatible forms embed an IPv4
+    // address that this check can't see in hex: refuse them all, no client publishes its document there.
+    return /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || v.startsWith('64:ff9b:') || v.startsWith('2002:') || v.startsWith('::ffff:') || /^::[0-9a-f]/.test(v);
   }
   const ip4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(v);
   if (!ip4) return true; // not an address we understand: refuse

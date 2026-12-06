@@ -7,6 +7,17 @@ const nextConfig = {
   async redirects() {
     return [{ source: '/transfer-analytics', destination: '/analytics/transfers', permanent: true }];
   },
+  // The OAuth consent screen and sign-in must never sit inside another site's frame (clickjacking, RFC 6819 §4.4.1.9).
+  async headers() {
+    const noFraming = [
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+    ];
+    return [
+      { source: '/connect', headers: noFraming },
+      { source: '/auth', headers: noFraming },
+    ];
+  },
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
