@@ -8,6 +8,8 @@ export interface ServerConfig {
   emulator: boolean;
   version: string;
   commit: string;
+  /** Public address of the API (OAuth issuer, MCP resource, /openapi.json); unset: taken from the request. */
+  publicUrl?: string;
 }
 
 export function readConfig(env: Record<string, string | undefined> = process.env): ServerConfig {
@@ -26,5 +28,6 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     emulator,
     version: env.TINEX_SERVER_VERSION ?? 'dev',
     commit: env.TINEX_SERVER_COMMIT ?? 'dev',
+    publicUrl: env.TINEX_PUBLIC_URL || undefined,
   };
 }

@@ -123,7 +123,8 @@ export function createApp({
     const tokens = new TokenStore(db);
     const ipLimiter = new RateLimiter(ipRateLimit, 60_000);
     const oauth = new OAuthStore(db);
-    app.route('/', oauthRoutes({ store: oauth, clients: new ClientRegistry(db, clientFetch, clientResolve), appUrl, publicUrl, ipLimiter }));
+    // OAuth has its own per-address budget: a client connecting must not eat into the API's.
+    app.route('/', oauthRoutes({ store: oauth, clients: new ClientRegistry(db, clientFetch, clientResolve), appUrl, publicUrl, ipLimiter: new RateLimiter(ipRateLimit, 60_000) }));
 
     const mcp = new Hono<OAuthEnv>();
     mcp.use('*', requireOAuth({ store: oauth, publicUrl }));

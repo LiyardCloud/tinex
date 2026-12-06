@@ -27,6 +27,27 @@ export const METADATA_MAX_BYTES = 10 * 1024;
 const CACHE_MS = 60 * 60 * 1000;
 const NAME_MAX = 100;
 
+const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
+
+/**
+ * Is `asked` one of the client's redirect addresses? Exact match, except that an http loopback address matches on
+ * any port: native apps pick a free port on each run (OAuth 2.1 §8.4.2).
+ */
+export function redirectAllowed(registered: string[], asked: string): boolean {
+  if (registered.includes(asked)) return true;
+  let a: URL;
+  try {
+    a = new URL(asked);
+  } catch {
+    return false;
+  }
+  if (a.protocol !== 'http:' || !LOOPBACK.includes(a.hostname) || a.hash) return false;
+  return registered.some((r) => {
+    const u = new URL(r);
+    return u.protocol === 'http:' && u.hostname === a.hostname && u.pathname === a.pathname && u.search === a.search;
+  });
+}
+
 /** https anywhere, or http on this machine only (native apps' loopback redirect, OAuth 2.1 §8.4.2). No fragments. */
 export function validRedirectUri(raw: unknown): raw is string {
   if (typeof raw !== 'string' || raw.length > 2000) return false;
@@ -38,7 +59,7 @@ export function validRedirectUri(raw: unknown): raw is string {
   }
   if (u.hash || u.username || u.password) return false;
   if (u.protocol === 'https:') return true;
-  return u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  return u.protocol === 'http:' && LOOPBACK.includes(u.hostname);
 }
 
 /** Addresses a metadata fetch must never reach: this machine, private networks, link-local, CGNAT (SSRF guard). */

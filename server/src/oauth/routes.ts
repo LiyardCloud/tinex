@@ -5,7 +5,7 @@ import type { ApiTokenScope, OAuthConsentRequest } from '@/core/models';
 import { requireFirebaseCaller, type AuthEnv } from '../auth';
 import { log } from '../log';
 import type { RateLimiter } from '../rate-limit';
-import type { ClientRegistry } from './clients';
+import { redirectAllowed, type ClientRegistry } from './clients';
 import { validChallenge, validVerifier } from './pkce';
 import { OAuthError, looksLikeOAuthAccessToken, scopeOf, type OAuthStore } from './store';
 
@@ -114,7 +114,7 @@ export function oauthRoutes(deps: OAuthDeps): Hono {
     const client = found.client;
     // Without redirect_uri only a client with a single address is unambiguous (OAuth 2.1 §2.3.1).
     const redirectUri = q.redirect_uri ?? (client.redirectUris.length === 1 ? client.redirectUris[0] : '');
-    if (!client.redirectUris.includes(redirectUri)) return errorPage(c, 'The redirect address is not registered for this app.');
+    if (!redirectAllowed(client.redirectUris, redirectUri)) return errorPage(c, 'The redirect address is not registered for this app.');
 
     // From here on errors go back to the client.
     const back = (error: string, description: string) => {
