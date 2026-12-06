@@ -47,8 +47,11 @@ function offsetAt(tz: string, at: number): number {
 }
 
 /** The instant of midnight in `tz` on a calendar day; month and day may overflow (`Date.UTC` rules). */
-export function zonedMidnight(tz: string, y: number, m: number, d: number): Date {
-  const wall = Date.UTC(y, m, d);
+export const zonedMidnight = (tz: string, y: number, m: number, d: number): Date => zonedTime(tz, y, m, d, 0);
+
+/** The instant when the wall clock in `tz` shows `h`:00 on a calendar day (month and day may overflow). */
+export function zonedTime(tz: string, y: number, m: number, d: number, h: number): Date {
+  const wall = Date.UTC(y, m, d, h);
   let at = wall - offsetAt(tz, wall);
   // Near a DST switch the offset at the guess differs from the offset at the answer: correct once.
   const again = wall - offsetAt(tz, at);

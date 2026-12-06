@@ -69,6 +69,12 @@ export class PushStore {
       .sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
   }
 
+  /** Everyone with at least one device: the people a notification check looks at (reads only `userId`, one read per device). */
+  async users(): Promise<{ uids: string[]; devices: number }> {
+    const snap = await this.col.select('userId').get();
+    return { uids: [...new Set(snap.docs.map((d) => d.get('userId') as string).filter(Boolean))], devices: snap.size };
+  }
+
   /** Saves this device for `uid`; past MAX_DEVICES the oldest other devices are dropped. Returns the id. */
   async save(uid: string, input: PushSubscriptionInput, now = new Date()): Promise<string> {
     const id = subscriptionId(input.endpoint);

@@ -5,6 +5,11 @@ import { readConfig } from './config';
 import { getAuth } from 'firebase-admin/auth';
 import { adminApp, firestore } from './firebase';
 import { log } from './log';
+import { Notifier, startNotifySchedule } from './notify/run';
+import { webPushSender } from './push/send';
+import { PushStore } from './push/store';
+import { ratesSource } from './rates';
+import { TransactionsCache } from './v1/tx-cache';
 
 const cfg = readConfig();
 let db: Firestore | null = null;
@@ -16,9 +21,14 @@ try {
 
 // Firebase ID tokens: signature, expiry and project are checked by firebase-admin (the Auth emulator in dev).
 const verifyIdToken = db ? (token: string) => getAuth(adminApp(cfg)).verifyIdToken(token) : null;
-const app = createApp({ db, version: cfg.version, commit: cfg.commit, verifyIdToken, publicUrl: cfg.publicUrl, vapid: cfg.vapid });
+const rates = ratesSource();
+const txCache = new TransactionsCache();
+const app = createApp({ db, version: cfg.version, commit: cfg.commit, verifyIdToken, publicUrl: cfg.publicUrl, vapid: cfg.vapid, rates, txCache });
+// Notification checks at 09:00, 14:00 and 20:00 Kyiv (TNX-129): only with push keys; TINEX_NOTIFY=off stops them.
+const notify = db && cfg.vapid && process.env.TINEX_NOTIFY !== 'off';
+if (db && cfg.vapid && notify) startNotifySchedule(new Notifier({ db, store: new PushStore(db), send: webPushSender(cfg.vapid), rates, txCache }));
 const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port }, (info) => {
-  log('info', 'listening', { host: cfg.host, port: info.port, version: cfg.version, commit: cfg.commit, emulator: cfg.emulator, push: Boolean(cfg.vapid) });
+  log('info', 'listening', { host: cfg.host, port: info.port, version: cfg.version, commit: cfg.commit, emulator: cfg.emulator, push: Boolean(cfg.vapid), notify: Boolean(notify) });
 });
 
 const stop = (signal: string) => {

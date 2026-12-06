@@ -18,7 +18,7 @@ import { FIREBASE_COLLECTIONS as C } from '@/shared/config/constants';
 import { UserData } from '../user-data';
 import { badRequest, notFound } from './http';
 import { toAccount, toBudget, toCategory, toScheduled, toTransaction } from './map';
-import type { TransactionsCache } from './tx-cache';
+import type { ReadCost, TransactionsCache } from './tx-cache';
 
 /** Firestore allows 500 writes per batch. */
 const BATCH_SIZE = 450;
@@ -106,15 +106,17 @@ export class Ledger {
   }
 
   /** Everything modules/finance needs, read as the app's query hooks read it (useFinanceData). */
-  async financeInput(rates: Record<string, number>, cache: TransactionsCache, now = new Date()): Promise<FinanceInput & { baseCurrency: Currency }> {
+  async financeInput(rates: Record<string, number>, cache: TransactionsCache, now = new Date(), cost?: ReadCost): Promise<FinanceInput & { baseCurrency: Currency }> {
     const [accounts, transactions, categories, budgets, scheduled, baseCurrency] = await Promise.all([
       this.accounts(),
-      cache.get(this, now),
+      cache.get(this, now, cost),
       this.categories(),
       this.budgets(),
       this.scheduled(),
       this.baseCurrency(),
     ]);
+    // One read per document returned (an empty query bills one), plus the settings document.
+    if (cost) cost.reads += 1 + [accounts, categories, budgets, scheduled].reduce((n, l) => n + Math.max(1, l.length), 0);
     return { accounts, transactions, categories, budgets, scheduled, rates, baseCurrency };
   }
 

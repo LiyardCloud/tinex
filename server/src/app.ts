@@ -59,6 +59,8 @@ export interface AppDeps {
   vapid?: VapidConfig | null;
   /** Sends a push message (tests stub it; default: web-push with `vapid`). */
   pushSender?: PushSender;
+  /** Transactions kept between requests; the notification checks share it (default: a new one). */
+  txCache?: TransactionsCache;
 }
 
 /** Answers every /v1 request when Firestore is unavailable: nothing can be authorised. */
@@ -121,6 +123,7 @@ export function createApp({
   clientResolve,
   vapid = null,
   pushSender,
+  txCache = new TransactionsCache(),
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -177,7 +180,7 @@ export function createApp({
     v1.route('/connect', consentRoutes(oauth, publicUrl));
     v1.route('/connected-apps', connectedAppRoutes(oauth));
     v1.route('/push', pushRoutes(vapid ? { store: new PushStore(db), send: pushSender ?? webPushSender(vapid), publicKey: vapid.publicKey } : null));
-    const deps: V1Deps = { db, rates, now, txCache: new TransactionsCache() };
+    const deps: V1Deps = { db, rates, now, txCache };
     const data = dataRoutes(deps);
     v1.route('/', data);
     app.route('/v1', v1);
