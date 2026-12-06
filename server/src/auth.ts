@@ -3,6 +3,7 @@ import { createMiddleware } from 'hono/factory';
 import type { ApiTokenScope } from '@/core/models';
 import { log } from './log';
 import type { RateLimiter } from './rate-limit';
+import { looksLikeOAuthAccessToken } from './oauth/store';
 import { looksLikeApiToken, type TokenStore } from './tokens';
 
 /** Who is calling. Every handler reads data through `UserData(db, caller.uid)`, never with a uid from the request. */
@@ -39,6 +40,9 @@ export function requireAuth(deps: { tokens: TokenStore; verifyIdToken: VerifyIdT
     const match = /^Bearer\s+(\S+)$/i.exec(header);
     if (!match) return unauthorized(c);
     const token = match[1];
+
+    // OAuth tokens are issued for the MCP server only (audience check): /v1 takes API tokens and Firebase sign-ins.
+    if (looksLikeOAuthAccessToken(token)) return unauthorized(c, 'OAuth tokens work only with /mcp; use an API token here');
 
     let caller: Caller;
     if (looksLikeApiToken(token)) {

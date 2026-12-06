@@ -4,6 +4,9 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { APP_VERSION } from '@/shared/config/version';
 import { requireAuth, requireScopeForMethod, type AuthEnv, type VerifyIdToken } from './auth';
 import { log } from './log';
+import { ClientRegistry } from './oauth/clients';
+import { connectedAppRoutes, consentRoutes, MCP_PATH, oauthRoutes, publicOrigin, requireOAuth, type OAuthEnv } from './oauth/routes';
+import { OAuthStore } from './oauth/store';
 import { DOCS_HTML, openApiSpec } from './openapi';
 import { RateLimiter } from './rate-limit';
 import { ratesSource, type RatesSource } from './rates';
@@ -37,8 +40,12 @@ export interface AppDeps {
   rates?: RatesSource;
   /** The moment numbers are computed for (tests pin it). */
   now?: () => Date;
-  /** Public address of the API for /openapi.json (default: the request's origin). */
+  /** Public address of the API for /openapi.json and the OAuth issuer (default: the request's origin). */
   publicUrl?: string;
+  /** The Tinex app, where /connect asks for consent (default TINEX_APP_URL, else production). */
+  appUrl?: string;
+  /** Fetches OAuth client metadata documents (tests stub it). */
+  clientFetch?: typeof fetch;
 }
 
 /** Answers every /v1 request when Firestore is unavailable: nothing can be authorised. */
@@ -69,6 +76,8 @@ export function createApp({
   rates = ratesSource(),
   now = () => new Date(),
   publicUrl,
+  appUrl = process.env.TINEX_APP_URL || 'https://tinex-iota.vercel.app',
+  clientFetch = fetch,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -96,11 +105,7 @@ export function createApp({
   // API description and its page: public, no data.
   app.get('/openapi.json', (c) => {
     c.header('Access-Control-Allow-Origin', '*');
-    // Behind nginx the request reaches us as http: the scheme the client used comes in X-Forwarded-Proto.
-    const url = new URL(c.req.url);
-    const proto = c.req.header('x-forwarded-proto')?.split(',')[0].trim();
-    if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
-    return c.json(openApiSpec(publicUrl ?? url.origin));
+    return c.json(openApiSpec(publicOrigin(c, publicUrl)));
   });
   app.get('/docs', (c) => c.html(DOCS_HTML));
 
@@ -108,16 +113,31 @@ export function createApp({
   // origin may call it: a page cannot send the user's token without having it.
   app.use('/v1/*', cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type'], allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'], maxAge: 600 }));
 
+  // MCP clients run in browsers too: they must be able to read the 401 challenge.
+  app.use(MCP_PATH, cors({ origin: '*', allowHeaders: ['Authorization', 'Content-Type', 'MCP-Protocol-Version', 'Mcp-Session-Id'], allowMethods: ['GET', 'POST', 'DELETE'], exposeHeaders: ['WWW-Authenticate', 'Mcp-Session-Id'], maxAge: 600 }));
+
   if (db) {
     const tokens = new TokenStore(db);
+    const ipLimiter = new RateLimiter(ipRateLimit, 60_000);
+    const oauth = new OAuthStore(db);
+    app.route('/', oauthRoutes({ store: oauth, clients: new ClientRegistry(db, clientFetch), appUrl, publicUrl, ipLimiter }));
+
+    const mcp = new Hono<OAuthEnv>();
+    mcp.use('*', requireOAuth({ store: oauth, publicUrl }));
+    // The MCP tools arrive with TNX-116; until then a connected client learns that its token works.
+    mcp.all('/', (c) => c.json({ error: 'not_implemented', message: 'Tinex MCP tools are not available yet' }, 501));
+    app.route(MCP_PATH, mcp);
+
     const v1 = new Hono<AuthEnv>();
-    v1.use('*', requireAuth({ tokens, verifyIdToken: verifyIdToken ?? noIdTokens, limiter: new RateLimiter(rateLimit, 60_000), ipLimiter: new RateLimiter(ipRateLimit, 60_000) }));
+    v1.use('*', requireAuth({ tokens, verifyIdToken: verifyIdToken ?? noIdTokens, limiter: new RateLimiter(rateLimit, 60_000), ipLimiter }));
     v1.use('*', requireScopeForMethod);
     v1.get('/me', (c) => {
       const { uid, kind, scope } = c.var.caller;
       return c.json({ uid, kind, scope });
     });
     v1.route('/tokens', tokenRoutes(tokens));
+    v1.route('/connect', consentRoutes(oauth, publicUrl));
+    v1.route('/connected-apps', connectedAppRoutes(oauth));
     const deps: V1Deps = { db, rates, now, txCache: new TransactionsCache() };
     v1.route('/summary', summaryRoutes(deps));
     v1.route('/accounts', accountRoutes(deps));
@@ -130,6 +150,7 @@ export function createApp({
     app.route('/v1', v1);
   } else {
     app.all('/v1/*', (c) => c.json({ error: 'unavailable', message: 'Server is starting, try again shortly' }, 503));
+    app.all('/oauth/*', (c) => c.json({ error: 'temporarily_unavailable', error_description: 'Server is starting, try again shortly' }, 503));
   }
 
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint' }, 404));

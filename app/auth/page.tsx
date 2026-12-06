@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { auth } from '@/lib/firebase';
+import { safeNextPath } from '@/modules/connect/logic';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from '@/components/ui/card';
@@ -14,7 +15,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 
 /**
  * Sign in / Create account. The mode lives in the URL: `/auth` signs in, `/auth?mode=signup` creates an account
- * (the landing's «Create account»); the switch at the bottom replaces the URL.
+ * (the landing's «Create account»); the switch at the bottom replaces the URL. `?next=` (a path of this site) is
+ * where to go after signing in, e.g. back to the /connect consent screen.
  */
 export default function AuthPage() {
   return (
@@ -29,6 +31,7 @@ export default function AuthPage() {
 function AuthForm() {
   const params = useSearchParams();
   const isSignUp = params.get('mode') === 'signup';
+  const next = safeNextPath(params.get('next'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -57,7 +60,7 @@ function AuthForm() {
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
-      router.push('/');
+      router.push(next);
     } catch (err) {
       const error = err as Error;
       setError(error.message || 'Authentication failed');
@@ -73,7 +76,7 @@ function AuthForm() {
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
-      router.push('/');
+      router.push(next);
     } catch (err) {
       const error = err as Error;
       setError(error.message || 'Google sign-in failed');
@@ -84,7 +87,11 @@ function AuthForm() {
 
   const switchMode = () => {
     setError('');
-    router.replace(isSignUp ? '/auth' : '/auth?mode=signup');
+    const q = new URLSearchParams();
+    if (!isSignUp) q.set('mode', 'signup');
+    if (next !== '/') q.set('next', next);
+    const query = q.toString();
+    router.replace(query ? `/auth?${query}` : '/auth');
   };
 
   return (

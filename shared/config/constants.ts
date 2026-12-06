@@ -34,6 +34,16 @@ export const FIREBASE_COLLECTIONS = {
   SCHEDULED_TRANSACTIONS: 'scheduledTransactions',
   /** Personal API tokens (TNX-113): written and read by the Tinex server only; firestore.rules give clients no access. */
   API_TOKENS: 'apiTokens',
+  /** OAuth for the Claude connector (TNX-115): server-only, like API_TOKENS. Registered clients (RFC 7591). */
+  OAUTH_CLIENTS: 'oauthClients',
+  /** Authorization requests waiting for the person's consent on /connect (10 minutes). */
+  OAUTH_REQUESTS: 'oauthRequests',
+  /** One-time authorization codes, by SHA-256 hash (5 minutes). */
+  OAUTH_CODES: 'oauthCodes',
+  /** Connected apps: one per person and client; Disconnect deletes it with its tokens. */
+  OAUTH_GRANTS: 'oauthGrants',
+  /** Access and refresh tokens, by SHA-256 hash. */
+  OAUTH_TOKENS: 'oauthTokens',
 } as const;
 
 export const DATE_FORMATS = {

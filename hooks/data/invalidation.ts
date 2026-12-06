@@ -59,6 +59,9 @@ export const INVALIDATES = {
   /** Personal API tokens on the Tinex server (Settings). */
   createApiToken: ['apiTokens'],
   revokeApiToken: ['apiTokens'],
+  /** Apps connected through OAuth (Settings · Connected apps, the /connect consent screen). */
+  disconnectApp: ['connectedApps'],
+  answerConsent: ['connectedApps'],
 
   /** Statement import (IM1): transactions, the account balance, their hashes and the import itself. */
   importStatement: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],

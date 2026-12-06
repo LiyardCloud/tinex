@@ -4,3 +4,5 @@ export * from './mutations';
 export * from './invalidation';
 export * from './use-finance-data';
 export * from './api-tokens';
+export * from './connected-apps';
+export * from './tinex-api';
