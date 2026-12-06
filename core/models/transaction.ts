@@ -25,6 +25,8 @@ export interface Transaction {
   marketRate?: number;
   /** The statement import (`importBatches`) that added it; undoing the import deletes it. */
   importId?: string;
+  /** The bank notification it was added from (TNX-131, `bankNotifications`); set only on auto-added transactions. */
+  notificationId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +45,8 @@ export interface CreateTransactionInput {
   excludeFromAnalytics?: boolean;
   exchangeRate?: number; // Rate used at time of transfer
   fee?: number; // Transaction fee in the same currency
+  /** Auto-added from a bank notification (server only). */
+  notificationId?: string;
   pairId?: string; // Links Transfer Out ↔ Transfer In as a pair
   marketRate?: number; // Market rate at creation, Transfer Out only
   importId?: string; // Statement import that added it

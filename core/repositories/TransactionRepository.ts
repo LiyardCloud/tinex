@@ -360,6 +360,7 @@ export class TransactionRepository {
       pairId: data.pairId,
       marketRate: data.marketRate,
       importId: data.importId,
+      notificationId: data.notificationId,
       createdAt: data.createdAt?.toDate() || new Date(),
       updatedAt: data.updatedAt?.toDate() || new Date(),
     };

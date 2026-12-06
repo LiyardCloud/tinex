@@ -150,7 +150,11 @@ export class Ledger {
   /* ---------- transactions ---------- */
 
   /** Creates transactions (one, or a transfer pair) and their balance changes in one batch; ids in input order. */
-  async createTransactions(items: { input: CreateTransactionInput; currency: Currency }[]): Promise<string[]> {
+  async createTransactions(
+    items: { input: CreateTransactionInput; currency: Currency }[],
+    /** More writes for the same batch, given the new ids (the bank notification that became the transaction). */
+    extra?: (batch: WriteBatch, ids: string[]) => void,
+  ): Promise<string[]> {
     await this.assertAccounts(items.map((i) => i.input.accountId));
     const batch = this.db.batch();
     const now = Timestamp.now();
@@ -160,6 +164,7 @@ export class Ledger {
       return ref.id;
     });
     this.addBalanceChanges(batch, balanceDeltas([], items.map((i) => i.input)), now);
+    extra?.(batch, ids);
     await batch.commit();
     return ids;
   }
@@ -255,6 +260,7 @@ export class Ledger {
     if (input.fee !== undefined) doc.fee = input.fee;
     if (input.pairId !== undefined) doc.pairId = input.pairId;
     if (input.marketRate !== undefined) doc.marketRate = input.marketRate;
+    if (input.notificationId) doc.notificationId = input.notificationId;
     return doc;
   }
 

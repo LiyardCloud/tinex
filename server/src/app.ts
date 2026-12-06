@@ -19,6 +19,7 @@ import { ratesSource, type RatesSource } from './rates';
 import { TokenStore } from './tokens';
 import { accountRoutes } from './v1/accounts';
 import { analyticsRoutes } from './v1/analytics';
+import { bankNotificationRoutes } from './v1/bank-notifications';
 import { budgetRoutes } from './v1/budgets';
 import { categoryRoutes } from './v1/categories';
 import type { V1Deps } from './v1/deps';
@@ -92,6 +93,7 @@ function dataRoutes(deps: V1Deps): Hono<AuthEnv> {
   r.route('/budgets', budgetRoutes(deps));
   r.route('/scheduled', scheduledRoutes(deps));
   r.route('/wishlists', wishlistRoutes(deps));
+  r.route('/bank-notifications', bankNotificationRoutes(deps));
   return r;
 }
 
