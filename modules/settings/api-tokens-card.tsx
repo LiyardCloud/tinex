@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
 import type { ApiToken, ApiTokenScope, CreatedApiToken } from "@/core/models";
-import { useApiTokensQuery, useCreateApiToken, useRevokeApiToken } from "@/hooks/data";
+import { API_URL, useApiTokensQuery, useCreateApiToken, useRevokeApiToken } from "@/hooks/data";
 import { dateFmt } from "@/lib/date-format";
 import { SettingsRow } from "./settings-cards";
 
@@ -45,7 +45,7 @@ export function tokenHint(t: ApiToken): string {
 }
 
 /**
- * API tokens (TNX-113): personal tokens for scripts and connectors that call the Tinex API (api.tinex.liyard.cloud).
+ * API tokens (TNX-113): personal tokens for scripts and connectors that call the Tinex API (`API_URL`).
  * The list and the writes go to the Tinex server; a new token is shown once, then only its first characters.
  */
 export function ApiTokensCard() {
@@ -85,6 +85,8 @@ export function ApiTokensCard() {
         </div>
       ) : tokens.isError ? (
         <LoadError onRetry={() => void tokens.refetch()} />
+      ) : tokens.data.length === 0 ? (
+        <p className="px-4 py-3 text-muted-foreground text-xs">No tokens yet.</p>
       ) : (
         tokens.data.map((t) => (
           <SettingsRow key={t.id} title={t.name} hint={tokenHint(t)}>
@@ -199,7 +201,7 @@ function ShowToken({ token, onDone }: { token: CreatedApiToken; onDone: () => vo
         </Button>
       </div>
       <p className="text-muted-foreground text-xs">
-        Send it in the <code className="font-mono">Authorization: Bearer</code> header to api.tinex.liyard.cloud.
+        Send it in the <code className="font-mono">Authorization: Bearer</code> header to {new URL(API_URL).host}.
       </p>
       <Button type="button" size="xl" onClick={onDone}>
         Done

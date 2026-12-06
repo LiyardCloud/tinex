@@ -74,7 +74,11 @@ describe('API access', () => {
 
   it('a read token cannot write (403) and cannot manage tokens (403); a write token can write but not manage tokens', async () => {
     const read = await tokens.create(a.uid, { name: 'r', scope: 'read', expiresInDays: null });
-    expect((await call('/v1/tokens', read.token, { method: 'POST', body: '{}' })).status).toBe(403);
+    const write403 = await call('/v1/tokens', read.token, { method: 'POST', body: '{}' });
+    expect(write403.status).toBe(403);
+    // The scope check itself answers (before the «managed in the app» check).
+    expect((await write403.json()).message).toMatch(/read-only/);
+    expect((await call('/v1/tokens/x', read.token, { method: 'PATCH', body: '{}' })).status).toBe(403);
     expect((await call(`/v1/tokens/${read.id}`, read.token, { method: 'DELETE' })).status).toBe(403);
     expect((await call('/v1/tokens', read.token)).status).toBe(403);
 
@@ -122,6 +126,14 @@ describe('API access', () => {
     const third = await hit();
     expect(third.status).toBe(429);
     expect(Number(third.headers.get('Retry-After'))).toBeGreaterThan(0);
+  });
+
+  it('unknown tokens from one address are limited before any lookup', async () => {
+    const limited = createApp({ db, version: 't', commit: 't', verifyIdToken, ipRateLimit: 3 });
+    const hit = (ip: string) => limited.request('/v1/me', { headers: { Authorization: 'Bearer tnx_guess', 'X-Real-IP': ip } });
+    for (let i = 0; i < 3; i++) expect((await hit('10.0.0.1')).status).toBe(401);
+    expect((await hit('10.0.0.1')).status).toBe(429);
+    expect((await hit('10.0.0.2')).status).toBe(401);
   });
 
   it('CORS preflight is answered for the app', async () => {

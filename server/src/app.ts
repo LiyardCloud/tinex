@@ -18,6 +18,8 @@ export interface AppDeps {
   verifyIdToken?: VerifyIdToken | null;
   /** Requests per minute per caller (default 120). */
   rateLimit?: number;
+  /** Requests per minute per client address, checked before any token lookup (default 600). */
+  ipRateLimit?: number;
 }
 
 /** Answers every /v1 request when Firestore is unavailable: nothing can be authorised. */
@@ -37,7 +39,7 @@ async function firestoreReady(db: Firestore | null): Promise<boolean> {
   }
 }
 
-export function createApp({ db, version, commit, startedAt = Date.now(), verifyIdToken = null, rateLimit = 120 }: AppDeps): Hono {
+export function createApp({ db, version, commit, startedAt = Date.now(), verifyIdToken = null, rateLimit = 120, ipRateLimit = 600 }: AppDeps): Hono {
   const app = new Hono();
 
   app.use('*', async (c, next) => {
@@ -68,7 +70,7 @@ export function createApp({ db, version, commit, startedAt = Date.now(), verifyI
   if (db) {
     const tokens = new TokenStore(db);
     const v1 = new Hono<AuthEnv>();
-    v1.use('*', requireAuth({ tokens, verifyIdToken: verifyIdToken ?? noIdTokens, limiter: new RateLimiter(rateLimit, 60_000) }));
+    v1.use('*', requireAuth({ tokens, verifyIdToken: verifyIdToken ?? noIdTokens, limiter: new RateLimiter(rateLimit, 60_000), ipLimiter: new RateLimiter(ipRateLimit, 60_000) }));
     v1.use('*', requireScopeForMethod);
     v1.get('/me', (c) => {
       const { uid, kind, scope } = c.var.caller;

@@ -25,10 +25,16 @@ export const unauthorized = (c: Context, message = 'Sign in or pass a valid API 
 
 /**
  * `Authorization: Bearer <token>`: a personal API token (`tnx_…`) or a Firebase ID token. Missing, unknown, revoked
- * or expired → 401. Then the per-caller rate limit (429). Sets `caller`.
+ * or expired → 401. Rate limits (429): per address before the lookup, per caller after it. Sets `caller`.
  */
-export function requireAuth(deps: { tokens: TokenStore; verifyIdToken: VerifyIdToken; limiter: RateLimiter }): MiddlewareHandler<AuthEnv> {
+export function requireAuth(deps: { tokens: TokenStore; verifyIdToken: VerifyIdToken; limiter: RateLimiter; ipLimiter: RateLimiter }): MiddlewareHandler<AuthEnv> {
   return createMiddleware<AuthEnv>(async (c, next) => {
+    // Per address first, before any token lookup: guessing tokens must not burn the Firestore read quota.
+    // X-Real-IP is set by nginx (server/deploy/nginx.conf); the server listens on 127.0.0.1 only.
+    const ipRate = deps.ipLimiter.hit(`ip:${c.req.header('X-Real-IP') ?? 'local'}`);
+    if (!ipRate.ok) {
+      return c.json({ error: 'rate_limited', message: 'Too many requests, try again shortly' }, 429, { 'Retry-After': String(ipRate.resetIn) });
+    }
     const header = c.req.header('Authorization') ?? '';
     const match = /^Bearer\s+(\S+)$/i.exec(header);
     if (!match) return unauthorized(c);
@@ -42,7 +48,7 @@ export function requireAuth(deps: { tokens: TokenStore; verifyIdToken: VerifyIdT
         return unauthorized(c, check.reason === 'unknown' ? 'Unknown API token' : `API token ${check.reason}`);
       }
       caller = { uid: check.doc.userId, kind: 'token', scope: check.doc.scope, tokenId: check.id };
-      void deps.tokens.touch(check.id, check.doc);
+      await deps.tokens.touch(check.id, check.doc);
     } else {
       try {
         const { uid } = await deps.verifyIdToken(token);
