@@ -18,7 +18,8 @@
     "test:epic": "node --test scripts/epic/",
     "epic": "node scripts/epic.mjs",
     "server:dev": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 tsx --tsconfig tsconfig.json server/src/index.ts",
-    "server:build": "node scripts/build-server.mjs"
+    "server:build": "node scripts/build-server.mjs",
+    "test:emu": "node scripts/test-server.mjs emulator-tests/jest.config.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

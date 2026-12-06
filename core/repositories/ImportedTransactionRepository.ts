@@ -6,6 +6,7 @@ import {
   where,
   getDocs,
   Timestamp,
+  type DocumentReference,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -148,30 +149,15 @@ class ImportedTransactionRepository {
   }
 
   /**
-   * Delete imported transaction record by transaction ID
-   * Silently succeeds if no record exists (not all transactions are imported)
+   * The importedTransactions records of a transaction (for deleting them with it). Filters by owner too: the
+   * security rules only allow queries scoped to the signed-in user.
    */
-  async deleteByTransactionId(transactionId: string): Promise<void> {
-    try {
-      const q = query(
-        collection(db, COLLECTION_NAME),
-        where('transactionId', '==', transactionId)
-      );
-      const snapshot = await getDocs(q);
-
-      // Silently return if no imported transaction record exists
-      if (snapshot.empty) {
-        return;
-      }
-
-      const deletePromises = snapshot.docs.map(doc => deleteDoc(doc.ref));
-      await Promise.all(deletePromises);
-    } catch (error) {
-      // Log but don't throw - this is a cleanup operation
-      // The main transaction deletion should still succeed
-      console.warn('Error deleting imported transaction record (non-critical):', error);
-    }
+  async refsForTransaction(userId: string, transactionId: string): Promise<DocumentReference[]> {
+    const q = query(collection(db, COLLECTION_NAME), where('userId', '==', userId), where('transactionId', '==', transactionId));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map((d) => d.ref);
   }
+
 
   /**
    * Delete all imported transactions for a user

@@ -12,7 +12,7 @@
  * - PATCH: Bug fixes, small improvements
  */
 
-export const APP_VERSION = "2.0.1";
+export const APP_VERSION = "2.0.2";
 
 export interface ChangelogEntry {
   version: string;
@@ -36,6 +36,21 @@ export interface ChangelogEntry {
  * 3. Mark important changes with isHighlight: true
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2.0.2",
+    date: "2026-12-06",
+    title: "Balances you can trust",
+    changes: [
+      {
+        type: "fix",
+        title: "Balances stay right",
+        text: "A transaction and its account balance are now saved together. Adding several quickly, a failed save or a second device no longer leaves the balance off.",
+        isHighlight: true,
+      },
+      { type: "fix", text: "Deleting an imported transaction lets you import that statement row again" },
+      { type: "fix", text: "Changing an account's balance keeps what another device added in the meantime" },
+    ],
+  },
   {
     version: "2.0.1",
     date: "2026-12-06",

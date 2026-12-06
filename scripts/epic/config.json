@@ -47,6 +47,15 @@
       ]
     },
     {
+      "name": "test-emu",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "test:emu"
+      ]
+    },
+    {
       "name": "test-epic",
       "cmd": [
         "npm",

@@ -231,6 +231,7 @@ Set Firebase vars in `.env.local`. Dev fallbacks exist in `lib/firebase.ts`.
 
 - `npm test` — jest (`__tests__/**/*.test.ts`, node environment). Unit tests for pure logic: `__tests__/modules/finance/` (every calculation, plus golden numbers on the seed — `seed-golden.test.ts`, taken from the approved prototype), parsers, currency service, seed transform.
 - `npm run test:epic` — self-tests of the epic harness.
+- `npm run test:emu` — repository tests through the client SDK on the Firestore + Auth emulators (`emulator-tests/`, demo project, rules apply): atomic transaction writes and balances. `npm run test:server` — the API server tests.
 - New calculations or pure helpers come with tests in `__tests__/` next to the matching path. Screens are checked by the harness `visual` stage and in the browser on the emulator (`npm run dev:emu`).
 
 ## Styling Conventions

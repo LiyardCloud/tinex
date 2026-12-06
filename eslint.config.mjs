@@ -71,7 +71,7 @@ const eslintConfig = [
   },
   {
     // pdf-parse is CommonJS and must be loaded with require() (see CLAUDE.md, Common Pitfalls).
-    files: ["shared/services/trusteeParser.ts", "shared/services/privatParser.ts", "jest.config.js", "server/jest.config.js"],
+    files: ["shared/services/trusteeParser.ts", "shared/services/privatParser.ts", "jest.config.js", "server/jest.config.js", "emulator-tests/jest.config.js"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },

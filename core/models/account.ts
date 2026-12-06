@@ -38,6 +38,8 @@ export interface UpdateAccountInput {
   type?: AccountType;
   currency?: Currency;
   balance?: number;
+  /** Change of the stored balance, written with `increment` (not stored as a field). Wins over `balance`. */
+  balanceChange?: number;
   color?: string;
   icon?: string;
   isDefault?: boolean;
