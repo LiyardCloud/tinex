@@ -1,21 +1,27 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { type EntityKey, QUERY_KEYS } from '@/app/_providers/queryKeys';
+import type { Transaction } from '@/core/models';
+import { applyTxChange, type TxChange } from './tx-cache';
 
 /**
  * What each mutation makes stale. Declared once, explicitly: a mutation that changes money elsewhere names every
  * entity it touches (a transaction moves an account balance; a category merge rewrites transactions, scheduled
  * payments, budgets and wishlist items), so every screen shows fresh data without a reload.
+ *
+ * Single transaction and transfer writes do not list 'transactions': they patch the cached list instead
+ * (PATCHES_TRANSACTIONS, hooks/data/tx-cache.ts), because reading every transaction again after each save burnt the
+ * Firestore read quota (TNX-120). Bulk writes (imports, merges, account deletes, Danger zone) still read it again.
  */
 export const INVALIDATES = {
-  createTransaction: ['transactions', 'accounts'],
-  updateTransaction: ['transactions', 'accounts'],
+  createTransaction: ['accounts'],
+  updateTransaction: ['accounts'],
   /** Also drops its importedTransactions record (the row can be imported again). */
-  deleteTransaction: ['transactions', 'accounts', 'importedTransactions'],
-  createTransfer: ['transactions', 'accounts'],
-  updateTransfer: ['transactions', 'accounts'],
-  deleteTransfer: ['transactions', 'accounts', 'importedTransactions'],
+  deleteTransaction: ['accounts', 'importedTransactions'],
+  createTransfer: ['accounts'],
+  updateTransfer: ['accounts'],
+  deleteTransfer: ['accounts', 'importedTransactions'],
   /** Undo of a delete: the same documents created again. */
-  restoreTransactions: ['transactions', 'accounts'],
+  restoreTransactions: ['accounts'],
 
   createAccount: ['accounts'],
   updateAccount: ['accounts'],
@@ -73,20 +79,59 @@ export const INVALIDATES = {
 
 export type MutationName = keyof typeof INVALIDATES;
 
-/** Marks the mutation's entities stale and refetches them, inactive ones too (the next screen opens fresh). */
+/** Mutations that patch the cached transactions list instead of reading it again. */
+export const PATCHES_TRANSACTIONS = [
+  'createTransaction', 'updateTransaction', 'deleteTransaction',
+  'createTransfer', 'updateTransfer', 'deleteTransfer', 'restoreTransactions',
+] as const satisfies readonly MutationName[];
+
+/**
+ * Marks the mutation's entities stale and refetches them, inactive ones too (the next screen opens fresh).
+ * Import hashes are only marked stale: they are read fresh whenever a statement is opened (useImportedHashes), and
+ * reading every bank's hashes again after a delete costs one read per imported row.
+ */
 export function invalidateFor(queryClient: QueryClient, uid: string, name: MutationName): Promise<void> {
   const keys: readonly EntityKey[] = INVALIDATES[name];
   return Promise.all(
-    keys.map((k) => queryClient.invalidateQueries({ queryKey: QUERY_KEYS[k](uid), refetchType: 'all' })),
+    keys.map((k) =>
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS[k](uid), refetchType: k === 'importedTransactions' ? 'none' : 'all' }),
+    ),
   ).then(() => undefined);
 }
 
-/** Mutation options with the declared invalidation; used by every mutation hook in hooks/data. */
+/** How a write changed the cached transactions (null: unknown, read the list again). */
+export type TxPatch<TVars, TResult> = (cached: readonly Transaction[], result: TResult, vars: TVars, now: Date) => TxChange | null;
+
+/**
+ * Applies a write to the cached transactions list. No cached list yet: nothing to patch (the first read brings it).
+ * A patch that cannot tell (null) falls back to reading the list again.
+ */
+export function patchTransactions<TVars, TResult>(
+  queryClient: QueryClient,
+  uid: string,
+  patch: TxPatch<TVars, TResult>,
+  result: TResult,
+  vars: TVars,
+): Promise<void> {
+  const key = QUERY_KEYS.transactions(uid);
+  const cached = queryClient.getQueryData<Transaction[]>(key);
+  if (!cached) return Promise.resolve();
+  const change = patch(cached, result, vars, new Date());
+  if (!change) return queryClient.invalidateQueries({ queryKey: key, refetchType: 'all' });
+  queryClient.setQueryData<Transaction[]>(key, (list) => applyTxChange(list ?? cached, change));
+  return Promise.resolve();
+}
+
+/**
+ * Mutation options with the declared invalidation; used by every mutation hook in hooks/data. `patch` (required
+ * for PATCHES_TRANSACTIONS) updates the cached transactions list from the result.
+ */
 export function withInvalidation<TVars, TResult>(
   queryClient: QueryClient,
   uid: string | null,
   name: MutationName,
   run: (uid: string, vars: TVars) => Promise<TResult>,
+  patch?: TxPatch<TVars, TResult>,
 ) {
   return {
     mutationKey: [name],
@@ -94,6 +139,9 @@ export function withInvalidation<TVars, TResult>(
       if (!uid) return Promise.reject(new Error('Not signed in'));
       return run(uid, vars);
     },
-    onSuccess: () => (uid ? invalidateFor(queryClient, uid, name) : undefined),
+    onSuccess: async (result: TResult, vars: TVars) => {
+      if (!uid) return;
+      await Promise.all([patch ? patchTransactions(queryClient, uid, patch, result, vars) : undefined, invalidateFor(queryClient, uid, name)]);
+    },
   };
 }

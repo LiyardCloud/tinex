@@ -2,7 +2,7 @@ import { dehydrate, MutationObserver, QueryClient } from '@tanstack/react-query'
 import { persistQueryClientRestore, type PersistedClient, type Persister } from '@tanstack/react-query-persist-client';
 import { QUERY_KEYS } from '@/app/_providers/queryKeys';
 import { CACHE_BUSTER, DATA_SCHEMA_VERSION, shouldPersistQuery } from '@/app/_providers/queryClient';
-import { INVALIDATES, withInvalidation } from '@/hooks/data/invalidation';
+import { INVALIDATES, PATCHES_TRANSACTIONS, withInvalidation } from '@/hooks/data/invalidation';
 import { APP_VERSION } from '@/shared/config/version';
 
 const UID = 'uid-1';
@@ -16,12 +16,29 @@ function seeded() {
 const stale = (qc: QueryClient) => ENTITIES.filter((k) => qc.getQueryState(QUERY_KEYS[k](UID))?.isInvalidated);
 
 describe('mutation invalidation', () => {
-  it('a transfer invalidates transactions and accounts, nothing else', async () => {
+  it('a transfer refreshes balances and patches the transactions list, nothing else is read again', async () => {
     const qc = seeded();
     const run = jest.fn().mockResolvedValue(undefined);
-    await new MutationObserver(qc, withInvalidation(qc, UID, 'createTransfer', run)).mutate({ amount: 1 });
+    const patch = jest.fn().mockReturnValue({ remove: ['transactions-1'] });
+    await new MutationObserver(qc, withInvalidation(qc, UID, 'createTransfer', run, patch)).mutate({ amount: 1 });
     expect(run).toHaveBeenCalledWith(UID, { amount: 1 });
+    expect(stale(qc)).toEqual(['accounts']);
+    expect(qc.getQueryData(QUERY_KEYS.transactions(UID))).toEqual([]);
+  });
+
+  it('a patch that cannot tell (null) reads the transactions list again', async () => {
+    const qc = seeded();
+    await new MutationObserver(qc, withInvalidation(qc, UID, 'updateTransaction', async () => undefined, () => null)).mutate(undefined);
     expect(stale(qc).sort()).toEqual(['accounts', 'transactions']);
+  });
+
+  it('import hashes are marked stale after a delete but not read again', async () => {
+    const qc = seeded();
+    const read = jest.fn().mockResolvedValue({});
+    await qc.fetchQuery({ queryKey: [...QUERY_KEYS.importedTransactions(UID), 'monobank'], queryFn: read });
+    await new MutationObserver(qc, withInvalidation(qc, UID, 'deleteTransaction', async () => undefined, () => ({ remove: [] }))).mutate(undefined);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(qc.getQueryState([...QUERY_KEYS.importedTransactions(UID), 'monobank'])?.isInvalidated).toBe(true);
   });
 
   it('a category merge invalidates categories, transactions, scheduled, budgets and wishlist items', async () => {
@@ -50,9 +67,13 @@ describe('mutation invalidation', () => {
     expect([...INVALIDATES.restoreBackup].sort()).toEqual(every);
   });
 
-  it('every mutation that writes transactions also refreshes account balances', () => {
+  it('every mutation that writes transactions refreshes balances and either patches or reads the list again', () => {
+    const patched: readonly string[] = PATCHES_TRANSACTIONS;
     for (const [name, keys] of Object.entries(INVALIDATES)) {
-      if (/Transaction$|Transfer$/.test(name)) expect(keys).toEqual(expect.arrayContaining(['transactions', 'accounts']));
+      if (!/Transactions?$|Transfer$/.test(name)) continue;
+      expect(keys).toEqual(expect.arrayContaining(['accounts']));
+      if (patched.includes(name)) expect(keys).not.toContain('transactions');
+      else expect(keys).toContain('transactions');
     }
   });
 });

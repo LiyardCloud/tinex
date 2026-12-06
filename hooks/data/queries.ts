@@ -27,24 +27,51 @@ export function useUid(): string {
   return useAuth().user?.uid ?? '';
 }
 
-// Data is fresh as soon as a mutation invalidates it; staleTime 0 also refetches in the background on mount.
-const LIVE = { staleTime: 0 } as const;
+/**
+ * Every Firestore document a query returns is a billed read against the daily quota of the free plan. Queries are
+ * fresh for 5 minutes (the client default) instead of being read again on every screen mount; the app's own writes
+ * refresh them at once (INVALIDATES) or patch them (transactions, PATCHES_TRANSACTIONS). Changes made on another
+ * device show after that window, on a reload past it, or on returning to the tab past it.
+ */
+
+/** The transactions list is the big one (one read per transaction): fresh for 30 minutes, patched after own writes. */
+export const TRANSACTIONS_STALE_MS = 30 * 60 * 1000;
+
+/**
+ * Dev only: counts documents returned per query in `window.__tinexReads` (TNX-120 measurements; nothing in production).
+ */
+function counted<T>(name: string, read: () => Promise<T[]>): () => Promise<T[]> {
+  if (process.env.NODE_ENV === 'production') return read;
+  return async () => {
+    const docs = await read();
+    const g = globalThis as unknown as { __tinexReads?: Record<string, number> };
+    const reads = (g.__tinexReads ??= {});
+    reads[name] = (reads[name] ?? 0) + Math.max(docs.length, 1);
+    reads.total = (reads.total ?? 0) + Math.max(docs.length, 1);
+    return docs;
+  };
+}
 
 export function useTransactionsQuery() {
   const uid = useUid();
-  return useQuery({ queryKey: QUERY_KEYS.transactions(uid), queryFn: () => transactionRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+  return useQuery({
+    queryKey: QUERY_KEYS.transactions(uid),
+    queryFn: counted('transactions', () => transactionRepository.getByUserId(uid)),
+    enabled: !!uid,
+    staleTime: TRANSACTIONS_STALE_MS,
+  });
 }
 
 export function useAccountsQuery() {
   const uid = useUid();
-  return useQuery({ queryKey: QUERY_KEYS.accounts(uid), queryFn: () => accountRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+  return useQuery({ queryKey: QUERY_KEYS.accounts(uid), queryFn: counted('accounts', () => accountRepository.getByUserId(uid)), enabled: !!uid });
 }
 
 export function useCategoriesQuery() {
   const uid = useUid();
   return useQuery({
     queryKey: QUERY_KEYS.categories(uid),
-    queryFn: async () => {
+    queryFn: counted('categories', async () => {
       const cats = await categoryRepository.getByUserId(uid);
       if (cats.length > 0) return cats;
       // getDocs can return an empty cached snapshot when offline. Seed defaults only when the server
@@ -57,51 +84,48 @@ export function useCategoriesQuery() {
       }
       if (!hasOnServer) await categoryRepository.createDefaultCategories(uid);
       return categoryRepository.getByUserId(uid);
-    },
+    }),
     enabled: !!uid,
-    ...LIVE,
   });
 }
 
 export function useTagsQuery() {
   const uid = useUid();
-  return useQuery({ queryKey: QUERY_KEYS.tags(uid), queryFn: () => tagRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+  return useQuery({ queryKey: QUERY_KEYS.tags(uid), queryFn: counted('tags', () => tagRepository.getByUserId(uid)), enabled: !!uid });
 }
 
 export function useUserSettingsQuery() {
   const uid = useUid();
-  return useQuery({ queryKey: QUERY_KEYS.userSettings(uid), queryFn: () => userSettingsRepository.getOrCreate(uid), enabled: !!uid, ...LIVE });
+  return useQuery({ queryKey: QUERY_KEYS.userSettings(uid), queryFn: () => userSettingsRepository.getOrCreate(uid), enabled: !!uid });
 }
 
 export function useScheduledQuery() {
   const uid = useUid();
   return useQuery({
     queryKey: QUERY_KEYS.scheduledTransactions(uid),
-    queryFn: () => scheduledTransactionRepository.getAllByUserId(uid),
+    queryFn: counted('scheduled', () => scheduledTransactionRepository.getAllByUserId(uid)),
     enabled: !!uid,
-    ...LIVE,
   });
 }
 
 export function useBudgetsQuery() {
   const uid = useUid();
-  return useQuery({ queryKey: QUERY_KEYS.budgets(uid), queryFn: () => budgetRepository.getByUserId(uid), enabled: !!uid, ...LIVE });
+  return useQuery({ queryKey: QUERY_KEYS.budgets(uid), queryFn: counted('budgets', () => budgetRepository.getByUserId(uid)), enabled: !!uid });
 }
 
 export function useWishlistsQuery() {
   const uid = useUid();
   // Wishlist models hold Firestore Timestamps, which do not survive the JSON cache: kept in memory only.
-  return useQuery({ queryKey: QUERY_KEYS.wishlists(uid), queryFn: () => wishlistRepository.getAll(uid), enabled: !!uid, meta: { persist: false }, ...LIVE });
+  return useQuery({ queryKey: QUERY_KEYS.wishlists(uid), queryFn: counted('wishlists', () => wishlistRepository.getAll(uid)), enabled: !!uid, meta: { persist: false } });
 }
 
 export function useWishlistItemsQuery() {
   const uid = useUid();
   return useQuery({
     queryKey: QUERY_KEYS.wishlistItems(uid),
-    queryFn: () => wishlistItemRepository.getByUserId(uid),
+    queryFn: counted('wishlistItems', () => wishlistItemRepository.getByUserId(uid)),
     enabled: !!uid,
     meta: { persist: false },
-    ...LIVE,
   });
 }
 
@@ -110,10 +134,9 @@ export function useImportBatchesQuery() {
   const uid = useUid();
   return useQuery({
     queryKey: QUERY_KEYS.importBatches(uid),
-    queryFn: () => importBatchRepository.getByUserId(uid),
+    queryFn: counted('importBatches', () => importBatchRepository.getByUserId(uid)),
     enabled: !!uid,
     meta: { persist: false },
-    ...LIVE,
   });
 }
 
