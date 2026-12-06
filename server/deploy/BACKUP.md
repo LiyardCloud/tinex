@@ -23,6 +23,10 @@ Files are 600. A folder appears only when complete (written to `daily/.tmp-…`,
   tier allows 50 000 reads a day.
 - **Space**: before writing, the job checks for twice the last backup's size, at least 200 MB.
 
+**Install**: the units come with `scripts/deploy-server.sh --setup` (safe to run again on the running VPS), not with a
+plain deploy; a deploy ships the new `backup.cjs`. A log line `warn … large share of the daily Firestore read quota`
+means the database passed 20 000 documents: time to back up less often or move to the Blaze plan's managed export.
+
 ## Is it working?
 
 ```bash
