@@ -12,6 +12,7 @@ import {
   useTransactionsQuery,
   useUserSettingsQuery,
 } from '@/hooks/data/queries';
+import { useTransactionsSync } from '@/hooks/data/use-transactions-sync';
 import { Transaction, Account, Category, UserSettings, ScheduledTransaction } from '@/core/models';
 
 interface AppDataContextValue {
@@ -41,6 +42,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const { data: accounts = [], isLoading: accLoading } = useAccountsQuery();
   const { data: categories = [], isLoading: catLoading } = useCategoriesQuery();
   const { data: userSettings = null, isLoading: settingsLoading } = useUserSettingsQuery();
+  // Changes from other devices: merged into the cached list by a cheap check (TNX-121).
+  useTransactionsSync();
 
   // Money formatting reads the local prefs; base currency and number format are the user's settings (Settings,
   // TNX-97), so they follow the account across devices and sign-ins. Copy them into the prefs whenever they differ;

@@ -3,6 +3,7 @@ import {
   doc,
   getDocsFromServer,
   query,
+  Timestamp,
   where,
   writeBatch,
   DocumentReference,
@@ -44,11 +45,13 @@ export class CategoryMergeRepository {
     const moved: Record<string, number> = {};
     const byUser = (name: string) => getDocsFromServer(query(collection(db, name), where('userId', '==', userId)));
 
+    // `updatedAt` too: other devices pick up changed transactions by it (TNX-121).
+    const now = Timestamp.now();
     for (const name of MOVED_COLLECTIONS) {
       const snapshot = await getDocsFromServer(
         query(collection(db, name), where('userId', '==', userId), where('categoryId', '==', fromId)),
       );
-      for (const d of snapshot.docs) updates.push({ ref: d.ref, data: { categoryId: intoId } });
+      for (const d of snapshot.docs) updates.push({ ref: d.ref, data: { categoryId: intoId, updatedAt: now } });
       moved[name] = snapshot.size;
     }
 

@@ -31,23 +31,34 @@ export function useUid(): string {
  * Every Firestore document a query returns is a billed read against the daily quota of the free plan. Queries are
  * fresh for 5 minutes (the client default) instead of being read again on every screen mount; the app's own writes
  * refresh them at once (INVALIDATES) or patch them (transactions, PATCHES_TRANSACTIONS). Changes made on another
- * device show after that window, on a reload past it, or on returning to the tab past it.
+ * device show after that window, on a reload past it, or on returning to the tab past it; transactions sooner,
+ * through the change check (use-transactions-sync.ts).
  */
-
-/** The transactions list is the big one (one read per transaction): fresh for 30 minutes, patched after own writes. */
-export const TRANSACTIONS_STALE_MS = 30 * 60 * 1000;
 
 /**
- * Dev only: counts documents returned per query in `window.__tinexReads` (TNX-120 measurements; nothing in production).
+ * The transactions list is the big one (one read per transaction): patched after own writes, and changes from other
+ * devices are merged in by a cheap check (`useTransactionsSync`, TNX-121), so a full read is needed only twice a day.
  */
+export const TRANSACTIONS_STALE_MS = 12 * 60 * 60 * 1000;
+
+/** Accounts are a handful of documents and carry the balances other devices change: fresh for one minute. */
+export const ACCOUNTS_STALE_MS = 60 * 1000;
+
+/** Dev only: adds `n` billed reads under `name` to `window.__tinexReads` (TNX-120 measurements; nothing in production). */
+export function countReads(name: string, n: number): void {
+  if (process.env.NODE_ENV === 'production') return;
+  const g = globalThis as unknown as { __tinexReads?: Record<string, number> };
+  const reads = (g.__tinexReads ??= {});
+  reads[name] = (reads[name] ?? 0) + n;
+  reads.total = (reads.total ?? 0) + n;
+}
+
+/** Wraps a query read with `countReads` (a query that returns nothing still costs one read). */
 function counted<T>(name: string, read: () => Promise<T[]>): () => Promise<T[]> {
   if (process.env.NODE_ENV === 'production') return read;
   return async () => {
     const docs = await read();
-    const g = globalThis as unknown as { __tinexReads?: Record<string, number> };
-    const reads = (g.__tinexReads ??= {});
-    reads[name] = (reads[name] ?? 0) + Math.max(docs.length, 1);
-    reads.total = (reads.total ?? 0) + Math.max(docs.length, 1);
+    countReads(name, Math.max(docs.length, 1));
     return docs;
   };
 }
@@ -64,7 +75,7 @@ export function useTransactionsQuery() {
 
 export function useAccountsQuery() {
   const uid = useUid();
-  return useQuery({ queryKey: QUERY_KEYS.accounts(uid), queryFn: counted('accounts', () => accountRepository.getByUserId(uid)), enabled: !!uid });
+  return useQuery({ queryKey: QUERY_KEYS.accounts(uid), queryFn: counted('accounts', () => accountRepository.getByUserId(uid)), enabled: !!uid, staleTime: ACCOUNTS_STALE_MS });
 }
 
 export function useCategoriesQuery() {
