@@ -85,6 +85,8 @@ export interface ReviewRow {
   auto: boolean;
   /** Imported before: id of the transaction it created ('' when unknown). Undefined for a new row. */
   duplicateOf?: string;
+  /** Already added from a bank notification (TNX-133): id of that transaction in the chosen account. */
+  notificationOf?: string;
 }
 
 /** Lower case, single spaces, trimmed: «  SILPO  Kyiv» and «silpo kyiv» are the same name. */
@@ -157,16 +159,93 @@ export function buildReviewRows(
     });
 }
 
-/** Ticks set by hand win; otherwise new rows are in and already imported ones out. */
-export const isIncluded = (r: Pick<ReviewRow, 'key' | 'duplicateOf'>, picked: Record<string, boolean>) => picked[r.key] ?? r.duplicateOf === undefined;
+/** Neither imported before nor added from a notification. */
+export const isFresh = (r: Pick<ReviewRow, 'duplicateOf' | 'notificationOf'>) => r.duplicateOf === undefined && r.notificationOf === undefined;
+
+/** Ticks set by hand win; otherwise new rows are in, and rows already in Tinex (imported or from a notification) out. */
+export const isIncluded = (r: Pick<ReviewRow, 'key' | 'duplicateOf' | 'notificationOf'>, picked: Record<string, boolean>) => picked[r.key] ?? isFresh(r);
+
+interface NotificationTx {
+  id: string;
+  accountId: string;
+  type: string;
+  amount: number;
+  date: Date | string;
+  notificationId?: string;
+}
+
+/** How far apart a statement operation and its notification may be. */
+export const NOTIFICATION_WINDOW_MS = 5 * 60_000;
+
+/** A statement time of exactly 00:00:00 means the statement gave the day only. */
+const dayOnly = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0;
+
+/**
+ * Statement rows that are already in `accountId` as transactions added from a bank notification (TNX-133):
+ * same account, kind and amount, at most 5 minutes apart (the closest pair first, each transaction once). A row
+ * with the day only matches when that day has exactly one such transaction and no other row wants it.
+ * Rows imported before (`duplicateOf`) are left alone. Returns row key → transaction id.
+ */
+export function matchNotifications(rows: ReviewRow[], transactions: NotificationTx[], accountId: string): Record<string, string> {
+  const cands = transactions.filter((t) => t.notificationId && t.accountId === accountId);
+  if (!cands.length) return {};
+  const same = (r: ReviewRow, t: NotificationTx) => t.type === r.kind && round2(t.amount) === round2(r.amount);
+  const open = rows.filter((r) => r.duplicateOf === undefined);
+  const out: Record<string, string> = {};
+  const used = new Set<string>();
+
+  const pairs: { key: string; id: string; gap: number }[] = [];
+  for (const r of open) {
+    const at = new Date(r.date);
+    if (dayOnly(at)) continue;
+    for (const t of cands) {
+      const gap = Math.abs(new Date(t.date).getTime() - at.getTime());
+      if (gap <= NOTIFICATION_WINDOW_MS && same(r, t)) pairs.push({ key: r.key, id: t.id, gap });
+    }
+  }
+  pairs.sort((a, b) => a.gap - b.gap);
+  for (const p of pairs) {
+    if (out[p.key] || used.has(p.id)) continue;
+    out[p.key] = p.id;
+    used.add(p.id);
+  }
+
+  const byDay = new Map<string, { rows: ReviewRow[]; ids: string[] }>();
+  for (const r of open) {
+    if (!dayOnly(new Date(r.date))) continue;
+    const ids = cands.filter((t) => !used.has(t.id) && same(r, t) && dayKey(new Date(t.date).toISOString()) === dayKey(r.date)).map((t) => t.id);
+    if (ids.length !== 1) continue;
+    const k = ids[0];
+    const g = byDay.get(k) ?? { rows: [], ids };
+    g.rows.push(r);
+    byDay.set(k, g);
+  }
+  for (const [id, g] of byDay) if (g.rows.length === 1) out[g.rows[0].key] = id;
+  return out;
+}
+
+/** The rows with `notificationOf` set for the chosen account (called again when the account changes). */
+export function withNotificationMatches(rows: ReviewRow[], transactions: NotificationTx[], accountId: string): ReviewRow[] {
+  const m = matchNotifications(rows, transactions, accountId);
+  return rows.map((r) => {
+    const id = m[r.key];
+    if (id === r.notificationOf) return r;
+    if (id) return { ...r, notificationOf: id };
+    const rest = { ...r };
+    delete rest.notificationOf;
+    return rest;
+  });
+}
 
 export interface ReviewTotals {
   /** Rows that will be imported. */
   chosen: ReviewRow[];
-  /** New rows (not imported before). */
+  /** New rows (not imported before, not added from a notification). */
   fresh: ReviewRow[];
   /** Already imported rows. */
   old: ReviewRow[];
+  /** Rows already added from a bank notification. */
+  notified: ReviewRow[];
   /** Chosen rows still without a category. */
   missing: number;
   spent: number;
@@ -179,8 +258,9 @@ export function reviewTotals(rows: ReviewRow[], picked: Record<string, boolean>)
   const sum = (kind: CategoryType) => round2(chosen.filter((r) => r.kind === kind).reduce((a, r) => a + r.amount, 0));
   return {
     chosen,
-    fresh: rows.filter((r) => r.duplicateOf === undefined),
+    fresh: rows.filter(isFresh),
     old: rows.filter((r) => r.duplicateOf !== undefined),
+    notified: rows.filter((r) => r.duplicateOf === undefined && r.notificationOf !== undefined),
     missing: chosen.filter((r) => !r.categoryId).length,
     spent: sum('expense'),
     income: sum('income'),

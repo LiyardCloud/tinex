@@ -6,11 +6,13 @@ import {
   guessAccount,
   importLabel,
   isIncluded,
+  matchNotifications,
   normName,
   type ParsedRow,
   reviewTotals,
   sniffStatement,
   statementPeriod,
+  withNotificationMatches,
 } from '@/modules/import/logic';
 
 const MONO_HEADER =
@@ -153,5 +155,63 @@ describe('review', () => {
 
   it('normName folds case and spaces', () => {
     expect(normName('  SILPO   Kyiv ')).toBe('silpo kyiv');
+  });
+});
+
+describe('transactions already added from notifications (TNX-133)', () => {
+  const row = (date: Date, amount: number, extra: Partial<ParsedRow> = {}): ParsedRow => ({ date, description: 'ATB', amount, currency: 'UAH', type: 'expense', hash: `h${date.getTime()}${amount}`, ...extra });
+  const tx = (id: string, date: Date, amount: number, extra: Record<string, unknown> = {}) => ({ id, accountId: 'mono', type: 'expense', amount, date, notificationId: `n-${id}`, ...extra });
+  const rows = (parsed: ParsedRow[], imported: Record<string, string> = {}) => buildReviewRows(parsed, imported, { transactions: [], categories: [] });
+  const byName = (rs: ReturnType<typeof rows>, m: Record<string, string>) => rs.map((r) => m[r.key] ?? null);
+
+  it('same account, kind and amount within 5 minutes: the row is in Tinex already, switched off and counted apart', () => {
+    const rs = rows([row(new Date(2026, 11, 5, 17, 20, 40), 680.98), row(new Date(2026, 11, 5, 9, 0), 58)]);
+    const txs = [tx('t1', new Date(2026, 11, 5, 17, 20), 680.98)];
+    expect(byName(rs, matchNotifications(rs, txs, 'mono'))).toEqual(['t1', null]);
+    const marked = withNotificationMatches(rs, txs, 'mono');
+    expect(marked.map((r) => [isIncluded(r, {}), r.notificationOf ?? null])).toEqual([[false, 't1'], [true, null]]);
+    const t = reviewTotals(marked, {});
+    expect([t.fresh.length, t.old.length, t.notified.length, t.chosen.length]).toEqual([1, 0, 1, 1]);
+    expect(isIncluded(marked[0], { [marked[0].key]: true })).toBe(true); // a tick by hand still wins
+  });
+
+  it('another amount, kind, account, a gap over 5 minutes or a transaction typed by hand: imported as usual', () => {
+    const at = new Date(2026, 11, 5, 17, 20);
+    const rs = rows([row(at, 680.98)]);
+    for (const t of [
+      tx('a', at, 680.99),
+      tx('b', at, 680.98, { type: 'income' }),
+      tx('c', at, 680.98, { accountId: 'cash' }),
+      tx('d', new Date(at.getTime() + 5 * 60_000 + 1000), 680.98),
+      tx('e', new Date(2026, 11, 6, 17, 20), 680.98),
+      tx('f', at, 680.98, { notificationId: undefined }),
+    ]) expect(matchNotifications(rs, [t], 'mono')).toEqual({});
+  });
+
+  it('several candidates: the closest pair first, each transaction once', () => {
+    const rs = rows([row(new Date(2026, 11, 5, 12, 0), 100), row(new Date(2026, 11, 5, 12, 4), 100)]);
+    const txs = [tx('t1', new Date(2026, 11, 5, 12, 3), 100), tx('t2', new Date(2026, 11, 5, 12, 1), 100)];
+    // Rows newest first: 12:04 ↔ t1 (1 min), 12:00 ↔ t2 (1 min); never both on one transaction.
+    expect(byName(rs, matchNotifications(rs, txs, 'mono'))).toEqual(['t1', 't2']);
+    expect(byName(rs, matchNotifications(rs, txs.slice(0, 1), 'mono'))).toEqual(['t1', null]);
+  });
+
+  it('a statement with the day only: same day and exactly one match', () => {
+    const day = new Date(2026, 11, 5);
+    const one = rows([row(day, 58)]);
+    expect(byName(one, matchNotifications(one, [tx('t1', new Date(2026, 11, 5, 10, 36), 58)], 'mono'))).toEqual(['t1']);
+    expect(matchNotifications(one, [tx('t1', new Date(2026, 11, 5, 10, 36), 58), tx('t2', new Date(2026, 11, 5, 19, 0), 58)], 'mono')).toEqual({});
+    expect(matchNotifications(one, [tx('t1', new Date(2026, 11, 4, 23, 50), 58)], 'mono')).toEqual({});
+    const two = rows([row(day, 58), row(day, 58, { hash: 'other' })]);
+    expect(matchNotifications(two, [tx('t1', new Date(2026, 11, 5, 10, 36), 58)], 'mono')).toEqual({});
+  });
+
+  it('a row imported before keeps that mark; switching the account clears the match', () => {
+    const at = new Date(2026, 11, 5, 17, 20);
+    const rs = rows([row(at, 10, { hash: 'h-old' })], { 'h-old': 'tx-old' });
+    expect(matchNotifications(rs, [tx('t1', at, 10)], 'mono')).toEqual({});
+    const fresh = rows([row(at, 10)]);
+    const marked = withNotificationMatches(fresh, [tx('t1', at, 10)], 'mono');
+    expect(withNotificationMatches(marked, [tx('t1', at, 10)], 'cash')[0].notificationOf).toBeUndefined();
   });
 });

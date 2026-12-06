@@ -15,6 +15,7 @@ import {
   ImportDone,
   ImportReview,
   isIncluded,
+  withNotificationMatches,
   type ReadError,
   readStatement,
   RecentImports,
@@ -68,13 +69,14 @@ function Import({ data, batches }: { data: FinanceData; batches: ImportBatch[] }
       const read = await readStatement(file);
       if (!read.ok) return setStep({ kind: "start", error: read.reason });
       const imported = await importedHashes(read.bank);
-      const rows = buildReviewRows(read.rows, imported, { transactions: data.transactions, categories: data.categories });
+      const accountId = guessAccount(data.accounts, read.bank, read.currency);
+      const rows = withNotificationMatches(buildReviewRows(read.rows, imported, { transactions: data.transactions, categories: data.categories }), data.transactions, accountId);
       setStep({
         kind: "review",
         bank: read.bank,
         fileName: file.name,
         currency: read.currency,
-        accountId: guessAccount(data.accounts, read.bank, read.currency),
+        accountId,
         rows,
         picked: {},
       });
