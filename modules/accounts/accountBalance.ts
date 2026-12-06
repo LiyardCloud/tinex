@@ -17,7 +17,7 @@ const toDate = (value: Date | { toDate: () => Date }): Date =>
 /**
  * Split an account balance into current and available parts.
  * Transactions change the stored balance immediately with their raw amount, whatever their date
- * (see TransactionRepository.updateAccountBalance), so future-dated ones are subtracted back here.
+ * (see TransactionRepository.createMany and core/repositories/balance-deltas.ts), so future-dated ones are subtracted back here.
  */
 export function getAccountBalanceBreakdown(
   account: Account,

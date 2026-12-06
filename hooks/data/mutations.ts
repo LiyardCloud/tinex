@@ -81,7 +81,7 @@ export const useUpdateTransaction = () =>
 export const useDeleteTransaction = () =>
   useWrite('deleteTransaction', (_uid, id: string) => transactionRepository.delete(id), (_list, _r, id) => ({ remove: [id] }));
 
-/** A transfer is saved as a Transfer Out / Transfer In pair; Transfer Out keeps the market rate of this moment. */
+/** A transfer is saved as a Transfer Out / Transfer In pair in one write; Transfer Out keeps the market rate of this moment. */
 export function useCreateTransfer() {
   const uid = useUid();
   return useWrite(
@@ -95,37 +95,32 @@ export function useCreateTransfer() {
         { input: out, currency: outCurrency },
         { input: inLeg, currency: inCurrency },
       ];
-      const ids = [await transactionRepository.create(id, out, outCurrency), await transactionRepository.create(id, inLeg, inCurrency)];
+      const ids = await transactionRepository.createMany(id, legs);
       return { legs, ids };
     },
     (_list, r, _v, now) => created(uid, r.legs, r.ids, now),
   );
 }
 
-/** Edits both legs together: amount, account, date and fee stay in step. */
+/** Edits both legs together in one write: amount, account, date and fee stay in step. */
 export const useUpdateTransfer = () =>
   useWrite(
     'updateTransfer',
     async (_uid, v: { transfer: TransferView; changes: TransferChanges; accounts: Account[] }) => {
       const rates = await fetchExchangeRates();
       const legs = transferPairUpdate(v.transfer, v.changes, v.accounts, rates);
-      await transactionRepository.update(legs.out);
-      await transactionRepository.update(legs.in);
+      await transactionRepository.updateMany([legs.out, legs.in]);
       return [legs.out, legs.in];
     },
     (list, legs, _v, now) => updatesChange(list, legs, now),
   );
 
-/** Undo of a delete: creates the removed documents again (same fields and date), one after another. */
+/** Undo of a delete: creates the removed documents again (same fields and date) in one write. */
 export function useRestoreTransactions() {
   const uid = useUid();
   return useWrite(
     'restoreTransactions',
-    async (id, items: NewTx[]) => {
-      const ids: string[] = [];
-      for (const it of items) ids.push(await transactionRepository.create(id, it.input, it.currency));
-      return ids;
-    },
+    (id, items: NewTx[]) => transactionRepository.createMany(id, items),
     (_list, ids, items, now) => created(uid, items, ids, now),
   );
 }
@@ -133,10 +128,7 @@ export function useRestoreTransactions() {
 export const useDeleteTransfer = () =>
   useWrite(
     'deleteTransfer',
-    async (_uid, transfer: TransferView) => {
-      if (transfer.out) await transactionRepository.delete(transfer.out.id);
-      if (transfer.in) await transactionRepository.delete(transfer.in.id);
-    },
+    (_uid, transfer: TransferView) => transactionRepository.deleteMany([transfer.out?.id, transfer.in?.id].filter((x): x is string => !!x)),
     (_list, _r, transfer) => ({ remove: [transfer.out?.id, transfer.in?.id].filter((x): x is string => !!x) }),
   );
 

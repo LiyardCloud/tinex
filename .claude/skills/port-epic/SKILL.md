@@ -36,7 +36,7 @@ Creates `feat/TNX-N-<slug>` from fresh `main` (the base since the 2.0 release) a
 - Commit. Results of check/visual/review are tied to the commit.
 
 **check** — `npm run epic -- check TNX-N`: type-check, lint, jest, server tests on the Firestore/Auth emulator
-(`npm run test:server`), harness self-tests, build, new components in catalog and not duplicated, no new repository
+(`npm run test:server`), repository tests on the emulators (`npm run test:emu`), harness self-tests, build, new components in catalog and not duplicated, no new repository
 imports, no removed model fields, no secrets (private keys, service-account JSON, `.env`) in the diff.
 Log: `tmp/epics/TNX-N/check.log`.
 

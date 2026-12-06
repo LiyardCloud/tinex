@@ -1,12 +1,17 @@
 #!/usr/bin/env node
-// Server tests on the Firestore + Auth emulators: reuses running emulators (npm run emu), otherwise starts them
+// Tests on the Firestore + Auth emulators: reuses running emulators (npm run emu), otherwise starts them
 // for the run with `firebase emulators:exec`. Never touches production Firebase (demo-* project).
+//   node scripts/test-server.mjs                                  server tests (server/jest.config.js)
+//   node scripts/test-server.mjs emulator-tests/jest.config.js    client SDK tests (repositories)
 import { spawnSync } from 'node:child_process';
 import net from 'node:net';
 
-const JEST = 'npx jest -c server/jest.config.js --silent';
+const JEST = `npx jest -c ${process.argv[2] ?? 'server/jest.config.js'} --silent`;
 const env = {
   ...process.env,
+  // Client SDK (lib/firebase.ts): emulators and a demo project, so a missed emulator switch cannot reach production.
+  NEXT_PUBLIC_USE_FIREBASE_EMULATORS: 'true',
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'demo-tinex',
   FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080',
   FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
   FIREBASE_PROJECT_ID: 'demo-tinex',

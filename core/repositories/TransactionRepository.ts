@@ -1,10 +1,12 @@
 import {
   collection,
-  addDoc,
-  updateDoc,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
+  increment,
+  writeBatch,
+  type WriteBatch,
   query,
   where,
   orderBy,
@@ -16,16 +18,40 @@ import {
 import { db } from '@/lib/firebase';
 import { Transaction, CreateTransactionInput, UpdateTransactionInput } from '@/core/models';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
-import { accountRepository } from './AccountRepository';
+import { balanceDeltas } from './balance-deltas';
 import { importedTransactionRepository } from './ImportedTransactionRepository';
 
 export class TransactionRepository {
   private collectionName = FIREBASE_COLLECTIONS.TRANSACTIONS;
 
   /**
-   * Create a new transaction
+   * Create a new transaction. The document and its account balance change are written together in one batch
+   * (`increment`), so a failed write leaves neither (TNX-119).
    */
   async create(userId: string, input: CreateTransactionInput, currency: string): Promise<string> {
+    const [id] = await this.createMany(userId, [{ input, currency }]);
+    return id;
+  }
+
+  /**
+   * Creates several transactions (a transfer pair, an Undo) and their balance changes in one batch.
+   * Resolves with the new ids in input order.
+   */
+  async createMany(userId: string, items: { input: CreateTransactionInput; currency: string }[]): Promise<string[]> {
+    const batch = writeBatch(db);
+    const now = Timestamp.fromDate(new Date());
+    const ids = items.map(({ input, currency }) => {
+      const ref = doc(collection(db, this.collectionName));
+      batch.set(ref, this.toDocument(userId, input, currency, now));
+      return ref.id;
+    });
+    this.addBalanceChanges(batch, balanceDeltas([], items.map((i) => i.input)), now);
+    await batch.commit();
+    return ids;
+  }
+
+  /** The Firestore document of a new transaction; optional fields only when they have values. */
+  private toDocument(userId: string, input: CreateTransactionInput, currency: string, now: Timestamp) {
     const transaction: any = {
       userId,
       accountId: input.accountId,
@@ -36,11 +62,10 @@ export class TransactionRepository {
       description: input.description,
       date: Timestamp.fromDate(input.date),
       tags: input.tags || [],
-      createdAt: Timestamp.fromDate(new Date()),
-      updatedAt: Timestamp.fromDate(new Date()),
+      createdAt: now,
+      updatedAt: now,
     };
 
-    // Only add optional fields if they have values
     if (input.sourceName) transaction.sourceName = input.sourceName;
     if (input.merchantName) transaction.merchantName = input.merchantName;
     if (input.notes) transaction.notes = input.notes;
@@ -50,34 +75,31 @@ export class TransactionRepository {
     if (input.pairId !== undefined) transaction.pairId = input.pairId;
     if (input.marketRate !== undefined) transaction.marketRate = input.marketRate;
     if (input.importId) transaction.importId = input.importId;
+    return transaction;
+  }
 
-    const docRef = await addDoc(collection(db, this.collectionName), transaction);
-
-    // Update account balance
-    await this.updateAccountBalance(input.accountId, input.amount, input.type);
-
-    return docRef.id;
+  /** Adds `increment` balance changes to a batch; no read of the account (no lost update between devices). */
+  private addBalanceChanges(batch: WriteBatch, deltas: Map<string, number>, now: Timestamp): void {
+    for (const [accountId, delta] of deltas) {
+      batch.update(doc(db, FIREBASE_COLLECTIONS.ACCOUNTS, accountId), { balance: increment(delta), updatedAt: now });
+    }
   }
 
   /**
-   * Update account balance based on transaction
+   * Transactions as they are now, read by id (one read each); missing ids are left out. The rules answer a read of
+   * a deleted document with permission-denied (there is no owner to check), so that counts as missing too.
    */
-  private async updateAccountBalance(
-    accountId: string,
-    amount: number,
-    type: 'income' | 'expense' | 'transfer'
-  ): Promise<void> {
-    const account = await accountRepository.getById(accountId);
-    if (!account) return;
-
-    let newBalance = account.balance;
-    if (type === 'income') {
-      newBalance += amount;
-    } else if (type === 'expense') {
-      newBalance -= amount;
-    }
-
-    await accountRepository.updateBalance(accountId, newBalance);
+  private async readExisting(ids: string[]): Promise<Transaction[]> {
+    const read = async (id: string): Promise<Transaction | null> => {
+      try {
+        const snap = await getDoc(doc(db, this.collectionName, id));
+        return snap.exists() ? this.mapToTransaction(snap.id, snap.data()) : null;
+      } catch (e) {
+        if ((e as { code?: string }).code === 'permission-denied') return null;
+        throw e;
+      }
+    };
+    return (await Promise.all(ids.map(read))).filter((t): t is Transaction => t !== null);
   }
 
   /**
@@ -193,99 +215,62 @@ export class TransactionRepository {
     return querySnapshot.docs.map((doc) => this.mapToTransaction(doc.id, doc.data()));
   }
 
-  /**
-   * Update a transaction
-   */
+  /** Update a transaction; see updateMany. */
   async update(input: UpdateTransactionInput): Promise<void> {
-    const { id, ...updateData } = input;
-
-    // Get old transaction to revert balance
-    const oldTransaction = await this.getById(id);
-    if (!oldTransaction) {
-      throw new Error('Transaction not found');
-    }
-
-    const docRef = doc(db, this.collectionName, id);
-
-    // Strip undefined values — Firestore rejects them
-    const updates: any = { updatedAt: Timestamp.fromDate(new Date()) };
-    for (const [k, v] of Object.entries(updateData)) {
-      if (v !== undefined) updates[k] = v;
-    }
-
-    if (updateData.date) {
-      updates.date = Timestamp.fromDate(updateData.date);
-    }
-
-    // Explicitly clear pairId field in Firestore when set to undefined
-    if ('pairId' in input && input.pairId === undefined) {
-      updates.pairId = deleteField();
-    }
-
-    // Explicitly clear fee field in Firestore when set to undefined
-    if ('fee' in input && input.fee === undefined) {
-      updates.fee = deleteField();
-    }
-
-    await updateDoc(docRef, updates);
-
-    // Revert old balance change
-    await this.revertAccountBalance(
-      oldTransaction.accountId,
-      oldTransaction.amount,
-      oldTransaction.type
-    );
-
-    // Apply new balance change
-    await this.updateAccountBalance(
-      updateData.accountId || oldTransaction.accountId,
-      updateData.amount || oldTransaction.amount,
-      updateData.type || oldTransaction.type
-    );
+    await this.updateMany([input]);
   }
 
   /**
-   * Revert account balance (opposite of updateAccountBalance)
+   * Updates transactions (one, or both legs of a transfer) in one batch with their balance changes: the old effect
+   * is taken back from the old account and the new one applied to the new account, with `increment`.
    */
-  private async revertAccountBalance(
-    accountId: string,
-    amount: number,
-    type: 'income' | 'expense' | 'transfer'
-  ): Promise<void> {
-    const account = await accountRepository.getById(accountId);
-    if (!account) return;
-
-    let newBalance = account.balance;
-    if (type === 'income') {
-      newBalance -= amount; // Reverse income
-    } else if (type === 'expense') {
-      newBalance += amount; // Reverse expense
-    }
-
-    await accountRepository.updateBalance(accountId, newBalance);
+  async updateMany(inputs: UpdateTransactionInput[]): Promise<void> {
+    const olds = await this.readExisting(inputs.map((i) => i.id));
+    if (olds.length !== inputs.length) throw new Error('Transaction not found');
+    const batch = writeBatch(db);
+    const now = Timestamp.fromDate(new Date());
+    const after = inputs.map((input, i) => {
+      const { id, ...updateData } = input;
+      // Strip undefined values — Firestore rejects them
+      const updates: any = { updatedAt: now };
+      for (const [k, v] of Object.entries(updateData)) {
+        if (v !== undefined) updates[k] = v;
+      }
+      if (updateData.date) updates.date = Timestamp.fromDate(updateData.date);
+      // Explicitly clear pairId / fee when they are given as undefined
+      if ('pairId' in input && input.pairId === undefined) updates.pairId = deleteField();
+      if ('fee' in input && input.fee === undefined) updates.fee = deleteField();
+      batch.update(doc(db, this.collectionName, id), updates);
+      const old = olds[i];
+      return {
+        accountId: updateData.accountId ?? old.accountId,
+        type: updateData.type ?? old.type,
+        amount: updateData.amount ?? old.amount,
+      };
+    });
+    this.addBalanceChanges(batch, balanceDeltas(olds, after), now);
+    await batch.commit();
   }
 
-  /**
-   * Delete a transaction
-   */
+  /** Delete a transaction; see deleteMany. */
   async delete(id: string): Promise<void> {
-    // Get transaction to revert balance
-    const transaction = await this.getById(id);
-    if (transaction) {
-      // Revert the balance change
-      await this.revertAccountBalance(
-        transaction.accountId,
-        transaction.amount,
-        transaction.type
-      );
-    }
+    await this.deleteMany([id]);
+  }
 
-    // Delete the transaction document
-    const docRef = doc(db, this.collectionName, id);
-    await deleteDoc(docRef);
-
-    // Delete associated imported transaction record (if exists)
-    await importedTransactionRepository.deleteByTransactionId(id);
+  /**
+   * Deletes transactions (one, or a transfer pair), their importedTransactions records (the statement row can be
+   * imported again) and their balance effect, in one batch. One already deleted (on another device) is skipped.
+   */
+  async deleteMany(ids: string[]): Promise<void> {
+    const olds = await this.readExisting(ids);
+    if (olds.length === 0) return;
+    const records = await Promise.all(olds.map((t) => importedTransactionRepository.refsForTransaction(t.userId, t.id)));
+    const batch = writeBatch(db);
+    const now = Timestamp.fromDate(new Date());
+    for (const t of olds) batch.delete(doc(db, this.collectionName, t.id));
+    for (const ref of records.flat()) batch.delete(ref);
+    this.addBalanceChanges(batch, balanceDeltas(olds, []), now);
+    await batch.commit();
   }
 
   /**

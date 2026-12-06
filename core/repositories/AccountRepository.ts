@@ -98,26 +98,20 @@ export class AccountRepository {
    * Update an account
    */
   async update(input: UpdateAccountInput): Promise<void> {
-    const { id, ...updateData } = input;
+    const { id, balanceChange, ...updateData } = input;
     const docRef = doc(db, this.collectionName, id);
 
     const updates: any = {
       ...updateData,
       updatedAt: Timestamp.fromDate(new Date()),
     };
+    // A balance edit is a change, not a value: another device's writes in between are kept (TNX-119).
+    if (balanceChange !== undefined) {
+      delete updates.balance;
+      if (Math.round(balanceChange * 100) !== 0) updates.balance = increment(Math.round(balanceChange * 100) / 100);
+    }
 
     await updateDoc(docRef, updates);
-  }
-
-  /**
-   * Update account balance
-   */
-  async updateBalance(id: string, newBalance: number): Promise<void> {
-    const docRef = doc(db, this.collectionName, id);
-    await updateDoc(docRef, {
-      balance: newBalance,
-      updatedAt: Timestamp.fromDate(new Date()),
-    });
   }
 
   /**

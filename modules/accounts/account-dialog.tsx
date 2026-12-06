@@ -161,7 +161,7 @@ function AccountForm({
       plan.balance = round2(plan.balance + (amount - round2(conv(data, start.now, account.currency, v.currency))));
       await convert.mutateAsync({ plan, fields: { ...fields, ...defaultField } });
     } else {
-      await update.mutateAsync({ id: account.id, ...fields, ...defaultField, balance: round2(account.balance + (amount - start.now)) });
+      await update.mutateAsync({ id: account.id, ...fields, ...defaultField, balanceChange: round2(amount - start.now) });
     }
     if (becameDefault) await setDefault.mutateAsync(account.id);
     return converting ? `Converted to ${v.currency}` : "Changes saved";
