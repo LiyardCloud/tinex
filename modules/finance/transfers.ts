@@ -39,6 +39,11 @@ export function transferLosses(data: FinanceData, p: Period, base: Currency): { 
   return { items, total: round2(items.reduce((s, i) => s + i.lossBase, 0)) };
 }
 
+/** Money sent by the transfers, in `base` (the Transfers page summary). */
+export function transfersMoved(data: FinanceData, items: TransferLoss[], base: Currency): number {
+  return round2(items.reduce((s, i) => s + conv(data, i.transfer.amountFrom, currencyOf(data, i.transfer.fromAccountId, base), base), 0));
+}
+
 /** Converted transfers grouped by currency pair («USD → UAH»), worst first. */
 export function transferPairs(data: FinanceData, items: TransferLoss[], base: Currency) {
   const map = new Map<string, { pair: string; count: number; lossBase: number }>();

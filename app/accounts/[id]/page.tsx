@@ -16,7 +16,7 @@ import { useFinanceData } from "@/hooks/data";
 import { accountColor, accountIcon, ACCOUNT_TYPE_LABEL } from "@/lib/icons";
 import { periodOf } from "@/lib/period";
 import { AccountDialog, ArchivedNote } from "@/modules/accounts";
-import { accountBalance, balanceSeries, buildFeed, conv, type FinanceData, isLiquid, periodTotals } from "@/modules/finance";
+import { accountBalance, accountBalanceIn, balanceSeries, buildFeed, type FinanceData, isLiquid, periodTotals } from "@/modules/finance";
 import { DayList } from "@/modules/transactions";
 
 /**
@@ -100,7 +100,7 @@ function AccountView({ data, account, base }: { data: FinanceData; account: Acco
             <Money amount={balance} currency={account.currency} tone={balance < 0 ? "expense" : "none"} className="mt-1 block font-bold text-4xl tracking-tight md:text-5xl" />
             {account.currency !== base && (
               <p className="mt-1 text-muted-foreground text-xs">
-                ≈ <Money amount={conv(data, balance, account.currency, base)} />
+                ≈ <Money amount={accountBalanceIn(data, account, base)} />
               </p>
             )}
             <div className="mt-4 grid grid-cols-2 gap-3 border-divider border-t pt-3">

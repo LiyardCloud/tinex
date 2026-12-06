@@ -1,14 +1,12 @@
-import type { Category, Currency } from '@/core/models';
+import type { Currency } from '@/core/models';
 import { periodLabel, periodOf, shiftPeriod, type Period } from '@/lib/period';
 import type { DayGroupData, TransactionRowData } from '@/lib/view-types';
 import {
-  conv,
   currencyOf,
   type FeedItem,
   type FinanceData,
   type FinanceTx,
   groupByDay,
-  round2,
   signedAmount,
   type TransferView,
 } from '@/modules/finance';
@@ -87,37 +85,6 @@ export const feedFilterOf = (f: TxFilter, now: Date = new Date()) => ({
   period: pickPeriod(f.period, now),
   query: f.query,
 });
-
-/* ---------- totals ---------- */
-
-export interface FeedTotals {
-  income: number;
-  expense: number;
-  count: number;
-  byCategory: { category: Category; amount: number; count: number }[];
-}
-
-/** Income, spending and per-category spending of a feed, in base currency. Transfers only count as items. */
-export function feedTotals(data: FinanceData, feed: FeedItem[], base: Currency): FeedTotals {
-  let income = 0;
-  let expense = 0;
-  const cat = new Map<string, { amount: number; count: number }>();
-  for (const it of feed) {
-    if (it.type !== 'tx') continue;
-    const v = conv(data, it.tx.amount, currencyOf(data, it.tx.accountId, base), base);
-    if (it.tx.type === 'income') income += v;
-    else {
-      expense += v;
-      const c = cat.get(it.tx.categoryId) ?? { amount: 0, count: 0 };
-      cat.set(it.tx.categoryId, { amount: c.amount + v, count: c.count + 1 });
-    }
-  }
-  const byCategory = [...cat.entries()]
-    .map(([id, c]) => ({ category: data.categories.find((x) => x.id === id), amount: round2(c.amount), count: c.count }))
-    .filter((r): r is FeedTotals['byCategory'][number] => !!r.category)
-    .sort((a, b) => b.amount - a.amount);
-  return { income: round2(income), expense: round2(expense), count: feed.length, byCategory };
-}
 
 /* ---------- rows ---------- */
 

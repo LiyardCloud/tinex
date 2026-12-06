@@ -16,7 +16,7 @@ import { useFinanceData } from "@/hooks/data";
 import { iconByName } from "@/lib/icons";
 import { periodLabel } from "@/lib/period";
 import { BUDGET_PERIOD_LABEL, BudgetBar, BudgetDialog, BudgetStatusText, isShown, type ShownBudget, statusColor } from "@/modules/budgets";
-import { budgetHistory, budgetState, buildFeed, type FinanceData, round2 } from "@/modules/finance";
+import { budgetHistory, budgetHistoryStats, budgetState, buildFeed, type FinanceData } from "@/modules/finance";
 import { DayList } from "@/modules/transactions";
 
 /**
@@ -62,10 +62,7 @@ function BudgetView({ data, base, s }: { data: FinanceData; base: Currency; s: S
   const window = s.window;
   const feed = useMemo(() => buildFeed(data, { kind: "expense", categoryId: budget.categoryId, period: window }), [data, budget.categoryId, window]);
   const history = useMemo(() => budgetHistory(data, budget, 12), [data, budget]);
-  const past = history.filter((h) => !h.current);
-  // Kept = stayed under the limit; spending exactly the limit counts as over, like the status line.
-  const kept = past.filter((h) => h.spent < h.limit).length;
-  const average = past.length ? round2(past.reduce((a, h) => a + h.spent, 0) / past.length) : 0;
+  const { past, kept, average } = budgetHistoryStats(history);
   const units = unit === "month" ? "months" : "weeks";
 
   const historyCard = past.length > 0 && (

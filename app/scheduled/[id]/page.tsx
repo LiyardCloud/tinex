@@ -14,7 +14,7 @@ import type { Currency } from "@/core/models";
 import { useFinanceData } from "@/hooks/data";
 import { dateFmt } from "@/lib/date-format";
 import { iconByName } from "@/lib/icons";
-import { currencyOf, type FinanceData, type FinanceScheduled, nextOccurrence, occurrences, round2, scheduledHistory, scheduledMonthly } from "@/modules/finance";
+import { currencyOf, type FinanceData, type FinanceScheduled, nextOccurrence, occurrences, scheduledHistory, scheduledMonthly, scheduledPaidStats, scheduledRemaining } from "@/modules/finance";
 import { inDays, repeatLabel, ScheduledDialog, shortDate } from "@/modules/scheduled";
 import { DayList } from "@/modules/transactions";
 
@@ -65,16 +65,14 @@ function PaymentView({ data, base, s }: { data: FinanceData; base: Currency; s: 
   const now = useMemo(() => new Date(), []);
   const next = nextOccurrence(s, now);
   const dates = useMemo(() => occurrences(s, now, new Date(now.getFullYear() + 3, now.getMonth(), now.getDate()), 6), [s, now]);
-  const left = s.endDate ? occurrences(s, now, s.endDate) : null;
+  const left = scheduledRemaining(s, now);
   const history = useMemo(() => scheduledHistory(data, s, now), [data, s, now]);
-  // Average only the matches in the payment's currency, so amounts from other accounts don't mix.
-  const paid = history.flatMap((f) => (f.type === "tx" && f.tx.currency === currency ? [f.tx.amount] : []));
-  const average = paid.length ? round2(paid.reduce((a, b) => a + b, 0) / paid.length) : 0;
+  const paid = scheduledPaidStats(history, currency);
   const monthly = scheduledMonthly(data, s, base);
   const signed = (n: number) => (income ? n : -n);
 
   const datesCard = dates.length > 0 && (
-    <WidgetCard title={left ? `Next dates · ${left.length} left` : "Next dates"} list>
+    <WidgetCard title={left ? `Next dates · ${left.dates.length} left` : "Next dates"} list>
       {dates.map((d) => (
         <div key={d.toISOString()} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
           <span>
@@ -84,10 +82,10 @@ function PaymentView({ data, base, s }: { data: FinanceData; base: Currency; s: 
           <Money amount={signed(s.amount)} currency={currency} sign="always" tone={income ? "muted" : "expense"} />
         </div>
       ))}
-      {left && s.endDate && left.length > dates.length && <p className="px-4 py-2.5 text-muted-foreground text-xs">and {left.length - dates.length} more until {shortDate(s.endDate)}</p>}
+      {left && s.endDate && left.dates.length > dates.length && <p className="px-4 py-2.5 text-muted-foreground text-xs">and {left.dates.length - dates.length} more until {shortDate(s.endDate)}</p>}
       {left && s.endDate && (
         <p className="border-divider border-t px-4 py-2.5 text-muted-foreground text-xs">
-          <Money amount={s.amount * left.length} currency={currency} whole /> still to pay until {shortDate(s.endDate)}
+          <Money amount={left.amount} currency={currency} whole /> still to pay until {shortDate(s.endDate)}
         </p>
       )}
     </WidgetCard>
@@ -131,7 +129,7 @@ function PaymentView({ data, base, s }: { data: FinanceData; base: Currency; s: 
                 <Figure label="Still to pay">—</Figure>
               ) : left ? (
                 <Figure label="Still to pay">
-                  <Money amount={s.amount * left.length} currency={currency} whole />
+                  <Money amount={left.amount} currency={currency} whole />
                 </Figure>
               ) : (
                 <Figure label="A year">{s.repeat === "once" ? "—" : <Money amount={monthly * 12} currency={base} whole />}</Figure>
@@ -150,9 +148,9 @@ function PaymentView({ data, base, s }: { data: FinanceData; base: Currency; s: 
             <section className="flex flex-col gap-3">
               <div className="flex items-baseline justify-between gap-3 px-0.5">
                 <h2 className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">Paid before · {history.length}</h2>
-                {paid.length > 0 && (
+                {paid.count > 0 && (
                   <span className="text-muted-foreground text-xs">
-                    avg <Money amount={average} currency={currency} whole />
+                    avg <Money amount={paid.average} currency={currency} whole />
                   </span>
                 )}
               </div>

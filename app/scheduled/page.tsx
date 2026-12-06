@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { Currency } from "@/core/models";
 import { useFinanceData } from "@/hooks/data";
 import { dateFmt } from "@/lib/date-format";
-import { type FinanceData, type FinanceScheduled, nextOccurrence, scheduledMonthly, scheduledSummary } from "@/modules/finance";
+import { type FinanceData, type FinanceScheduled, nextOccurrence, scheduledAmountTotal, scheduledMonthly, scheduledMonthlyTotal, scheduledSummary } from "@/modules/finance";
 import { inDays, repeatLabel, ScheduledDialog, ScheduledRow, shortDate } from "@/modules/scheduled";
 
 type Item = { s: FinanceScheduled; next: Date | null };
@@ -119,7 +119,7 @@ function ByRepeat({ data, base, items }: { data: FinanceData; base: Currency; it
               (a.next?.getTime() ?? 0) - (b.next?.getTime() ?? 0),
           );
         const expenses = list.filter((i) => i.s.kind === "expense");
-        const perMonth = expenses.reduce((a, i) => a + scheduledMonthly(data, i.s, base), 0);
+        const perMonth = scheduledMonthlyTotal(data, expenses.map((i) => i.s), base);
         const aside =
           r === "once" ? (
             <GroupTotal data={data} base={base} items={list} />
@@ -138,7 +138,7 @@ function ByRepeat({ data, base, items }: { data: FinanceData; base: Currency; it
 function GroupTotal({ data, base, items }: { data: FinanceData; base: Currency; items: Item[] }) {
   const exp = items.filter((i) => i.s.kind === "expense");
   if (exp.length === 0) return null;
-  const sum = exp.reduce((a, i) => a + scheduledMonthly(data, { ...i.s, repeat: "monthly" }, base), 0);
+  const sum = scheduledAmountTotal(data, exp.map((i) => i.s), base);
   return <Money amount={-sum} currency={base} whole />;
 }
 

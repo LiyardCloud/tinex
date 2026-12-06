@@ -8,9 +8,9 @@ import { WidgetCard } from "@/components/tinex/widget-card";
 import { EmptyState, LoadError, ScreenSkeleton } from "@/components/tinex/states";
 import type { Currency } from "@/core/models";
 import { useFinanceData } from "@/hooks/data";
-import { buildFeed, type FinanceData } from "@/modules/finance";
+import { buildFeed, feedTotals, type FinanceData } from "@/modules/finance";
 import { CategoryLinks, DayList, FilterBar, SummaryCard, useAddDialog, useTxFilter } from "@/modules/transactions";
-import { feedFilterOf, feedTotals, isFiltered, periodText } from "@/modules/transactions/feed-logic";
+import { feedFilterOf, isFiltered, periodText } from "@/modules/transactions/feed-logic";
 
 /**
  * All transactions and transfers, newest first, in day cards (T1).

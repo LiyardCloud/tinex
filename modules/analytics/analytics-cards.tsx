@@ -15,19 +15,19 @@ import { barUnit, isCurrentPeriod, periodNoun, previousLabel, type Period } from
 import { useFormat } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import {
+  breakdownTotal,
   categoryBreakdown,
-  conv,
   type FinanceData,
   type Insight,
   periodInsights,
   periodTotals,
   previousSpan,
-  round2,
   runwayForecast,
   runwayHistory,
   spendingSeries,
   transferLosses,
   transferPairs,
+  transfersMoved,
 } from "@/modules/finance";
 
 /**
@@ -254,7 +254,7 @@ function InsightRow({ it, period }: { it: Insight; period: Period }) {
 /** Every expense category (or income source) of the period with its share and change; a row opens the category on the same period. */
 export function CategoriesCard({ data, period, base, kind }: CardProps & { kind: "expense" | "income" }) {
   const rows = useMemo(() => categoryBreakdown(data, period, base, kind), [data, period, base, kind]);
-  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const total = breakdownTotal(rows);
   const noPrev = rows.every((r) => !r.previous);
   const expense = kind === "expense";
   if (!expense && rows.length === 0) return null;
@@ -390,9 +390,7 @@ function PairRow({ pair, count, loss }: { pair: string; count: string; loss: num
 /** Transfers page summary: the loss, its share of the money moved, how much moved and how many transfers. */
 export function TransferSummaryCard({ data, period, base }: CardProps) {
   const { items, total } = useMemo(() => transferLosses(data, period, base), [data, period, base]);
-  const moved = round2(
-    items.reduce((s, i) => s + conv(data, i.transfer.amountFrom, data.accountById.get(i.transfer.fromAccountId ?? "")?.currency ?? base, base), 0),
-  );
+  const moved = transfersMoved(data, items, base);
   const converted = items.filter((i) => i.converted).length;
   const unrated = items.filter((i) => i.converted && !i.hasRate).length;
   return (

@@ -156,3 +156,6 @@ export function spendingSeries(data: FinanceData, p: Period, base: Currency, now
     previous: hasPrev && i < prevSums.length ? prevSums[i] : null,
   }));
 }
+
+/** The amounts of a category breakdown together (the card total). */
+export const breakdownTotal = (rows: Pick<CategoryRow, 'amount'>[]) => round2(rows.reduce((s, r) => s + r.amount, 0));
