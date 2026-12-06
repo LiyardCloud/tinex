@@ -1,0 +1,34 @@
+# Installed by scripts/deploy-server.sh --setup into /etc/systemd/system/.
+[Unit]
+Description=Tinex API server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tinex-server
+Group=tinex-server
+WorkingDirectory=/opt/tinex-server/current
+EnvironmentFile=/etc/tinex-server/env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --enable-source-maps server.cjs
+Restart=on-failure
+RestartSec=3
+MemoryMax=256M
+
+# Hardening: the process reads its release and the key, writes nothing on disk.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadOnlyPaths=/opt/tinex-server /etc/tinex-server
+
+[Install]
+WantedBy=multi-user.target
