@@ -44,7 +44,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         type: "feature",
         title: "Notifications",
-        text: "Turn on notifications in Settings to get them on this device. On iPhone, add Tinex to the Home Screen first and open it from there.",
+        text: "Tinex tells you when a budget reaches 80% and 100%, the day before a scheduled payment, and sums up your week on Sunday evening. Turn them on in Settings; on iPhone, add Tinex to the Home Screen first and open it from there.",
         isHighlight: true,
       },
       {

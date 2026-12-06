@@ -18,12 +18,18 @@ import { toTransaction } from './map';
 export const appOrder = (list: Transaction[]) =>
   list.sort((a, b) => b.date.getTime() - a.date.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 
+/** Documents read, for the notification run log (an estimate of what Firestore bills). */
+export interface ReadCost {
+  reads: number;
+}
+
 export class TransactionsCache {
   private readonly entries = new Map<string, { list: Transaction[]; syncedAt: number }>();
 
   constructor(private readonly maxUsers = 200) {}
 
-  async get(ledger: Ledger, now = new Date()): Promise<Transaction[]> {
+  /** `cost.reads` grows by the documents read (Firestore bills an empty query or a count as one read). */
+  async get(ledger: Ledger, now = new Date(), cost?: ReadCost): Promise<Transaction[]> {
     const started = now.getTime();
     const entry = this.entries.get(ledger.uid);
     if (entry) {
@@ -35,6 +41,7 @@ export class TransactionsCache {
           .get()
           .then((s) => s.docs.map((d) => toTransaction({ ...d.data(), id: d.id }))),
       ]);
+      if (cost) cost.reads += Math.max(1, Math.ceil(count / 1000)) + Math.max(1, changed.length);
       const decision = decideSync(entry.list, changed, count);
       if (decision.kind !== 'full') {
         if (decision.kind === 'merge') entry.list = appOrder(decision.list);
@@ -44,6 +51,7 @@ export class TransactionsCache {
       }
     }
     const snap = await ledger.transactionsQuery({}).get();
+    if (cost) cost.reads += Math.max(1, snap.size);
     const list = appOrder(snap.docs.map((d) => toTransaction({ ...d.data(), id: d.id })));
     this.touch(ledger.uid, { list, syncedAt: started });
     return list;

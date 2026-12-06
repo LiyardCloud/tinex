@@ -46,6 +46,8 @@ export const FIREBASE_COLLECTIONS = {
   OAUTH_TOKENS: 'oauthTokens',
   /** Web push subscriptions (TNX-128): one per device, by SHA-256 of the endpoint; server-only, like API_TOKENS. */
   PUSH_SUBSCRIPTIONS: 'pushSubscriptions',
+  /** Notifications already sent (TNX-129): one document per user and key; server-only, like PUSH_SUBSCRIPTIONS. */
+  NOTIFICATION_LOG: 'notificationLog',
 } as const;
 
 export const DATE_FORMATS = {
