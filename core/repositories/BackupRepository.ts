@@ -208,7 +208,9 @@ export class BackupRepository {
         ...opt('fee', t.fee),
         ...opt('marketRate', t.marketRate),
         ...(pair ? { pairId: pairIds.get(pair) } : {}),
-        ...stamps(t),
+        // Restored now: other devices pick up changed transactions by `updatedAt` (TNX-121); every id is new.
+        createdAt: ts(t.createdAt) ?? now,
+        updatedAt: now,
       });
     }
 

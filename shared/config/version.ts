@@ -12,7 +12,7 @@
  * - PATCH: Bug fixes, small improvements
  */
 
-export const APP_VERSION = "2.0.2";
+export const APP_VERSION = "2.0.3";
 
 export interface ChangelogEntry {
   version: string;
@@ -36,6 +36,19 @@ export interface ChangelogEntry {
  * 3. Mark important changes with isHighlight: true
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2.0.3",
+    date: "2026-12-06",
+    title: "In step with your other devices",
+    changes: [
+      {
+        type: "improvement",
+        title: "Your other devices",
+        text: "Transactions added, edited or deleted on another device show up as soon as you come back to Tinex or open another screen.",
+        isHighlight: true,
+      },
+    ],
+  },
   {
     version: "2.0.2",
     date: "2026-12-06",

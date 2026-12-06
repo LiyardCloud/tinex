@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getCountFromServer,
   getDocs,
   increment,
   writeBatch,
@@ -141,6 +142,29 @@ export class TransactionRepository {
     const querySnapshot = await getDocs(q);
 
     return querySnapshot.docs.map((doc) => this.mapToTransaction(doc.id, doc.data()));
+  }
+
+  /**
+   * How many transactions the user has, counted on the server: one read per up to 1 000 (TNX-121 change check).
+   */
+  async countForUser(userId: string): Promise<number> {
+    const snap = await getCountFromServer(query(collection(db, this.collectionName), where('userId', '==', userId)));
+    return snap.data().count;
+  }
+
+  /**
+   * Transactions created or edited after `since` (by their `updatedAt`), oldest change first. Costs one read per
+   * document returned, one when none. Needs the composite index transactions(userId, updatedAt).
+   */
+  async getChangedSince(userId: string, since: Date): Promise<Transaction[]> {
+    const q = query(
+      collection(db, this.collectionName),
+      where('userId', '==', userId),
+      where('updatedAt', '>', Timestamp.fromDate(since)),
+      orderBy('updatedAt', 'asc'),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => this.mapToTransaction(d.id, d.data()));
   }
 
   /**
