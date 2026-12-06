@@ -58,6 +58,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         type: "fix",
         text: "The N shortcut for Add works with any keyboard layout, Ukrainian included.",
       },
+      {
+        type: "fix",
+        text: "Opening Tinex on a weak connection no longer shows a zero balance and «Add an account»: you see your last numbers, or «Couldn't load this» with Try again.",
+      },
     ],
   },
   {
