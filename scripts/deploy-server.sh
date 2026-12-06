@@ -58,6 +58,12 @@ if [ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
     echo "DNS for $DOMAIN does not resolve yet: HTTP-only vhost installed; run --setup again after adding the record."
   fi
 fi
+hook=/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+if [ ! -f "$hook" ]; then
+  mkdir -p "$(dirname "$hook")"
+  printf '#!/bin/sh\n# Reload nginx so renewed webroot certificates are served.\nsystemctl reload nginx\n' > "$hook"
+  chmod 755 "$hook"
+fi
 rm -f /tmp/tinex-server.service /tmp/nginx.conf /tmp/nginx-http.conf /tmp/env.example
 [ -f /etc/tinex-server/service-account.json ] && echo "key: present" || echo "key: MISSING — put it at /etc/tinex-server/service-account.json (root:tinex-server 640)"
 REMOTE
