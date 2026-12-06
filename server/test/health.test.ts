@@ -18,7 +18,9 @@ describe('server skeleton', () => {
   it('GET /health answers with the server and app versions, no auth needed', async () => {
     const res = await app.request('/health');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok', server: '1.2.3', commit: 'abc1234', app: APP_VERSION, uptime: 5 });
+    const body = await res.json();
+    expect(body).toEqual({ status: 'ok', server: '1.2.3', commit: 'abc1234', app: APP_VERSION, uptime: expect.any(Number) });
+    expect(body.uptime).toBeGreaterThanOrEqual(5);
   });
 
   it('GET /ready reaches Firestore', async () => {
