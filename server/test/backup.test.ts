@@ -103,6 +103,12 @@ describe('runBackup on the emulator', () => {
     expect(fs.readdirSync(path.join(root, 'daily')).filter((n) => n.startsWith('.'))).toEqual([]);
   });
 
+  it('removes what a crashed run left', async () => {
+    fs.mkdirSync(path.join(root, 'daily', '.tmp-2026-12-05-999', 'users'), { recursive: true });
+    await runBackup({ db, dir: root, now, freeBytes: plenty });
+    expect(fs.readdirSync(path.join(root, 'daily'))).toEqual(['2026-12-07']);
+  });
+
   it('skips a night already written, writes again with force', async () => {
     await runBackup({ db, dir: root, now, freeBytes: plenty });
     const again = await runBackup({ db, dir: root, now, freeBytes: plenty });

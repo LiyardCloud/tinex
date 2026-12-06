@@ -171,9 +171,10 @@ export async function runBackup({ db, dir, now = new Date(), force = false, free
   const users = userBackups(all, now);
   const documents = Object.values(all).reduce((n, docs) => n + docs.length, 0);
 
-  // Written aside, then renamed: a folder under daily/ is always complete.
+  // Written aside, then renamed: a folder under daily/ is always complete. Leftovers of a crashed run go first
+  // (one run at a time: the systemd service is a oneshot).
+  for (const e of fs.readdirSync(daily)) if (e.startsWith('.tmp-')) fs.rmSync(path.join(daily, e), { recursive: true, force: true });
   const tmp = path.join(daily, `.tmp-${day}-${process.pid}`);
-  fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(path.join(tmp, 'users'), { recursive: true, mode: 0o700 });
   const write = async (file: string, value: unknown) => fs.promises.writeFile(path.join(tmp, file), await gz(JSON.stringify(value)), { mode: 0o600 });
   for (const [uid, backup] of users) await write(path.join('users', `${uid.replace(/[^A-Za-z0-9_-]/g, '_')}.json.gz`), backup);
