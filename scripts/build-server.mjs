@@ -40,5 +40,7 @@ fs.writeFileSync(
   path.join(OUT, 'package.json'),
   JSON.stringify({ name: 'tinex-server', private: true, version: '0.0.0', engines: { node: '>=22' }, dependencies }, null, 2) + '\n',
 );
+// Lock the runtime dependency tree so the server installs exactly what was tested (`npm ci` on the VPS).
+execSync('npm install --package-lock-only --omit=dev --no-audit --no-fund --loglevel=error', { cwd: OUT, stdio: 'inherit' });
 fs.writeFileSync(path.join(OUT, 'release.json'), JSON.stringify({ version, commit }) + '\n');
 console.info(`server/dist: server.cjs (${commit}, ${version}), deps: ${Object.entries(dependencies).map(([k, v]) => `${k}@${v}`).join(', ')}`);

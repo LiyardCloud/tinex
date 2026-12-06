@@ -87,7 +87,7 @@ deploy() {
   "${SSH[@]}" BASE="$BASE" RELEASE="$release" COMMIT="$commit" PORT="$PORT" KEEP="$KEEP" bash -s <<'REMOTE'
 set -euo pipefail
 cd "$BASE/releases/$RELEASE"
-npm install --omit=dev --no-audit --no-fund --loglevel=error >/dev/null
+npm ci --omit=dev --no-audit --no-fund --loglevel=error >/dev/null
 chown -R root:root "$BASE/releases/$RELEASE"
 chmod -R go-w "$BASE/releases/$RELEASE"
 previous="$(readlink "$BASE/current" 2>/dev/null || true)"

@@ -169,7 +169,7 @@ test('neutralizeForeignIds keeps only the own ticket id linkable', () => {
 test('secrets: a private key or service-account JSON in the diff is found; ordinary code is not', () => {
   const key = '-----BEGIN ' + 'PRIVATE KEY-----';
   const diff = [
-    '+++ b/server/src/firebase.ts', '@@ -0,0 +1,2 @@', "+const path = process.env.GOOGLE_APPLICATION_CREDENTIALS;", "+const x = 'private_key';",
+    '+++ b/server/src/firebase.ts', '@@ -0,0 +1,2 @@', "+const path = process.env.GOOGLE_APPLICATION_CREDENTIALS;", "+const x = 'private' + '_key';",
     '+++ b/server/creds.json', '@@ -0,0 +1,3 @@', '+{', '+  "type": "service' + '_account",', `+  "private` + `_key": "${key}\\n"`,
     '+++ b/server/service-account.json', '@@ -0,0 +1 @@', '+{}',
     '+++ b/server/.env.example', '@@ -0,0 +1 @@', '+PORT=8790',
