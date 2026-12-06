@@ -54,6 +54,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "After Add the form stays open and empties for the next one, keeping the account and date. The category follows the name, and the accounts and categories you use most come first.",
         isHighlight: true,
       },
+      {
+        type: "fix",
+        text: "The N shortcut for Add works with any keyboard layout, Ukrainian included.",
+      },
     ],
   },
   {

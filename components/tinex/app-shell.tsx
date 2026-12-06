@@ -12,7 +12,7 @@ import { WhatsNew } from "@/components/tinex/whats-new";
 import { AddDialogProvider, useAddDialog } from "@/modules/transactions/add-dialog";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { t } from "@/lib/i18n";
-import { BARE_PATHS, HOME_HREF, isActive, MOBILE_TABS, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
+import { BARE_PATHS, HOME_HREF, isActive, isAddKey, MOBILE_TABS, NAV_GROUPS, NAV_ITEMS } from "@/lib/nav";
 import { type NavBadge, useNavBadges } from "@/lib/nav-badges";
 import { cn } from "@/lib/utils";
 
@@ -39,12 +39,14 @@ function Shell({ children }: { children: React.ReactNode }) {
   const add = useAddDialog();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  // "N" opens the add dialog (desktop keyboard use — TNX-25).
+  // "N" opens the add dialog (desktop keyboard use — TNX-25). The physical key, so it works on any layout (on the
+  // Ukrainian one that key types «т» — TNX-125); not while typing, held down, or with another dialog open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
-      if (e.key === "n" || e.key === "N") {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (isAddKey(e)) {
         e.preventDefault();
         add.open();
       }

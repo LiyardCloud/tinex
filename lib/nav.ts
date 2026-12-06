@@ -87,3 +87,6 @@ export function activeHref(pathname: string): string | undefined {
 export function isActive(pathname: string, href: string) {
   return activeHref(pathname) === href;
 }
+
+/** The N key that opens the add dialog: the physical key on any layout (Ukrainian «т», Russian «т»), or a typed «n». */
+export const isAddKey = (e: Pick<KeyboardEvent, "code" | "key">) => e.code === "KeyN" || e.key === "n" || e.key === "N";
