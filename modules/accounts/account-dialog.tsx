@@ -30,7 +30,6 @@ import { accountBalance, accountConversion, accountUsage, conv, type FinanceData
 const TYPES: AccountType[] = ["bank", "cash", "credit_card", "investment", "other"];
 const COLORS = ["#6366f1", "#10b981", "#0ea5e9", "#a855f7", "#ec4899", "#64748b"];
 
-
 /**
  * Add and Edit account — one form (A1). Replaces prod's Add modal, the «Account settings» card, the type sheet
  * and «Mark saving». Type and the Savings switch are separate: type is what the account is, Savings is whether

@@ -19,7 +19,7 @@ export function UpcomingRow({ item, category: cat }: { item: UpcomingItem; categ
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-sm">{item.name}</span>
         <span className="text-muted-foreground text-xs">
-          {shortDate(new Date(item.date))} · {inDays(new Date(item.date))}
+          {shortDate(item.date)} · {inDays(new Date(item.date))}
           {income && " · expected, not counted"}
         </span>
       </span>

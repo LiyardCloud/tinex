@@ -48,7 +48,6 @@ export function useAddDialog() {
   return value;
 }
 
-
 /**
  * Add / Edit expense, income or transfer in one dialog: a bottom sheet on phones, a wide two-column dialog on
  * desktop (TNX-77). One switch for the three types is the first row of the left column (I4). Edit opens the same

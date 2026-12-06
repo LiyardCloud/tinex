@@ -13,7 +13,7 @@ import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTit
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import type { CategoryType, Currency } from "@/core/models";
-import { dateFmt } from "@/lib/date-format";
+import { dateFmt, shortDate } from "@/lib/date-format";
 import { iconByName } from "@/lib/icons";
 import { useFormat } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,6 @@ export interface ReviewState {
 }
 
 const dayTitle = (iso: string) => dateFmt({ weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
-const short = (d: Date | string) => dateFmt({ day: "numeric", month: "short" }).format(new Date(d));
 
 /**
  * Step 2 of 3 — Review (IM1). Prod: a 5-row mini-preview on /import, then /import/preview with
@@ -131,7 +130,7 @@ export function ImportReview({
                 <p className="truncate font-medium text-sm">{state.fileName}</p>
                 <p className="truncate text-muted-foreground text-xs">
                   {BANK_LABEL[state.bank]} {BANK_FORMAT[state.bank]}
-                  {period && ` · ${short(period.from)} – ${short(period.to)}`} · {state.rows.length} {state.rows.length === 1 ? "operation" : "operations"}
+                  {period && ` · ${shortDate(period.from)} – ${shortDate(period.to)}`} · {state.rows.length} {state.rows.length === 1 ? "operation" : "operations"}
                 </p>
               </div>
               <Button size="sm" variant="ghost" onClick={onCancel} disabled={importing}>
@@ -224,7 +223,7 @@ function Row({
   if (duplicate) {
     const existing = r.duplicateOf ? data.transactions.find((t) => t.id === r.duplicateOf) : undefined;
     const where = existing ? data.accountById.get(existing.accountId)?.name : undefined;
-    sub = `${short(r.date)}, ${f.time(r.date)} · ${where ? `already in ${where}` : "imported before"}`;
+    sub = `${shortDate(r.date)}, ${f.time(r.date)} · ${where ? `already in ${where}` : "imported before"}`;
   }
   return (
     <div className={cn("flex items-center gap-1 pr-2 pl-4 transition-colors hover:bg-surface-hover", !on && "opacity-55")}>

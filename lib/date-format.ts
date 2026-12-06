@@ -7,8 +7,8 @@ export function dateFmt(options: Intl.DateTimeFormatOptions): { format: (date: D
   return { format: (date) => f.format(date).replace(/\bSept\b/, "Sep") };
 }
 
-/** «6 Dec» — a day in a row or a hint. */
-export const shortDate = (d: Date) => dateFmt({ day: "numeric", month: "short" }).format(d);
+/** «6 Dec» — a day in a row or a hint; takes a Date or an ISO string. */
+export const shortDate = (d: Date | string) => dateFmt({ day: "numeric", month: "short" }).format(new Date(d));
 
 /** «today», «tomorrow», «in 5 days» — calendar days from now; a past day is «today». */
 export function inDays(d: Date, now = new Date()) {

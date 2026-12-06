@@ -33,7 +33,6 @@ const KINDS: [CategoryType, string][] = [
   ["income", "Income"],
 ];
 
-
 /**
  * New and Edit category — one form (C1). Prod: a modal with name, type buttons, an icon grid of
  * ~80 icons and a colour row; edit / delete icons on every card; default categories locked.
@@ -203,7 +202,6 @@ function CategoryForm({
     </form>
   );
 }
-
 
 /**
  * Delete = merge when the category holds anything (C1 decision 01.12): pick where its transactions,

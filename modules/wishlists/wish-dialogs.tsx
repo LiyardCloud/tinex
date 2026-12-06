@@ -33,7 +33,6 @@ const STATUS_HINT: Record<WishStatus, string> = {
   bought: "Done. Kept for the record, not counted. Add the real expense when it happens.",
 };
 
-
 /* ---------- item ---------- */
 
 /**
@@ -372,6 +371,4 @@ function ListForm({ list, itemCount, actionsTarget, onDone }: { list?: WishlistV
     </form>
   );
 }
-
-/* ---------- shared ---------- */
 

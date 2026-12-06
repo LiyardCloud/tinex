@@ -5,13 +5,11 @@ import { CircleCheck, Undo2 } from "lucide-react";
 import { Panel } from "@/components/tinex/panel";
 import { Button } from "@/components/ui/button";
 import type { ImportBatch } from "@/core/models";
-import { dateFmt } from "@/lib/date-format";
+import { shortDate } from "@/lib/date-format";
 import type { FinanceData } from "@/modules/finance";
 import { leftOf } from "./import-start";
 import { BANK_FORMAT, BANK_LABEL, txCount } from "./logic";
 import { useUndoImportFlow } from "./use-undo-import";
-
-const short = (d: Date | string) => dateFmt({ day: "numeric", month: "short" }).format(new Date(d));
 
 /**
  * Step 3 — Done (IM1 rev2). Prod: alert("Imported X, duplicates Y, failed Z") with the duplicate hashes, then
@@ -54,7 +52,7 @@ export function ImportDone({
           <p className="text-muted-foreground text-sm">
             to {account?.name ?? "the account"} · {BANK_LABEL[batch.bank]} {BANK_FORMAT[batch.bank]}
             <br />
-            {short(batch.from)} – {short(batch.to)}
+            {shortDate(batch.from)} – {shortDate(batch.to)}
           </p>
           {batch.skipped > 0 && <p className="text-muted-foreground text-xs">{batch.skipped} left out (already imported or unticked)</p>}
         </div>

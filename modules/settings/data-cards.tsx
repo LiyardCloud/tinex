@@ -28,7 +28,6 @@ function useCurrent() {
   return { accounts, transactions };
 }
 
-
 /** Data: Export backup and Restore from backup (checked, then confirmed with the backup's date and counts). */
 export function DataCard() {
   const current = useCurrent();

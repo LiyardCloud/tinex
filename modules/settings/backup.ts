@@ -13,7 +13,6 @@ import { plural } from '@/lib/utils';
  * core/models/backup.ts), so a backup made before v2 restores and a v2 backup restores on `main`.
  */
 
-
 /** The backup object written to the file. */
 export function makeBackup(data: BackupData, userId: string, now: Date = new Date()): TinexBackup {
   return { app: 'tinex', version: BACKUP_FORMAT_VERSION, exportedAt: now.toISOString(), userId, data };

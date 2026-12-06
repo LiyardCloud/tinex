@@ -19,7 +19,6 @@ import { BUDGET_PERIOD_LABEL } from "./budget-row";
 
 const PERIODS: FinanceBudget["period"][] = ["month", "week"];
 
-
 /**
  * New and Edit budget — one form (B1). Prod: a modal with a category dropdown, four periods
  * (Daily / Weekly / Monthly / Yearly) and an amount without a currency, plus edit and delete icons on every card.
