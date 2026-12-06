@@ -85,6 +85,14 @@ describe('atomic balance updates (emulator)', () => {
     expect(await balance(acc)).toBe(0);
   });
 
+  it('deleting a transaction another device already deleted is not an error', async () => {
+    const acc = await newAccount('Gone', 10);
+    const id = await transactionRepository.create(uid, expense(acc, 4), 'UAH');
+    await transactionRepository.delete(id);
+    await expect(transactionRepository.delete(id)).resolves.toBeUndefined();
+    expect(await balance(acc)).toBe(10);
+  });
+
   it('a balance edit in Edit account is a change: a write from another device in between is kept', async () => {
     const acc = await newAccount('Edit', 100);
     // Another device adds an expense after this device showed 100.

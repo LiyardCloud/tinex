@@ -85,15 +85,10 @@ export class TransactionRepository {
     }
   }
 
-  /** Transactions as they are now, read by id (one read each); a missing id fails the whole write. */
-  private async readAll(ids: string[]): Promise<Transaction[]> {
-    return Promise.all(
-      ids.map(async (id) => {
-        const snap = await getDoc(doc(db, this.collectionName, id));
-        if (!snap.exists()) throw new Error('Transaction not found');
-        return this.mapToTransaction(snap.id, snap.data());
-      }),
-    );
+  /** Transactions as they are now, read by id (one read each); missing ids are left out. */
+  private async readExisting(ids: string[]): Promise<Transaction[]> {
+    const snaps = await Promise.all(ids.map((id) => getDoc(doc(db, this.collectionName, id))));
+    return snaps.filter((s) => s.exists()).map((s) => this.mapToTransaction(s.id, s.data()));
   }
 
   /**
@@ -219,7 +214,8 @@ export class TransactionRepository {
    * is taken back from the old account and the new one applied to the new account, with `increment`.
    */
   async updateMany(inputs: UpdateTransactionInput[]): Promise<void> {
-    const olds = await this.readAll(inputs.map((i) => i.id));
+    const olds = await this.readExisting(inputs.map((i) => i.id));
+    if (olds.length !== inputs.length) throw new Error('Transaction not found');
     const batch = writeBatch(db);
     const now = Timestamp.fromDate(new Date());
     const after = inputs.map((input, i) => {
@@ -252,10 +248,11 @@ export class TransactionRepository {
 
   /**
    * Deletes transactions (one, or a transfer pair), their importedTransactions records (the statement row can be
-   * imported again) and their balance effect, in one batch.
+   * imported again) and their balance effect, in one batch. One already deleted (on another device) is skipped.
    */
   async deleteMany(ids: string[]): Promise<void> {
-    const olds = await this.readAll(ids);
+    const olds = await this.readExisting(ids);
+    if (olds.length === 0) return;
     const records = await Promise.all(olds.map((t) => importedTransactionRepository.refsForTransaction(t.userId, t.id)));
     const batch = writeBatch(db);
     const now = Timestamp.fromDate(new Date());
