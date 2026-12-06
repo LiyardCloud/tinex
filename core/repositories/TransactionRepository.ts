@@ -85,10 +85,21 @@ export class TransactionRepository {
     }
   }
 
-  /** Transactions as they are now, read by id (one read each); missing ids are left out. */
+  /**
+   * Transactions as they are now, read by id (one read each); missing ids are left out. The rules answer a read of
+   * a deleted document with permission-denied (there is no owner to check), so that counts as missing too.
+   */
   private async readExisting(ids: string[]): Promise<Transaction[]> {
-    const snaps = await Promise.all(ids.map((id) => getDoc(doc(db, this.collectionName, id))));
-    return snaps.filter((s) => s.exists()).map((s) => this.mapToTransaction(s.id, s.data()));
+    const read = async (id: string): Promise<Transaction | null> => {
+      try {
+        const snap = await getDoc(doc(db, this.collectionName, id));
+        return snap.exists() ? this.mapToTransaction(snap.id, snap.data()) : null;
+      } catch (e) {
+        if ((e as { code?: string }).code === 'permission-denied') return null;
+        throw e;
+      }
+    };
+    return (await Promise.all(ids.map(read))).filter((t): t is Transaction => t !== null);
   }
 
   /**
