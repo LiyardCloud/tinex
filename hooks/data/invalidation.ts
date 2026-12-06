@@ -103,8 +103,9 @@ export function invalidateFor(queryClient: QueryClient, uid: string, name: Mutat
 export type TxPatch<TVars, TResult> = (cached: readonly Transaction[], result: TResult, vars: TVars, now: Date) => TxChange | null;
 
 /**
- * Applies a write to the cached transactions list. No cached list yet: nothing to patch (the first read brings it).
- * A patch that cannot tell (null) falls back to reading the list again.
+ * Applies a write to the cached transactions list. Reads the list again instead when the patch cannot tell (null),
+ * when there is no list yet, or when a read is running: that read may have started before the write and would
+ * overwrite the patch with a list that lacks it.
  */
 export function patchTransactions<TVars, TResult>(
   queryClient: QueryClient,
@@ -114,11 +115,12 @@ export function patchTransactions<TVars, TResult>(
   vars: TVars,
 ): Promise<void> {
   const key = QUERY_KEYS.transactions(uid);
+  const readAgain = () => queryClient.invalidateQueries({ queryKey: key, refetchType: 'all' });
   const cached = queryClient.getQueryData<Transaction[]>(key);
-  if (!cached) return Promise.resolve();
+  if (!cached || queryClient.isFetching({ queryKey: key }) > 0) return readAgain();
   const change = patch(cached, result, vars, new Date());
-  if (!change) return queryClient.invalidateQueries({ queryKey: key, refetchType: 'all' });
-  queryClient.setQueryData<Transaction[]>(key, (list) => applyTxChange(list ?? cached, change));
+  if (!change) return readAgain();
+  queryClient.setQueryData<Transaction[]>(key, applyTxChange(cached, change));
   return Promise.resolve();
 }
 
@@ -142,6 +144,13 @@ export function withInvalidation<TVars, TResult>(
     onSuccess: async (result: TResult, vars: TVars) => {
       if (!uid) return;
       await Promise.all([patch ? patchTransactions(queryClient, uid, patch, result, vars) : undefined, invalidateFor(queryClient, uid, name)]);
+    },
+    // A patched write that failed half-way (a transfer with one leg saved) leaves an unknown state: read both again.
+    onError: () => {
+      if (!uid || !patch) return;
+      for (const key of [QUERY_KEYS.transactions(uid), QUERY_KEYS.accounts(uid)]) {
+        void queryClient.invalidateQueries({ queryKey: key, refetchType: 'all' });
+      }
     },
   };
 }

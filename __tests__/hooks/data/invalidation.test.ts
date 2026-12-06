@@ -32,6 +32,26 @@ describe('mutation invalidation', () => {
     expect(stale(qc).sort()).toEqual(['accounts', 'transactions']);
   });
 
+  it('no patch while a transactions read is running: the list is read again instead', async () => {
+    const qc = seeded();
+    // The first read hangs (started before the write); the read again after the write returns the server list.
+    let reads = 0;
+    const queryFn = () => (reads++ === 0 ? new Promise<never>(() => undefined) : Promise.resolve([{ id: 'from-server' }]));
+    void qc.fetchQuery({ queryKey: QUERY_KEYS.transactions(UID), queryFn, staleTime: 0 }).catch(() => undefined);
+    const patch = jest.fn().mockReturnValue({ remove: ['transactions-1'] });
+    await new MutationObserver(qc, withInvalidation(qc, UID, 'deleteTransaction', async () => undefined, patch)).mutate(undefined);
+    expect(patch).not.toHaveBeenCalled();
+    expect(reads).toBe(2);
+    expect(qc.getQueryData(QUERY_KEYS.transactions(UID))).toEqual([{ id: 'from-server' }]);
+  });
+
+  it('a patched write that fails reads transactions and balances again', async () => {
+    const qc = seeded();
+    const obs = new MutationObserver(qc, withInvalidation(qc, UID, 'createTransfer', async () => Promise.reject(new Error('leg 2')), () => ({})));
+    await expect(obs.mutate(undefined)).rejects.toThrow('leg 2');
+    expect(stale(qc).sort()).toEqual(['accounts', 'transactions']);
+  });
+
   it('import hashes are marked stale after a delete but not read again', async () => {
     const qc = seeded();
     const read = jest.fn().mockResolvedValue({});
