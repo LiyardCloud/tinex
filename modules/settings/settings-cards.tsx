@@ -11,9 +11,10 @@ import { openWhatsNew, RELEASE } from "@/components/tinex/whats-new";
 import { WidgetCard } from "@/components/tinex/widget-card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Currency, UpdateUserSettingsInput } from "@/core/models";
+import type { Currency, DateFormat, UpdateUserSettingsInput } from "@/core/models";
 import { useUpdateSettings } from "@/hooks/data";
 import { LOCALES, type LocaleId, setPrefs, type Theme, usePrefs } from "@/lib/prefs";
+import { DATE_FORMAT_OPTIONS } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import { useInstallPrompt } from "./use-install-prompt";
 
@@ -90,9 +91,10 @@ export function SignedInCard() {
 /* ---------- preferences ---------- */
 
 const localeItems = LOCALES.map((l) => ({ value: l.id, label: l.label }));
+const dateFormatItems = DATE_FORMAT_OPTIONS.map((f) => ({ value: f.id, label: f.label }));
 
 /**
- * Preferences: base currency and number format are the user's settings (userSettings, so they follow the account
+ * Preferences: base currency, number format and date format are the user's settings (userSettings, so they follow the account
  * across sign-ins and devices); theme is per device (local prefs, applied before first paint). The only theme switch in the app.
  */
 export function PreferencesCard() {
@@ -119,6 +121,12 @@ export function PreferencesCard() {
     setPrefs({ locale });
     // Accounts that never chose a format have no `numberFormat` to roll back to: restore the device's one.
     save({ numberFormat: locale }, "number format", () => setPrefs({ locale: before }));
+  };
+  const setDateFormat = (dateFormat: DateFormat) => {
+    const before = prefs.dateFormat;
+    if (dateFormat === before) return;
+    setPrefs({ dateFormat });
+    save({ dateFormat }, "date format", () => setPrefs({ dateFormat: before }));
   };
 
   return (
@@ -151,6 +159,24 @@ export function PreferencesCard() {
           </SelectTrigger>
           <SelectPopup>
             {localeItems.map((i) => (
+              <SelectItem key={i.value} value={i.value}>
+                {i.label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-medium text-sm">Date format</p>
+          <p className="text-muted-foreground text-xs">How date fields write a day.</p>
+        </div>
+        <Select items={dateFormatItems} value={prefs.dateFormat} onValueChange={(v) => v && setDateFormat(v as DateFormat)}>
+          <SelectTrigger className="w-36" aria-label="Date format">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPopup>
+            {dateFormatItems.map((i) => (
               <SelectItem key={i.value} value={i.value}>
                 {i.label}
               </SelectItem>

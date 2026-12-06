@@ -51,12 +51,16 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const prefs = usePrefs();
   const settingsBase = userSettings?.baseCurrency;
   const settingsLocale = userSettings?.numberFormat;
+  const settingsDateFormat = userSettings?.dateFormat;
   useEffect(() => {
     if (settingsBase && settingsBase !== prefs.baseCurrency) setPrefs({ baseCurrency: settingsBase });
   }, [settingsBase, prefs.baseCurrency]);
   useEffect(() => {
     if (settingsLocale && settingsLocale !== prefs.locale) setPrefs({ locale: settingsLocale });
   }, [settingsLocale, prefs.locale]);
+  useEffect(() => {
+    if (settingsDateFormat && settingsDateFormat !== prefs.dateFormat) setPrefs({ dateFormat: settingsDateFormat });
+  }, [settingsDateFormat, prefs.dateFormat]);
   const { data: allScheduled, isLoading: schedLoading } = useScheduledQuery();
   // The query also returns ended (inactive) payments for v2 «Ended»; legacy screens keep seeing active ones only.
   const scheduledTransactions = useMemo(() => (allScheduled ?? []).filter((s) => s.isActive), [allScheduled]);

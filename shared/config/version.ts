@@ -55,6 +55,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         isHighlight: true,
       },
       {
+        type: "improvement",
+        text: "Date fields write the day as 06.12.2026 and the time in 24 hours on any browser language, with a calendar to pick from. Settings → Date format switches to 12/06/2026 or 2026-12-06.",
+      },
+      {
         type: "fix",
         text: "The N shortcut for Add works with any keyboard layout, Ukrainian included.",
       },
