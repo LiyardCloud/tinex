@@ -5,6 +5,7 @@ import {
   query,
   where,
   getDocs,
+  getDocsFromServer,
   Timestamp,
   type DocumentReference,
 } from 'firebase/firestore';
@@ -51,7 +52,7 @@ class ImportedTransactionRepository {
         where('source', '==', source)
       );
 
-      const snapshot = await getDocs(q);
+      const snapshot = await getDocsFromServer(q);
       return !snapshot.empty;
     } catch (error) {
       console.error('Error checking duplicate:', error);
@@ -70,7 +71,7 @@ class ImportedTransactionRepository {
         where('source', '==', source)
       );
 
-      const snapshot = await getDocs(q);
+      const snapshot = await getDocsFromServer(q);
       const hashes = new Set<string>();
 
       snapshot.forEach((doc) => {
@@ -90,7 +91,7 @@ class ImportedTransactionRepository {
    * «Already imported» and names the account they sit in).
    */
   async getImportedMap(userId: string, source: string): Promise<Record<string, string>> {
-    const snapshot = await getDocs(
+    const snapshot = await getDocsFromServer(
       query(collection(db, COLLECTION_NAME), where('userId', '==', userId), where('source', '==', source))
     );
     const map: Record<string, string> = {};

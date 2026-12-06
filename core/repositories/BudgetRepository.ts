@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDocsFromServer,
   query,
   where,
   Timestamp,
@@ -63,7 +64,7 @@ export class BudgetRepository {
       where('userId', '==', userId),
       where('isActive', '==', true)
     );
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocsFromServer(q);
 
     return querySnapshot.docs.map((doc) => this.mapToBudget(doc.id, doc.data()));
   }
