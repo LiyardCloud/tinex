@@ -27,6 +27,11 @@ describe('transactions cache patch', () => {
     });
   });
 
+  it('Undo of a notification transaction keeps its mark in the cache (TNX-132)', () => {
+    const t = txFromCreate('n2', 'u', { accountId: 'acc', amount: 5, type: 'expense', categoryId: 'c', description: 'x', date: NOW, notificationId: 'bn1', sourceName: 'Privat24' }, 'UAH', NOW);
+    expect([t.notificationId, t.sourceName]).toEqual(['bn1', 'Privat24']);
+  });
+
   it('an edit overwrites given fields, keeps the rest, and drops fee / pairId given as undefined', () => {
     const old = tx('a', 1, { fee: 2, pairId: 'p', notes: 'keep' });
     const next = txFromUpdate(old, { id: 'a', amount: 99, fee: undefined, pairId: undefined, description: undefined }, NOW);

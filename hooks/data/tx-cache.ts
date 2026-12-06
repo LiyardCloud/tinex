@@ -40,6 +40,7 @@ export function txFromCreate(id: string, userId: string, input: CreateTransactio
   if (input.pairId !== undefined) tx.pairId = input.pairId;
   if (input.marketRate !== undefined) tx.marketRate = input.marketRate;
   if (input.importId) tx.importId = input.importId;
+  if (input.notificationId) tx.notificationId = input.notificationId;
   return tx;
 }
 
