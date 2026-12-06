@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDocsFromServer,
   query,
   where,
   orderBy,
@@ -73,7 +74,7 @@ export class AccountRepository {
       orderBy('createdAt', 'asc')
     );
 
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocsFromServer(q);
     return querySnapshot.docs.map((doc) => this.mapToAccount(doc.id, doc.data()));
   }
 

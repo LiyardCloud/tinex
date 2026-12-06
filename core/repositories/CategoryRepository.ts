@@ -62,7 +62,7 @@ export class CategoryRepository {
       orderBy('name', 'asc')
     );
 
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocsFromServer(q);
     return querySnapshot.docs.map((doc) => this.mapToCategory(doc.id, doc.data()));
   }
 

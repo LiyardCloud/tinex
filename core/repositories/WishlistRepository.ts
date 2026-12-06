@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDocs,
+  getDocsFromServer,
   getDoc,
   addDoc,
   updateDoc,
@@ -25,7 +26,7 @@ class WishlistRepository {
       where('userId', '==', userId),
       orderBy('createdAt', 'desc')
     );
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocsFromServer(q);
     return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Wishlist));
   }
 

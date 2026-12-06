@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDocsFromServer,
   query,
   where,
   Timestamp,
@@ -85,7 +86,7 @@ export class ScheduledTransactionRepository {
 
   /** Every payment, ended (inactive) ones too: v2 lists those under «Ended». */
   async getAllByUserId(userId: string): Promise<ScheduledTransaction[]> {
-    const snap = await getDocs(query(collection(db, this.col), where('userId', '==', userId)));
+    const snap = await getDocsFromServer(query(collection(db, this.col), where('userId', '==', userId)));
     return snap.docs.map((d) => this.map(d.id, d.data() as Record<string, unknown>)).sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime());
   }
 

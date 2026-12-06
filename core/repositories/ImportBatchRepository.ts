@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDocs,
+  getDocsFromServer,
   increment,
   query,
   Timestamp,
@@ -58,7 +59,7 @@ export class ImportBatchRepository {
   private collectionName = FIREBASE_COLLECTIONS.IMPORT_BATCHES;
 
   async getByUserId(userId: string): Promise<ImportBatch[]> {
-    const snap = await getDocs(query(collection(db, this.collectionName), where('userId', '==', userId)));
+    const snap = await getDocsFromServer(query(collection(db, this.collectionName), where('userId', '==', userId)));
     return snap.docs.map((d) => this.map(d.id, d.data())).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 

@@ -5,6 +5,7 @@ import {
   getDoc,
   getCountFromServer,
   getDocs,
+  getDocsFromServer,
   increment,
   writeBatch,
   type WriteBatch,
@@ -139,7 +140,7 @@ export class TransactionRepository {
     }
 
     const q = query(collection(db, this.collectionName), ...constraints);
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocsFromServer(q);
 
     return querySnapshot.docs.map((doc) => this.mapToTransaction(doc.id, doc.data()));
   }
