@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CircleAlert, Download, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useConfirm } from "@/components/tinex/confirm-dialog";
+import { errorToast } from "@/components/tinex/error-toast";
 import { WidgetCard } from "@/components/tinex/widget-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { toastManager } from "@/components/ui/toast";
 import { useAccountsQuery, useDeleteAllData, useDeleteAllTransactions, useRestoreBackup, useTransactionsQuery } from "@/hooks/data";
 import { isV2Preview, V2_PREVIEW_NOTE } from "@/lib/channel";
-import { backupDate, countsLabel, plural, readBackup, transactionCount } from "./backup";
+import { plural } from "@/lib/utils";
+import { backupDate, countsLabel, readBackup, transactionCount } from "./backup";
 import { SettingsRow } from "./settings-cards";
 import { useExportBackup } from "./use-backup";
 
@@ -26,7 +28,6 @@ function useCurrent() {
   return { accounts, transactions };
 }
 
-const errorToast = (title: string) => toastManager.add({ type: "error", title, description: "Check your connection and try again." });
 
 /** Data: Export backup and Restore from backup (checked, then confirmed with the backup's date and counts). */
 export function DataCard() {

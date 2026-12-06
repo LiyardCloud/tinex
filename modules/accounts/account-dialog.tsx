@@ -18,19 +18,18 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toastManager } from "@/components/ui/toast";
+import { errorToast } from "@/components/tinex/error-toast";
 import { FormActions, FormLabel } from "@/components/tinex/form-actions";
 import { AmountInput, CurrencyPicker, OptionCards, parseAmount } from "@/components/tinex/pickers";
 import { type Account, type AccountType, type Currency } from "@/core/models";
 import { useConvertAccount, useCreateAccount, useDeleteAccount, useSetDefaultAccount, useUpdateAccount } from "@/hooks/data";
 import { ACCOUNT_TYPE_ICON, ACCOUNT_TYPE_LABEL } from "@/lib/icons";
+import { plural } from "@/lib/utils";
 import { accountBalance, accountConversion, accountUsage, conv, type FinanceData, round2 } from "@/modules/finance";
 
 const TYPES: AccountType[] = ["bank", "cash", "credit_card", "investment", "other"];
 const COLORS = ["#6366f1", "#10b981", "#0ea5e9", "#a855f7", "#ec4899", "#64748b"];
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-const errorToast = (title: string, retry: () => void) =>
-  toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
 
 /**
  * Add and Edit account — one form (A1). Replaces prod's Add modal, the «Account settings» card, the type sheet

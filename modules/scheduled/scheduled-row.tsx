@@ -5,24 +5,13 @@ import { CalendarClock } from "lucide-react";
 import { IconTile } from "@/components/tinex/icon-tile";
 import { Money } from "@/components/tinex/money";
 import { RECURRENCE_LABELS, type Currency } from "@/core/models";
-import { dateFmt } from "@/lib/date-format";
+import { shortDate } from "@/lib/date-format";
 import { iconByName } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { currencyOf, type FinanceData, type FinanceScheduled, scheduledMonthly } from "@/modules/finance";
 
 /** «Monthly», «Once», … (older stored «Daily» too). */
 export const repeatLabel = (r: FinanceScheduled["repeat"]) => RECURRENCE_LABELS[r] ?? r;
-
-export const shortDate = (d: Date) => dateFmt({ day: "numeric", month: "short" }).format(d);
-
-export function inDays(d: Date, now = new Date()) {
-  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const n = Math.round((a - b) / 86_400_000);
-  if (n <= 0) return "today";
-  if (n === 1) return "tomorrow";
-  return `in ${n} days`;
-}
 
 /**
  * One scheduled payment (S1). Prod: a card with Execute / Edit / Delete buttons, date, repeat and account.

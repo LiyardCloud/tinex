@@ -6,10 +6,11 @@ import { Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/tinex/confirm-dialog";
 import { FormActions, FormLabel } from "@/components/tinex/form-actions";
 import { Money } from "@/components/tinex/money";
-import { AmountInput, CategoryPicker, parseAmount } from "@/components/tinex/pickers";
+import { errorToast } from "@/components/tinex/error-toast";
+import { AmountInput, CategoryPicker, MAIN_CURRENCIES, parseAmount } from "@/components/tinex/pickers";
+import { Segmented } from "@/components/tinex/segmented";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { toastManager } from "@/components/ui/toast";
 import type { Currency } from "@/core/models";
 import { useCreateBudget, useDeleteBudget, useUpdateBudget } from "@/hooks/data";
@@ -17,10 +18,7 @@ import { categoryAverage, type FinanceBudget, type FinanceData } from "@/modules
 import { BUDGET_PERIOD_LABEL } from "./budget-row";
 
 const PERIODS: FinanceBudget["period"][] = ["month", "week"];
-const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
 
-const errorToast = (title: string, retry: () => void) =>
-  toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
 
 /**
  * New and Edit budget — one form (B1). Prod: a modal with a category dropdown, four periods
@@ -208,14 +206,3 @@ function BudgetForm({
   );
 }
 
-function Segmented<T extends string>({ options, value, onChange, small }: { options: [T, string][]; value: T; onChange: (v: T) => void; small?: boolean }) {
-  return (
-    <SegmentedControl className={small ? "shrink-0" : "w-full"} size={small ? "sm" : undefined}>
-      {options.map(([id, label]) => (
-        <SegmentedControlItem key={id} className={small ? undefined : "flex-1"} data-checked={value === id ? "" : undefined} aria-pressed={value === id} onClick={() => onChange(id)}>
-          {label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-}

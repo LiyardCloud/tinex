@@ -7,12 +7,10 @@ import { Button } from "@/components/ui/button";
 import { toastManager } from "@/components/ui/toast";
 import type { Currency } from "@/core/models";
 import { useUpdateWishlistItem } from "@/hooks/data";
-import { dateFmt } from "@/lib/date-format";
+import { shortDate } from "@/lib/date-format";
 import { convertWith } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 import { type FinanceData, wishGroups, type WishView } from "@/modules/finance";
-
-const shortDate = (d: Date) => dateFmt({ day: "numeric", month: "short" }).format(d);
 
 /**
  * One wish (W1). Prod: a card; a tap toggled Confirmed, edit / delete icons on the card.

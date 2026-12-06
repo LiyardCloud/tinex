@@ -6,12 +6,13 @@ import { Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/tinex/confirm-dialog";
 import { FormActions, FormLabel } from "@/components/tinex/form-actions";
 import { IconTile } from "@/components/tinex/icon-tile";
-import { AmountInput, CategoryPicker, parseAmount } from "@/components/tinex/pickers";
+import { errorToast } from "@/components/tinex/error-toast";
+import { AmountInput, CategoryPicker, MAIN_CURRENCIES, parseAmount } from "@/components/tinex/pickers";
+import { Segmented } from "@/components/tinex/segmented";
 import { ColourPicker, IconPicker } from "@/components/tinex/style-pickers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { toastManager } from "@/components/ui/toast";
 import type { Currency } from "@/core/models";
 import { useCreateWishlist, useCreateWishlistItem, useDeleteWishlist, useDeleteWishlistItem, useUpdateWishlist, useUpdateWishlistItem } from "@/hooks/data";
@@ -21,7 +22,6 @@ import { type FinanceData, wishRunway, type WishStatus, type WishView } from "@/
 import { isShopUrl, WISHLIST_DEFAULT_COLOR, WISHLIST_DEFAULT_ICON, type WishlistView, wishCategoryId } from "./logic";
 import { runwayMonths } from "./wish-summary";
 
-const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
 const STATUSES: [WishStatus, string][] = [
   ["wish", "Wish"],
   ["confirmed", "Confirmed"],
@@ -33,8 +33,6 @@ const STATUS_HINT: Record<WishStatus, string> = {
   bought: "Done. Kept for the record, not counted. Add the real expense when it happens.",
 };
 
-const errorToast = (title: string, retry: () => void) =>
-  toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
 
 /* ---------- item ---------- */
 
@@ -377,14 +375,3 @@ function ListForm({ list, itemCount, actionsTarget, onDone }: { list?: WishlistV
 
 /* ---------- shared ---------- */
 
-function Segmented<T extends string>({ options, value, onChange, small }: { options: [T, string][]; value: T; onChange: (v: T) => void; small?: boolean }) {
-  return (
-    <SegmentedControl className={small ? "shrink-0" : "w-full"} size={small ? "sm" : undefined}>
-      {options.map(([id, label]) => (
-        <SegmentedControlItem key={id} className={small ? undefined : "flex-1"} data-checked={value === id ? "" : undefined} aria-pressed={value === id} onClick={() => onChange(id)}>
-          {label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-}

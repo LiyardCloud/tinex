@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { toastManager } from "@/components/ui/toast";
+import { errorToast } from "@/components/tinex/error-toast";
 import { ScreenSkeleton } from "@/components/tinex/states";
 import {
   useCreateTransaction,
@@ -47,8 +48,6 @@ export function useAddDialog() {
   return value;
 }
 
-const errorToast = (title: string, retry: () => void) =>
-  toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
 
 /**
  * Add / Edit expense, income or transfer in one dialog: a bottom sheet on phones, a wide two-column dialog on

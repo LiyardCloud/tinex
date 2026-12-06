@@ -38,7 +38,7 @@ function Budgets({ data, base }: { data: FinanceData; base: Currency }) {
   const weekly = states.filter((s) => s.budget.period === "week");
   const add = (categoryId?: string) => setDialog({ categoryId });
 
-  const summary = <SummaryCard data={data} base={base} states={states} />;
+  const summary = <BudgetsSummaryCard data={data} base={base} states={states} />;
   const notBudgeted = <NotBudgetedCard data={data} base={base} onSet={add} />;
 
   return (
@@ -97,7 +97,7 @@ function Group({ title, states }: { title: string; states: ShownBudget[] }) {
 }
 
 /** The month for all budgets together, in the base currency. */
-function SummaryCard({ data, base, states }: { data: FinanceData; base: Currency; states: ShownBudget[] }) {
+function BudgetsSummaryCard({ data, base, states }: { data: FinanceData; base: Currency; states: ShownBudget[] }) {
   const sum = budgetsSummary(data, base);
   const over = states.filter((s) => s.status === "over").length;
   const ahead = states.filter((s) => s.status === "ahead").length;
