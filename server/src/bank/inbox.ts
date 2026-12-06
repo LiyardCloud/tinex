@@ -39,7 +39,7 @@ export interface BankNotificationDoc {
   text: string;
   receivedAt: Timestamp;
   status: NotificationStatus;
-  reason?: IgnoreReason | 'no_rule';
+  reason?: IgnoreReason | 'no_rule' | 'no_category';
   parsed?: StoredParsed;
   transactionId?: string;
   ruleId?: string;
@@ -221,14 +221,21 @@ export class BankInbox {
       const ctx = await this.context(ledger);
       const categoryId = pickCategory(ctx.history, ctx.categories, parsed.tx);
       if (!categoryId) {
+        await ref.create({ ...pending, reason: 'no_category' });
+        return { id, status: 'pending', reason: 'no_category', duplicate: false };
+      }
+      try {
+        const [transactionId] = await ledger.createTransactions(
+          [{ input: transactionInput(parsed.tx, source, rule.account, categoryId, ctx.rates, id), currency: rule.account.currency }],
+          (batch, ids) => batch.create(ref, { ...stored, status: 'added', transactionId: ids[0], ruleId: rule.id } satisfies BankNotificationDoc),
+        );
+        return { id, status: 'added', transactionId, duplicate: false };
+      } catch (err) {
+        // The rule's account was deleted a moment ago: keep the notification waiting instead of losing it.
+        if ((err as { status?: unknown }).status !== 404) throw err;
         await ref.create(pending);
         return { id, status: 'pending', reason: 'no_rule', duplicate: false };
       }
-      const [transactionId] = await ledger.createTransactions(
-        [{ input: transactionInput(parsed.tx, source, rule.account, categoryId, ctx.rates, id), currency: rule.account.currency }],
-        (batch, ids) => batch.create(ref, { ...stored, status: 'added', transactionId: ids[0], ruleId: rule.id } satisfies BankNotificationDoc),
-      );
-      return { id, status: 'added', transactionId, duplicate: false };
     } catch (err) {
       // The same notification arrived twice at once: the other request stored it.
       if (!exists(err)) throw err;
@@ -244,9 +251,11 @@ export class BankInbox {
   }
 
   /** Notifications waiting for an account, newest first. */
-  async pending(uid: string): Promise<(BankNotificationDoc & { id: string })[]> {
+  async pending(uid: string): Promise<(BankNotificationDoc & { id: string; readAt: Timestamp })[]> {
     const snap = await this.col(C.BANK_NOTIFICATIONS).where('userId', '==', uid).where('status', '==', 'pending').get();
-    return snap.docs.map((d) => ({ ...(d.data() as BankNotificationDoc), id: d.id })).sort((a, b) => b.receivedAt.toMillis() - a.receivedAt.toMillis());
+    return snap.docs
+      .map((d) => ({ ...(d.data() as BankNotificationDoc), id: d.id, readAt: d.updateTime }))
+      .sort((a, b) => b.receivedAt.toMillis() - a.receivedAt.toMillis());
   }
 
   async rules(uid: string): Promise<(RuleDoc & { id: string })[]> {
@@ -291,10 +300,16 @@ export class BankInbox {
       const categoryId = rule ? pickCategory(ctx.history, ctx.categories, tx) : null;
       if (!rule || !categoryId) continue;
       const ref = this.col(C.BANK_NOTIFICATIONS).doc(n.id);
-      await ledger.createTransactions([{ input: transactionInput(tx, source, rule.account, categoryId, ctx.rates, n.id), currency: rule.account.currency }], (batch, ids) =>
-        batch.update(ref, { status: 'added', reason: FieldValue.delete(), transactionId: ids[0], ruleId: rule.id, updatedAt: Timestamp.now() }),
-      );
-      added++;
+      try {
+        // Only if nobody changed it since it was read: two picks at once must not add it twice.
+        await ledger.createTransactions([{ input: transactionInput(tx, source, rule.account, categoryId, ctx.rates, n.id), currency: rule.account.currency }], (batch, ids) =>
+          batch.update(ref, { status: 'added', reason: FieldValue.delete(), transactionId: ids[0], ruleId: rule.id, updatedAt: Timestamp.now() }, { lastUpdateTime: n.readAt }),
+        );
+        added++;
+      } catch (err) {
+        // FAILED_PRECONDITION: the other request added it.
+        if ((err as { code?: unknown }).code !== 9) throw err;
+      }
     }
     return added;
   }

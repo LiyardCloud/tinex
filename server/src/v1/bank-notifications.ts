@@ -11,15 +11,13 @@ import { DEFAULT_TIME_ZONE } from './time-zone';
 /** A notification older than this, or from the future, is taken as received now (a wrong clock on the phone). */
 const MAX_AGE_MS = 30 * 86_400_000;
 
-const notificationCreate = z
-  .object({
-    source: z.string().trim().min(1).max(60).describe('App that showed the notification (Shortcut: App)'),
-    title: z.string().max(500).optional(),
-    text: z.string().max(4000).optional(),
-    raw: z.string().max(4500).optional(),
-    receivedAt: z.coerce.date().optional(),
-  })
-  .passthrough();
+const notificationCreate = z.object({
+  source: z.string().trim().min(1).max(60).describe('App that showed the notification (Shortcut: App)'),
+  title: z.string().max(500).optional(),
+  text: z.string().max(4000).optional(),
+  raw: z.string().max(4500).optional(),
+  receivedAt: z.coerce.date().optional(),
+});
 
 const sourceField = z
   .string()

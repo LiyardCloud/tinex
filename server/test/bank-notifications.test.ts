@@ -58,6 +58,29 @@ describe('bank notifications', () => {
     expect(doc).toMatchObject({ userId: p.uid, status: 'added', transactionId: second.body.transactionId, app: 'Privat24' });
   });
 
+  it('two account picks at once add the waiting notification once', async () => {
+    const p = await person();
+    const n = await p.api('POST', '/v1/bank-notifications', privat('300', 'АТБ'));
+    const both = await Promise.all([
+      p.api('POST', `/v1/bank-notifications/${n.body.id}/account`, { accountId: p.privatId }),
+      p.api('POST', '/v1/bank-notifications/rules', { source: 'privat24', card: '4*12', accountId: p.privatId }),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 201]);
+    expect(both.map((r) => r.body.added).sort()).toEqual([0, 1]);
+    expect(await p.txs()).toHaveLength(1);
+    expect(await p.balance(p.privatId)).toBeCloseTo(700, 2);
+  });
+
+  it('a rule without a category of that kind: waits with the reason', async () => {
+    const uid = newUid('bank');
+    const api = client(app, uid);
+    const acc = (await api('POST', '/v1/accounts', { name: 'P', type: 'cash', currency: 'UAH', balance: 0 })).body.id;
+    await api('POST', '/v1/bank-notifications/rules', { source: 'privat24', accountId: acc });
+    // No categories yet (the app creates the defaults on first sign-in).
+    expect((await api('GET', '/v1/categories')).body.data).toEqual([]);
+    expect((await api('POST', '/v1/bank-notifications', privat('1', 'АТБ'))).body).toMatchObject({ status: 'pending', reason: 'no_category' });
+  });
+
   it('the category a name had before wins over the bank category', async () => {
     const p = await person();
     await p.api('POST', '/v1/transactions', { accountId: p.privatId, type: 'expense', amount: 10, categoryId: p.cafes, description: 'АТБ', date: '2026-12-01T10:00:00Z' });

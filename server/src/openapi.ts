@@ -332,7 +332,7 @@ const schemas: Record<string, Schema> = {
     {
       id: str(),
       status: enumOf(['added', 'pending', 'ignored'], 'added: a transaction; pending: waits for an account (no rule yet); ignored: not a transaction'),
-      reason: enumOf(['no_rule', 'declined', 'not_a_transaction', 'unknown_source']),
+      reason: enumOf(['no_rule', 'no_category', 'declined', 'not_a_transaction', 'unknown_source']),
       transactionId: str(),
       duplicate: bool('The same notification came before: nothing new was written (status 200)'),
     },
@@ -347,7 +347,7 @@ const schemas: Record<string, Schema> = {
     text: str(),
     receivedAt: dt(),
     status: enumOf(['added', 'pending', 'ignored']),
-    reason: enumOf(['no_rule', 'declined', 'not_a_transaction', 'unknown_source']),
+    reason: enumOf(['no_rule', 'no_category', 'declined', 'not_a_transaction', 'unknown_source']),
     transactionId: str(),
     parsed: obj({
       type: kind,
@@ -545,7 +545,7 @@ export function openApiSpec(serverUrl: string) {
         },
       },
       '/v1/bank-notifications/rules/{id}': {
-        patch: { tags: ['Bank notifications'], operationId: 'updateBankRule', summary: 'Move a rule to another account', description: 'Only new notifications follow it.', parameters: [idParam()], requestBody: body('BankRuleUpdate'), responses: { 200: json(ref('BankRule')), ...errors(400, 401, 403, 404, 429) } },
+        patch: { tags: ['Bank notifications'], operationId: 'updateBankRule', summary: 'Move a rule to another account', description: 'New notifications and the ones waiting for it go there; transactions added before stay where they are.', parameters: [idParam()], requestBody: body('BankRuleUpdate'), responses: { 200: json(ref('BankRule')), ...errors(400, 401, 403, 404, 429) } },
         delete: { tags: ['Bank notifications'], operationId: 'deleteBankRule', summary: 'Delete a rule', description: 'Its notifications wait for an account again. Transactions added before stay.', parameters: [idParam()], responses: { 204: { description: 'Deleted' }, ...errors(401, 403, 404, 429) } },
       },
       '/v1/bank-notifications/{id}': {
