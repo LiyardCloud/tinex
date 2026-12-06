@@ -73,3 +73,67 @@ export function recreateInput(t: Transaction | FinanceTx): { input: CreateTransa
   for (const k of optional) if (t[k] !== undefined) (input as unknown as Record<string, unknown>)[k] = t[k];
   return { input, currency: t.currency };
 }
+
+/* ---------- Add form helpers (TNX-124) ---------- */
+
+type NamedTx = { type: string; categoryId: string; description: string; merchantName?: string; date: Date | string };
+
+/** Most used category among `matches` (a tie goes to the most recent), null when none. */
+function mostUsed(matches: NamedTx[]): string | null {
+  const stats = new Map<string, { n: number; last: number }>();
+  for (const t of matches) {
+    const s = stats.get(t.categoryId) ?? { n: 0, last: 0 };
+    s.n += 1;
+    s.last = Math.max(s.last, new Date(t.date).getTime());
+    stats.set(t.categoryId, s);
+  }
+  let best: string | null = null;
+  let top = { n: 0, last: 0 };
+  for (const [id, s] of stats) if (s.n > top.n || (s.n === top.n && s.last > top.last)) [best, top] = [id, s];
+  return best;
+}
+
+/**
+ * The category a new entry gets from its name while the person types (the old form did this): the one past entries
+ * with the same name used most (statement names count too, as on import); else a category named like the entry
+ * («Taxi» → Taxi, «Кафе Пузата хата» → Кафе); else the most used one of past names that start with what is typed
+ * (at least 3 letters). Only `categories` (pickable, of the entry's kind) count. null: leave the choice as it is.
+ */
+export function categoryForName(transactions: NamedTx[], categories: Pick<Category, 'id' | 'name'>[], name: string, kind: 'income' | 'expense'): string | null {
+  const key = normName(name);
+  if (key.length < 3) return null;
+  const valid = new Set(categories.map((c) => c.id));
+  const own = transactions.filter((t) => t.type === kind && valid.has(t.categoryId));
+  const names = (t: NamedTx) => [normName(t.description), ...(t.merchantName ? [normName(t.merchantName)] : [])];
+
+  const exact = mostUsed(own.filter((t) => names(t).includes(key)));
+  if (exact) return exact;
+
+  const words = key.split(' ');
+  const byName = categories.find((c) => normName(c.name) === key) ?? categories.find((c) => words.includes(normName(c.name)));
+  if (byName) return byName.id;
+
+  return mostUsed(own.filter((t) => names(t).some((n) => n.startsWith(key))));
+}
+
+const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** How many entries each account and category had in the last `days` days (up to `now`). */
+export function usageCounts(transactions: { accountId: string; categoryId: string; date: Date | string }[], now: Date = new Date(), days = 30): Map<string, number> {
+  const from = now.getTime() - days * 86_400_000;
+  const counts = new Map<string, number>();
+  for (const t of transactions) {
+    const at = new Date(t.date).getTime();
+    if (at < from || at > now.getTime()) continue;
+    for (const id of [t.accountId, t.categoryId]) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** Most used first (the pickers of the Add form); equal ones keep their order. */
+export function byUsage<T extends { id: string }>(items: T[], counts: Map<string, number>): T[] {
+  return items
+    .map((it, i) => ({ it, i, n: counts.get(it.id) ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map((x) => x.it);
+}
