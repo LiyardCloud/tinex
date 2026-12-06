@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bundles server/src into server/dist/server.cjs (repo code included via the @/ alias) plus a package.json
+// Bundles server/src into server/dist/server.cjs and backup.cjs (repo code included via the @/ alias) plus a package.json
 // with the runtime dependencies that stay external (firebase-admin loads its protos from disk).
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,9 +19,10 @@ const version = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-await build({
-  entryPoints: [path.join(ROOT, 'server/src/index.ts')],
-  outfile: path.join(OUT, 'server.cjs'),
+// server.cjs: the API (tinex-server.service); backup.cjs: the nightly backup job (tinex-backup.service, TNX-117).
+for (const [entry, out] of [['server/src/index.ts', 'server.cjs'], ['server/src/backup/main.ts', 'backup.cjs']]) await build({
+  entryPoints: [path.join(ROOT, entry)],
+  outfile: path.join(OUT, out),
   bundle: true,
   platform: 'node',
   target: 'node22',
@@ -43,4 +44,4 @@ fs.writeFileSync(
 // Lock the runtime dependency tree so the server installs exactly what was tested (`npm ci` on the VPS).
 execSync('npm install --package-lock-only --omit=dev --no-audit --no-fund --loglevel=error', { cwd: OUT, stdio: 'inherit' });
 fs.writeFileSync(path.join(OUT, 'release.json'), JSON.stringify({ version, commit }) + '\n');
-console.info(`server/dist: server.cjs (${commit}, ${version}), deps: ${Object.entries(dependencies).map(([k, v]) => `${k}@${v}`).join(', ')}`);
+console.info(`server/dist: server.cjs + backup.cjs (${commit}, ${version}), deps: ${Object.entries(dependencies).map(([k, v]) => `${k}@${v}`).join(', ')}`);
