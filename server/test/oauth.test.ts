@@ -21,7 +21,14 @@ const clientFetch = (async (url: string | URL) => {
   return new Response(JSON.stringify(metadataDoc), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }) as typeof fetch;
 
-const app = makeApp({ publicUrl: API, appUrl: APP, clientFetch });
+let oversized = false;
+const bigFetch = clientFetch;
+const fetchDoc = (async (url: string | URL, init?: RequestInit) =>
+  oversized ? new Response('x'.repeat(20_000), { status: 200 }) : bigFetch(url, init)) as typeof fetch;
+/** DNS for the metadata hosts: `*.internal-net.example` points at a private network. */
+const clientResolve = async (host: string) => (host.endsWith('internal-net.example') ? ['10.1.2.3'] : ['93.184.216.34']);
+
+const app = makeApp({ publicUrl: API, appUrl: APP, clientFetch: fetchDoc, clientResolve });
 afterAll(closeDb);
 
 const VERIFIER = 'v'.repeat(20) + '-._~' + 'x'.repeat(30);
@@ -224,6 +231,19 @@ describe('the full flow (criterion 1)', () => {
     expect(anon.status).toBe(401);
   });
 
+  it('after connecting again, old refresh tokens and codes are merely stale: the new connection lives on', async () => {
+    const uid = newUid('oauth-epoch');
+    const first = await connect(uid);
+    const staleCode = (await consent(uid, await startAuthorize())).searchParams.get('code')!;
+    const second = await connect(uid);
+    // Another copy of the client still holds the first refresh token: refused, but not taken as a replay.
+    const old = await form('/oauth/token', { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: CLIENT_ID });
+    expect((await old.json()).error).toBe('invalid_grant');
+    expect((await exchange(staleCode)).body.error).toBe('invalid_grant');
+    expect((await mcp(second.access_token)).status).toBe(501);
+    expect((await client(app, uid)('GET', '/v1/connected-apps')).body.apps).toHaveLength(1);
+  });
+
   it('connecting again replaces the old tokens and says so on the consent screen', async () => {
     const uid = newUid('oauth-again');
     const first = await connect(uid);
@@ -247,6 +267,12 @@ describe('authorize and token errors', () => {
     expect(await page({ client_id: 'tnxc_nope' })).toContain('Unknown client_id');
     expect(await page({ client_id: 'https://127.0.0.1/client.json' })).toContain('public host');
     expect(await page({ redirect_uri: 'https://evil.example/cb' })).toContain('not registered');
+    expect(await page({ client_id: 'https://localhost./client.json' })).toContain('public host');
+    expect(await page({ client_id: 'https://docs.internal-net.example/client.json' })).toContain('public host');
+    expect(await page({ client_id: 'a/b' })).toContain('Unknown client_id');
+    oversized = true;
+    expect(await page({ client_id: 'https://big.example/client.json' })).toContain('too large');
+    oversized = false;
 
     metadataDoc = { ...metadataDoc, client_id: 'https://other.example/client.json' };
     expect(await page({ client_id: 'https://claude.example/oauth/mismatch.json' })).toContain('does not match');

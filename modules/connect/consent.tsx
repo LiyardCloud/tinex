@@ -24,7 +24,7 @@ const CAN: Record<ApiTokenScope, string[]> = {
   write: ["See your accounts, balances and transactions", "See budgets, scheduled payments and wishlists", "Add, edit and delete your data"],
 };
 
-function Frame({ children }: { children: React.ReactNode }) {
+function ConsentCard({ children }: { children: React.ReactNode }) {
   return <Card className="w-full max-w-md">{children}</Card>;
 }
 
@@ -45,9 +45,9 @@ export function ConsentScreen({ requestId }: { requestId: string | null }) {
       return <Problem title="This link has expired" text="Requests to connect last 10 minutes and work once. Go back to the app and connect again." />;
     }
     return (
-      <Frame>
+      <ConsentCard>
         <LoadError onRetry={() => void request.refetch()} />
-      </Frame>
+      </ConsentCard>
     );
   }
   return <Decide request={request.data!} email={user.email} />;
@@ -55,30 +55,30 @@ export function ConsentScreen({ requestId }: { requestId: string | null }) {
 
 function Loading() {
   return (
-    <Frame>
+    <ConsentCard>
       <CardPanel className="flex flex-col gap-4" aria-busy="true" aria-label="Loading">
         <Skeleton className="mx-auto h-7 w-3/4" />
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-10 w-full" />
       </CardPanel>
-    </Frame>
+    </ConsentCard>
   );
 }
 
 function Problem({ title, text }: { title: string; text: string }) {
   return (
-    <Frame>
+    <ConsentCard>
       <CardHeader>
         <CardTitle className="text-center text-xl">{title}</CardTitle>
         <CardDescription className="text-center">{text}</CardDescription>
       </CardHeader>
-    </Frame>
+    </ConsentCard>
   );
 }
 
 function SignInFirst({ requestId }: { requestId: string }) {
   return (
-    <Frame>
+    <ConsentCard>
       <CardHeader>
         <CardTitle className="text-center text-xl">Sign in to connect</CardTitle>
         <CardDescription className="text-center">An app wants to connect to your Tinex account. Sign in first, then you can allow or decline it.</CardDescription>
@@ -88,7 +88,7 @@ function SignInFirst({ requestId }: { requestId: string }) {
           Sign in
         </Button>
       </CardPanel>
-    </Frame>
+    </ConsentCard>
   );
 }
 
@@ -117,7 +117,7 @@ function Decide({ request, email }: { request: OAuthConsentRequest; email: strin
   }
 
   return (
-    <Frame>
+    <ConsentCard>
       <CardHeader>
         <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Link2 className="size-6" aria-hidden />
@@ -164,6 +164,6 @@ function Decide({ request, email }: { request: OAuthConsentRequest; email: strin
         </div>
         <p className="text-center text-muted-foreground text-xs">You can disconnect it any time in Settings · Connected apps.</p>
       </CardPanel>
-    </Frame>
+    </ConsentCard>
   );
 }

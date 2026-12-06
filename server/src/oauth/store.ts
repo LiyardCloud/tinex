@@ -12,9 +12,10 @@ import { s256 } from './pkce';
  * nothing usable.
  *
  * - A grant is one connected app: one per person and client. Consenting again replaces its access and its tokens.
- * - Access token `tnxo_…`: one hour. Refresh token `tnxr_<grant id>.<random>`: 30 days, rotated on every use. The old
- *   one is deleted, so a refresh token that is presented again while its grant lives was stolen or replayed: the
- *   whole grant is revoked (OAuth 2.1 §4.3.1).
+ * - Access token `tnxo_…`: one hour. Refresh token `tnxr_<grant id>.<epoch>.<random>`: 30 days, rotated on every
+ *   use. The old one is deleted, so a refresh token of the grant's current epoch that is presented again was stolen
+ *   or replayed: the whole grant is revoked (OAuth 2.1 §4.3.1). Consenting again starts a new epoch, so tokens and
+ *   codes from before it just stop working instead of looking like a replay.
  * - Disconnect deletes the grant and all its tokens.
  */
 export const ACCESS_PREFIX = 'tnxo_';
@@ -29,6 +30,7 @@ const TOUCH_EVERY_MS = 5 * 60 * 1000;
 export const looksLikeOAuthAccessToken = (t: string): boolean => t.startsWith(ACCESS_PREFIX);
 
 const secret = () => randomBytes(32).toString('base64url');
+const newEpoch = () => randomBytes(6).toString('base64url').replace(/[-_]/g, 'x');
 const later = (now: Date, seconds: number) => Timestamp.fromMillis(now.getTime() + seconds * 1000);
 const expired = (t: Timestamp, now: Date) => t.toMillis() <= now.getTime();
 /** `read write` → write; `read` → read (write includes read, as with API tokens). */
@@ -50,6 +52,7 @@ export interface RequestDoc {
 
 interface CodeDoc {
   grantId: string;
+  epoch: string;
   userId: string;
   clientId: string;
   redirectUri: string;
@@ -60,6 +63,8 @@ interface CodeDoc {
 }
 
 export interface GrantDoc {
+  /** Changes on every consent: older codes and refresh tokens no longer belong to this connection. */
+  epoch: string;
   userId: string;
   clientId: string;
   clientName: string;
@@ -169,6 +174,7 @@ export class OAuthStore {
       tx.delete(reqRef);
       for (const t of oldTokens) tx.delete(t.ref);
       const grant: GrantDoc = {
+        epoch: newEpoch(),
         userId,
         clientId: req.clientId,
         clientName: req.clientName,
@@ -181,6 +187,7 @@ export class OAuthStore {
       tx.set(grantRef, grant);
       const codeDoc: CodeDoc = {
         grantId: grantRef.id,
+        epoch: grant.epoch,
         userId,
         clientId: req.clientId,
         redirectUri: req.redirectUri,
@@ -198,9 +205,9 @@ export class OAuthStore {
 
   /* ---------- token endpoint ---------- */
 
-  private issue(tx: Transaction, grantId: string, g: { userId: string; clientId: string; scope: ApiTokenScope; resource: string }, now: Date): IssuedTokens {
+  private issue(tx: Transaction, grantId: string, g: { epoch: string; userId: string; clientId: string; scope: ApiTokenScope; resource: string }, now: Date): IssuedTokens {
     const access = ACCESS_PREFIX + secret();
-    const refresh = `${REFRESH_PREFIX}${grantId}.${secret()}`;
+    const refresh = `${REFRESH_PREFIX}${grantId}.${g.epoch}.${secret()}`;
     const base = { grantId, userId: g.userId, clientId: g.clientId, scope: g.scope, resource: g.resource, createdAt: Timestamp.fromDate(now) };
     tx.create(this.col(C.OAUTH_TOKENS).doc(hashToken(access)), { ...base, kind: 'access', expiresAt: later(now, ACCESS_TTL_S) } satisfies TokenDoc);
     tx.create(this.col(C.OAUTH_TOKENS).doc(hashToken(refresh)), { ...base, kind: 'refresh', expiresAt: later(now, REFRESH_TTL_S) } satisfies TokenDoc);
@@ -221,7 +228,7 @@ export class OAuthStore {
       if (input.redirectUri !== null && input.redirectUri !== code.redirectUri) return new OAuthError('invalid_grant', 'redirect_uri does not match the authorization request');
       if (s256(input.verifier) !== code.codeChallenge) return new OAuthError('invalid_grant', 'code_verifier does not match the code_challenge');
       if (input.resource !== null && input.resource !== code.resource) return new OAuthError('invalid_target', 'resource does not match the authorization request');
-      if (!grant) return new OAuthError('invalid_grant', 'The app was disconnected');
+      if (!grant || grant.epoch !== code.epoch) return new OAuthError('invalid_grant', 'The app was disconnected or connected again');
       return this.issue(tx, code.grantId, code, now);
     });
     if (result instanceof OAuthError) throw result;
@@ -230,9 +237,9 @@ export class OAuthStore {
 
   /** refresh_token grant with rotation; a replayed refresh token revokes the whole grant. */
   async refresh(input: { refreshToken: string; clientId: string; scope: string | null; resource: string | null }, now = new Date()): Promise<IssuedTokens> {
-    const m = /^tnxr_([A-Za-z0-9]{20})\.[A-Za-z0-9_-]{43}$/.exec(input.refreshToken);
+    const m = /^tnxr_([A-Za-z0-9]{20})\.([A-Za-z0-9]{8})\.[A-Za-z0-9_-]{43}$/.exec(input.refreshToken);
     if (!m) throw new OAuthError('invalid_grant', 'Unknown refresh token');
-    const grantId = m[1];
+    const [, grantId, epoch] = m;
     const tokenRef = this.col(C.OAUTH_TOKENS).doc(hashToken(input.refreshToken));
     const grantRef = this.col(C.OAUTH_GRANTS).doc(grantId);
     let replayed = false;
@@ -244,8 +251,9 @@ export class OAuthStore {
         const grant = grantSnap.data() as GrantDoc | undefined;
         if (!grant) throw new OAuthError('invalid_grant', 'The app was disconnected');
         if (!token) {
-          // Well-formed, its grant alive, but already rotated away: someone used it before.
-          if (grant.clientId === input.clientId) replayed = true;
+          // Of the current connection, but already rotated away: someone used it before. A token from before the
+          // person connected again (older epoch) is merely stale.
+          if (grant.epoch === epoch && grant.clientId === input.clientId) replayed = true;
           throw new OAuthError('invalid_grant', 'Refresh token was already used; the app has to connect again');
         }
         if (token.kind !== 'refresh' || token.grantId !== grantId) throw new OAuthError('invalid_grant', 'Unknown refresh token');
@@ -301,12 +309,16 @@ export class OAuthStore {
     else await ref.delete();
   }
 
-  /** Disconnect: the grant and every token of it. With `userId`, only that person's grant. */
+  /**
+   * Disconnect: the grant and every token of it. With `userId`, only that person's grant. The grant goes first: a
+   * refresh reads it in its transaction, so none can add tokens after that, and the query below sees every token.
+   */
   async revokeGrant(grantId: string, userId?: string): Promise<boolean> {
     const grantRef = this.col(C.OAUTH_GRANTS).doc(grantId);
     const grant = (await grantRef.get()).data() as GrantDoc | undefined;
     if (!grant || (userId !== undefined && grant.userId !== userId)) return false;
-    const refs: DocumentReference[] = [grantRef, ...(await this.col(C.OAUTH_TOKENS).where('grantId', '==', grantId).get()).docs.map((d) => d.ref)];
+    await grantRef.delete();
+    const refs: DocumentReference[] = (await this.col(C.OAUTH_TOKENS).where('grantId', '==', grantId).get()).docs.map((d) => d.ref);
     for (let i = 0; i < refs.length; i += 400) {
       const batch = this.db.batch();
       for (const r of refs.slice(i, i + 400)) batch.delete(r);

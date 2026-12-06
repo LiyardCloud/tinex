@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { FIREBASE_COLLECTIONS as C } from '@/shared/config/constants';
 import { log } from '../log';
@@ -39,16 +41,54 @@ export function validRedirectUri(raw: unknown): raw is string {
   return u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
 }
 
-/** Hosts a metadata fetch must never reach: this machine, private networks, link-local (SSRF guard). */
+/** Addresses a metadata fetch must never reach: this machine, private networks, link-local, CGNAT (SSRF guard). */
+export function privateAddress(ip: string): boolean {
+  const v = ip.toLowerCase();
+  if (isIP(v) === 6) {
+    if (v === '::' || v === '::1') return true;
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
+    if (mapped) return privateAddress(mapped[1]);
+    return /^f[cd]/.test(v) || /^fe[89ab]/.test(v); // unique local, link-local
+  }
+  const ip4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  if (!ip4) return true; // not an address we understand: refuse
+  const [a, b] = [Number(ip4[1]), Number(ip4[2])];
+  return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+}
+
+/** Names that are local by definition; a trailing dot (`localhost.`) changes nothing. */
 function blockedHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
+  const h = hostname.toLowerCase().replace(/\.$/, '');
   if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return true;
   if (h.startsWith('[')) return true; // IPv6 literals: no legitimate client publishes its document there
-  const ip = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
-  if (!ip) return false;
-  const [a, b] = [Number(ip[1]), Number(ip[2])];
-  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  return isIP(h) === 4 && privateAddress(h);
 }
+
+/** Every address a name resolves to (the fetch may pick any of them). */
+export type ResolveHost = (hostname: string) => Promise<string[]>;
+const resolveHost: ResolveHost = async (hostname) => (await lookup(hostname, { all: true, verbatim: true })).map((a) => a.address);
+
+/** Reads at most `max` bytes of a body; null when it is longer. */
+async function readCapped(res: Response, max: number): Promise<string | null> {
+  if (!res.body) return '';
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/** Ids this server gives out at registration (`tnxc_` + 16 random bytes). */
+const REGISTERED_ID = /^tnxc_[A-Za-z0-9_-]{22}$/;
 
 /** A client id that is a metadata document URL: https, with a path, no fragment or credentials, not a private host. */
 export function metadataUrl(clientId: string): URL | null {
@@ -73,11 +113,13 @@ export class ClientRegistry {
   constructor(
     private readonly db: Firestore,
     private readonly fetcher: typeof fetch = fetch,
+    private readonly resolve: ResolveHost = resolveHost,
   ) {}
 
   async lookup(clientId: string): Promise<ClientLookup> {
     if (!clientId || clientId.length > 2000) return { ok: false, reason: 'client_id is missing' };
     if (/^https?:/i.test(clientId)) return this.fromMetadata(clientId);
+    if (!REGISTERED_ID.test(clientId)) return { ok: false, reason: 'Unknown client_id' };
     const snap = await this.db.collection(C.OAUTH_CLIENTS).doc(clientId).get();
     const d = snap.data();
     if (!d) return { ok: false, reason: 'Unknown client_id' };
@@ -91,11 +133,13 @@ export class ClientRegistry {
     if (!url) return { ok: false, reason: 'client_id must be an https URL with a path on a public host' };
     let doc: Record<string, unknown>;
     try {
+      // The name must not lead to this machine or a private network either (checked before the fetch).
+      const addresses = await this.resolve(url.hostname.replace(/\.$/, ''));
+      if (addresses.length === 0 || addresses.some(privateAddress)) return { ok: false, reason: 'client_id must be an https URL with a path on a public host' };
       const res = await this.fetcher(url, { redirect: 'manual', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(METADATA_TIMEOUT_MS) });
       if (res.status !== 200) return { ok: false, reason: `Client metadata document answered ${res.status}` };
-      if (Number(res.headers.get('content-length') ?? 0) > METADATA_MAX_BYTES) return { ok: false, reason: 'Client metadata document is too large' };
-      const text = await res.text();
-      if (text.length > METADATA_MAX_BYTES) return { ok: false, reason: 'Client metadata document is too large' };
+      const text = Number(res.headers.get('content-length') ?? 0) > METADATA_MAX_BYTES ? null : await readCapped(res, METADATA_MAX_BYTES);
+      if (text === null) return { ok: false, reason: 'Client metadata document is too large' };
       doc = JSON.parse(text);
     } catch (err) {
       log('warn', 'client metadata fetch failed', { host: url.host, error: (err as Error).message });

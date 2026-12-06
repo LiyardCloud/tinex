@@ -4,7 +4,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { APP_VERSION } from '@/shared/config/version';
 import { requireAuth, requireScopeForMethod, type AuthEnv, type VerifyIdToken } from './auth';
 import { log } from './log';
-import { ClientRegistry } from './oauth/clients';
+import { ClientRegistry, type ResolveHost } from './oauth/clients';
 import { connectedAppRoutes, consentRoutes, MCP_PATH, oauthRoutes, publicOrigin, requireOAuth, type OAuthEnv } from './oauth/routes';
 import { OAuthStore } from './oauth/store';
 import { DOCS_HTML, openApiSpec } from './openapi';
@@ -46,6 +46,8 @@ export interface AppDeps {
   appUrl?: string;
   /** Fetches OAuth client metadata documents (tests stub it). */
   clientFetch?: typeof fetch;
+  /** Resolves the host of a client metadata document before it is fetched (tests stub it). */
+  clientResolve?: ResolveHost;
 }
 
 /** Answers every /v1 request when Firestore is unavailable: nothing can be authorised. */
@@ -78,6 +80,7 @@ export function createApp({
   publicUrl,
   appUrl = process.env.TINEX_APP_URL || 'https://tinex-iota.vercel.app',
   clientFetch = fetch,
+  clientResolve,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -120,7 +123,7 @@ export function createApp({
     const tokens = new TokenStore(db);
     const ipLimiter = new RateLimiter(ipRateLimit, 60_000);
     const oauth = new OAuthStore(db);
-    app.route('/', oauthRoutes({ store: oauth, clients: new ClientRegistry(db, clientFetch), appUrl, publicUrl, ipLimiter }));
+    app.route('/', oauthRoutes({ store: oauth, clients: new ClientRegistry(db, clientFetch, clientResolve), appUrl, publicUrl, ipLimiter }));
 
     const mcp = new Hono<OAuthEnv>();
     mcp.use('*', requireOAuth({ store: oauth, publicUrl }));
@@ -151,6 +154,7 @@ export function createApp({
   } else {
     app.all('/v1/*', (c) => c.json({ error: 'unavailable', message: 'Server is starting, try again shortly' }, 503));
     app.all('/oauth/*', (c) => c.json({ error: 'temporarily_unavailable', error_description: 'Server is starting, try again shortly' }, 503));
+    app.all(MCP_PATH, (c) => c.json({ error: 'unavailable', message: 'Server is starting, try again shortly' }, 503));
   }
 
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint' }, 404));
