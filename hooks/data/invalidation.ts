@@ -56,6 +56,10 @@ export const INVALIDATES = {
   updateWishlistItem: ['wishlistItems'],
   deleteWishlistItem: ['wishlistItems'],
 
+  /** Personal API tokens on the Tinex server (Settings). */
+  createApiToken: ['apiTokens'],
+  revokeApiToken: ['apiTokens'],
+
   /** Statement import (IM1): transactions, the account balance, their hashes and the import itself. */
   importStatement: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],
   /** Undo of an import: the same entities, removed again. */

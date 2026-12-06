@@ -2,7 +2,8 @@ import { serve } from '@hono/node-server';
 import type { Firestore } from 'firebase-admin/firestore';
 import { createApp } from './app';
 import { readConfig } from './config';
-import { firestore } from './firebase';
+import { getAuth } from 'firebase-admin/auth';
+import { adminApp, firestore } from './firebase';
 import { log } from './log';
 
 const cfg = readConfig();
@@ -13,7 +14,9 @@ try {
   log('error', 'firebase init failed', { error: (err as Error).message });
 }
 
-const app = createApp({ db, version: cfg.version, commit: cfg.commit });
+// Firebase ID tokens: signature, expiry and project are checked by firebase-admin (the Auth emulator in dev).
+const verifyIdToken = db ? (token: string) => getAuth(adminApp(cfg)).verifyIdToken(token) : null;
+const app = createApp({ db, version: cfg.version, commit: cfg.commit, verifyIdToken });
 const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port }, (info) => {
   log('info', 'listening', { host: cfg.host, port: info.port, version: cfg.version, commit: cfg.commit, emulator: cfg.emulator });
 });

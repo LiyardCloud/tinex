@@ -90,7 +90,8 @@ describe('mutation invalidation', () => {
 
   it('Settings bulk writes: delete all transactions refreshes balances and import history, delete all / restore refresh everything', () => {
     expect([...INVALIDATES.deleteAllTransactions].sort()).toEqual(['accounts', 'importBatches', 'importedTransactions', 'transactions']);
-    const every = Object.keys(QUERY_KEYS).filter((k) => k !== 'all').sort();
+    // API tokens live on the Tinex server, not in the account's Firestore data: restore / delete all leave them.
+    const every = Object.keys(QUERY_KEYS).filter((k) => k !== 'all' && k !== 'apiTokens').sort();
     expect([...INVALIDATES.deleteAllData].sort()).toEqual(every);
     expect([...INVALIDATES.restoreBackup].sort()).toEqual(every);
   });

@@ -36,7 +36,7 @@ describe('server skeleton', () => {
   });
 
   it('unknown paths are a JSON 404', async () => {
-    const res = await app.request('/v1/accounts');
+    const res = await app.request('/no/such/path');
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'not_found', message: 'No such endpoint' });
   });
@@ -51,6 +51,19 @@ describe('server skeleton', () => {
     const body = await res.text();
     expect(JSON.parse(body)).toEqual({ error: 'internal', message: 'Something went wrong' });
     expect(body).not.toMatch(/secret|key\.json|at /);
+  });
+});
+
+describe('firestore outages', () => {
+  it('quota exhausted or unavailable Firestore answers 503 with Retry-After, not 500', async () => {
+    const broken = createApp({ db: null, version: 'x', commit: 'x' });
+    broken.get('/quota', () => {
+      throw Object.assign(new Error('8 RESOURCE_EXHAUSTED: Quota exceeded.'), { code: 8 });
+    });
+    const res = await broken.request('/quota');
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe('600');
+    expect(await res.json()).toEqual({ error: 'unavailable', message: 'Data is unavailable right now, try again later' });
   });
 });
 

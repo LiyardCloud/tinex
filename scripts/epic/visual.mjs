@@ -177,6 +177,8 @@ export async function runVisual({ root, dir, routes, cfg, log }) {
       const seeded = spawnSync(cfg.emulator.seed[0], cfg.emulator.seed.slice(1), { cwd: path.join(root, cfg.emulator.cwd), encoding: 'utf8' });
       if (seeded.status !== 0) throw new Error(`emulator seed failed: ${(seeded.stderr || seeded.stdout || '').trim().slice(-300)}`);
       log((seeded.stdout || '').trim().split('\n')[0]);
+      // The Tinex API server on the emulators (Settings reads API tokens from it, TNX-113).
+      if (cfg.apiServer) stops.push(await ensureApp('apiServer', cfg.apiServer, root, log, dir));
     }
     for (const [name, app] of Object.entries(cfg.apps)) {
       stops.push(await ensureApp(name, app, root, log, dir));

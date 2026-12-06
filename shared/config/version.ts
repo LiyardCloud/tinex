@@ -47,6 +47,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "Transactions added, edited or deleted on another device show up as soon as you come back to Tinex or open another screen.",
         isHighlight: true,
       },
+      { type: "feature", text: "API tokens in Settings: let your scripts and apps read or change your data through the Tinex API" },
     ],
   },
   {

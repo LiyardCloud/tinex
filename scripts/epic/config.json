@@ -167,6 +167,16 @@
           "/"
         ]
       }
+    },
+    "apiServer": {
+      "cwd": ".",
+      "cmd": [
+        "npm",
+        "run",
+        "server:dev"
+      ],
+      "url": "http://127.0.0.1:8790/health",
+      "reuse": false
     }
   },
   "review": {
