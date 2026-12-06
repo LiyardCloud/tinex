@@ -38,6 +38,15 @@
       ]
     },
     {
+      "name": "test-server",
+      "cmd": [
+        "npm",
+        "run",
+        "-s",
+        "test:server"
+      ]
+    },
+    {
       "name": "test-epic",
       "cmd": [
         "npm",
@@ -159,7 +168,7 @@
       "--setting-sources",
       "project,local",
       "--disallowedTools",
-      "Read(./test-data/**),Read(./**/test-*.js)"
+      "Read(./test-data/**),Read(./**/test-*.js),Read(./**/.env*),Read(./**/*service-account*.json),Read(./**/*.pem)"
     ]
   }
 }

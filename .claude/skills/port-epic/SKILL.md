@@ -35,12 +35,20 @@ Creates `feat/TNX-N-<slug>` from fresh `main` (the base since the 2.0 release) a
 - Firestore model fields may only be added (old backups and cached data must keep loading).
 - Commit. Results of check/visual/review are tied to the commit.
 
-**check** — `npm run epic -- check TNX-N`: type-check, lint, jest, harness self-tests, build, new components
-in catalog and not duplicated, no new repository imports, no removed model fields. Log: `tmp/epics/TNX-N/check.log`.
+**check** — `npm run epic -- check TNX-N`: type-check, lint, jest, server tests on the Firestore/Auth emulator
+(`npm run test:server`), harness self-tests, build, new components in catalog and not duplicated, no new repository
+imports, no removed model fields, no secrets (private keys, service-account JSON, `.env`) in the diff.
+Log: `tmp/epics/TNX-N/check.log`.
 
 **visual** — `npm run epic -- visual TNX-N`: starts the Firebase emulators, seeds them (`npm run seed`), signs in as the seed user, then shoots the prototype (:3100, copy in `../tinex-prototype-v2`, tag `prototype-v2-final`) and v2 (:3200, `dev:emu`) at 390/1440 px × themes. Any request to production Firebase fails the stage.
 Fails on v2 horizontal overflow, console errors, wrong theme class. Open `tmp/epics/TNX-N/visual.html`
 and compare the pairs yourself; fix visible deviations from the prototype.
+
+**Server epics** (`server/`, TNX-108 and after): «Маршрути» is `немає` unless the epic adds a screen (Settings),
+so `visual` passes without screenshots. Server tests live in `server/test/` (not in CI; `check` runs them on the
+emulator). Deploy is manual: `scripts/deploy-server.sh` over SSH to the VPS, no GitHub Actions. The service-account
+key lives only on the VPS (`/etc/tinex-server/`), never in the repo or on this machine. Evidence: test names and
+`curl https://api.tinex.liyard.cloud/…` after a deploy of the branch.
 
 **review** — `npm run epic -- review TNX-N`: an independent `claude -p` reviewer with a clean context and
 `scripts/epic/review-checklist.md`. Fix every blocking finding, commit, and re-run check → visual → review.

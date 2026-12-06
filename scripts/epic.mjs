@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   STAGES, GateError, parseTicketId, slugify, assertCanRun, markStage, assertMergeMode, missingPlanSections, emptyPlanSections,
   section, parseRoutes, parseCriteria, parseEvidence, parseCatalog, componentFindings, repositoryImports,
-  removedFields, parseVerdict, short, neutralizeForeignIds,
+  removedFields, parseVerdict, short, neutralizeForeignIds, secretFindings,
 } from './epic/lib.mjs';
 import { renderBoard } from './epic/board.mjs';
 
@@ -153,8 +153,10 @@ const stages = {
     imports.forEach((i) => out.push(`FAIL direct core/repositories import (use query hooks): ${i}`));
     const removed = modelChanges(base);
     removed.forEach((f) => out.push(`FAIL model field removed/renamed (additive-only while v2 shares prod Firebase): ${f}`));
-    if (comp.notInCatalog.length || comp.duplicates.length || imports.length || removed.length) ok = false;
-    else out.push('PASS components / repository imports / additive models');
+    const secrets = secretFindings(git('diff', '-U0', `${base}...HEAD`));
+    secrets.forEach((f) => out.push(`FAIL secret in the diff (keys live only on the server): ${f}`));
+    if (comp.notInCatalog.length || comp.duplicates.length || imports.length || removed.length || secrets.length) ok = false;
+    else out.push('PASS components / repository imports / additive models / no secrets');
     log(id, 'check', out.join('\n'));
     return { ok, result: out.join('\n') };
   },

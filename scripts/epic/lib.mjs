@@ -201,6 +201,44 @@ export function repositoryImports(diffText, cfg) {
   return hits.filter((h) => !(h.mod && removed.get(h.file)?.has(h.mod))).map((h) => h.text);
 }
 
+// ---------- secrets ----------
+
+// Built from parts so this file never matches its own patterns.
+const SECRET_LINE = [
+  new RegExp('"private' + '_key"\\s*:'),
+  new RegExp('-----BEGIN [A-Z ]*PRIVATE' + ' KEY-----'),
+  new RegExp('"type"\\s*:\\s*"service' + '_account"'),
+];
+const SECRET_FILE = /(^|\/)(service-account[^/]*\.json|[^/]*-firebase-adminsdk-[^/]*\.json|[^/]*\.pem|\.env(\.[^/]*)?)$/;
+
+/**
+ * Secrets in a unified diff (-U0): added lines with a private key or a service-account JSON, and added files
+ * whose name is a key file. Returns "file:line: reason" strings.
+ */
+export function secretFindings(diffText) {
+  const hits = [];
+  let file = null;
+  let line = 0;
+  for (const raw of diffText.split('\n')) {
+    if (raw.startsWith('+++ ')) {
+      file = raw.startsWith('+++ b/') ? raw.slice(6) : null;
+      if (file && SECRET_FILE.test(file) && !/\.env\.example$/.test(file)) hits.push(`${file}: key or env file committed`);
+      continue;
+    }
+    const h = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
+    if (h) {
+      line = Number(h[1]);
+      continue;
+    }
+    if (!file || raw.startsWith('-')) continue;
+    if (raw.startsWith('+')) {
+      if (SECRET_LINE.some((re) => re.test(raw))) hits.push(`${file}:${line}: looks like a private key or service-account JSON`);
+      line += 1;
+    }
+  }
+  return hits;
+}
+
 // ---------- model fields ----------
 
 /** { InterfaceName: Set(fields) } for `interface X {…}` and `type X = {…}` declarations. */
