@@ -85,6 +85,12 @@ export function createApp({ db, version, commit, startedAt = Date.now(), verifyI
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint' }, 404));
 
   app.onError((err, c) => {
+    // Firestore out of its daily quota (RESOURCE_EXHAUSTED) or unreachable (UNAVAILABLE): not our bug, try later.
+    const code = (err as { code?: unknown }).code;
+    if (code === 8 || code === 14) {
+      log('warn', 'firestore unavailable', { method: c.req.method, path: c.req.path, code: Number(code) });
+      return c.json({ error: 'unavailable', message: 'Data is unavailable right now, try again later' }, 503, { 'Retry-After': '600' });
+    }
     log('error', 'unhandled', { method: c.req.method, path: c.req.path, error: err.message });
     return c.json({ error: 'internal', message: 'Something went wrong' }, 500);
   });

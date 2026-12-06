@@ -54,6 +54,19 @@ describe('server skeleton', () => {
   });
 });
 
+describe('firestore outages', () => {
+  it('quota exhausted or unavailable Firestore answers 503 with Retry-After, not 500', async () => {
+    const broken = createApp({ db: null, version: 'x', commit: 'x' });
+    broken.get('/quota', () => {
+      throw Object.assign(new Error('8 RESOURCE_EXHAUSTED: Quota exceeded.'), { code: 8 });
+    });
+    const res = await broken.request('/quota');
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe('600');
+    expect(await res.json()).toEqual({ error: 'unavailable', message: 'Data is unavailable right now, try again later' });
+  });
+});
+
 describe('config', () => {
   it('production needs a project id and a key path; the emulator needs neither', () => {
     expect(() => readConfig({})).toThrow(/FIREBASE_PROJECT_ID/);
