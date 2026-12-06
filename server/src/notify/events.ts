@@ -1,5 +1,5 @@
 import type { Currency, NotificationPrefs, NumberFormat } from '@/core/models';
-import { budgetSpent, categoryBreakdown, type FinanceData, periodTotals, upcoming } from '@/modules/finance';
+import { budgetSpent, categoryBreakdown, type FinanceData, occurrences, periodTotals } from '@/modules/finance';
 import type { PushMessage } from '../push/send';
 import { localDay, previousCut, wallClock, zonedMidnight, zonedPeriod } from '../v1/time-zone';
 
@@ -95,26 +95,38 @@ export function budgetNotices({ data, tz, now, numberFormat }: NoticeContext): N
   return out;
 }
 
+/**
+ * The wall clock of `tz` at `at` as a Date in the process's own zone, so `occurrences` (which steps days and months
+ * with local getters) counts calendar days of `tz` whatever zone the server runs in: «the 1st of every month» stored
+ * as Kyiv midnight is the 30th or 31st in UTC, and stepping it there would land a day early.
+ */
+function wallDate(tz: string, at: Date): Date {
+  const w = wallClock(tz, at);
+  return new Date(w.y, w.m, w.d, w.h, w.mi, w.s);
+}
+
 /** Tomorrow's scheduled payments (and income), one notice, from 09:00 in `tz`. */
 export function scheduledNotice({ data, tz, now, numberFormat }: NoticeContext): Notice | null {
   const w = wallClock(tz, now);
   if (w.h < SCHEDULED_FROM_HOUR) return null;
-  const start = zonedMidnight(tz, w.y, w.m, w.d + 1);
-  const end = zonedMidnight(tz, w.y, w.m, w.d + 2);
-  const items = upcoming(data, new Date(end.getTime() - 1), new Date(start.getTime() - 1)).filter((i) => i.source === 'scheduled');
+  const from = new Date(w.y, w.m, w.d + 1);
+  const until = new Date(new Date(w.y, w.m, w.d + 2).getTime() - 1);
+  const items = data.scheduled
+    .filter((s) => occurrences({ nextDate: wallDate(tz, s.nextDate), repeat: s.repeat, endDate: s.endDate ? wallDate(tz, s.endDate) : undefined }, new Date(from.getTime() - 1), until, 1).length > 0)
+    .map((s) => ({ name: s.name, kind: s.kind, amount: s.amount, accountId: s.accountId, currency: data.accounts.find((a) => a.id === s.accountId)?.currency ?? 'USD' }));
   if (!items.length) return null;
-  const line = (i: (typeof items)[number]) => `${i.name} ${money(i.kind === 'expense' ? -i.amount : i.amount, i.currency, numberFormat, true)}`;
-  const named = items.slice(0, MAX_NAMED).map(line).join(', ');
+  const signed = (i: (typeof items)[number]) => money(i.kind === 'expense' ? -i.amount : i.amount, i.currency, numberFormat, true);
+  const named = items.slice(0, MAX_NAMED).map((i) => `${i.name} ${signed(i)}`).join(', ');
   const rest = items.length - MAX_NAMED;
   const one = items.length === 1 ? items[0] : null;
   const account = one ? data.accounts.find((a) => a.id === one.accountId)?.name : undefined;
   return {
     kind: 'scheduled',
-    key: `scheduled:${localDay(tz, start)}`,
+    key: `scheduled:${localDay(tz, zonedMidnight(tz, w.y, w.m, w.d + 1))}`,
     settles: [],
     message: {
       title: one ? `Tomorrow: ${one.name}` : `Tomorrow: ${plural(items.length, 'scheduled payment', 'scheduled payments')}`,
-      body: one ? `${money(one.kind === 'expense' ? -one.amount : one.amount, one.currency, numberFormat, true)}${account ? ` · ${account}` : ''}` : rest > 0 ? `${named} and ${rest} more.` : `${named}.`,
+      body: one ? `${signed(one)}${account ? ` · ${account}` : ''}` : rest > 0 ? `${named} and ${rest} more.` : `${named}.`,
       url: '/scheduled',
       tag: 'scheduled',
     },

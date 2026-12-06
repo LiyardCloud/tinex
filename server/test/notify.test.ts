@@ -127,6 +127,19 @@ describe('notification checks', () => {
   });
 });
 
+describe('scheduled payments in the person\'s zone', () => {
+  it('«the 1st of every month» is tomorrow on the last day of a 31-day month, wherever the server runs', async () => {
+    // Tokyo midnight is the previous afternoon in the process zone (Kyiv): stepping months there would give the 31st.
+    const tokyo = new Notifier({ db, store, send: sender, rates: fixedRates(RATES), txCache: new TransactionsCache(), tz: 'Asia/Tokyo' });
+    const p = await person({ notifications: { budgets: false, scheduled: true, weekly: false } });
+    expect((await p.api('POST', '/v1/scheduled', { accountId: p.account, type: 'expense', amount: 9000, description: 'Rent', categoryId: p.cafes, nextDate: '2026-11-30T15:00:00Z', recurrence: 'monthly' })).status).toBe(201);
+    await tokyo.run(at('2026-12-30T00:10:00Z'), [p.uid]); // 30 Dec 09:10 Tokyo: tomorrow is the 31st, no rent
+    expect(p.mine()).toEqual([]);
+    await tokyo.run(at('2026-12-31T00:10:00Z'), [p.uid]); // 31 Dec 09:10 Tokyo
+    expect(p.mine().map((m) => m.title)).toEqual(['Tomorrow: Rent']);
+  });
+});
+
 describe('who is checked', () => {
   it('everyone with a push device', async () => {
     const p = await person();
