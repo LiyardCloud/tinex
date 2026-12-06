@@ -292,3 +292,23 @@ export const summaryQuery = z
   .strict()
   .refine((q) => !!q.from === !!q.to, 'Send both from and to, or neither')
   .refine((q) => !q.from || !q.to || q.from < q.to, 'from must be before to');
+
+/* ---------- analytics ---------- */
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a day like 2026-12-06');
+
+export const analyticsQuery = z
+  .object({
+    /** This week / month / quarter / year (default month), or a From–To range of days. */
+    period: z.enum(['week', 'month', 'quarter', 'year', 'custom']).default('month'),
+    /** Periods back from the chosen one: -1 is the previous month. */
+    offset: z.coerce.number().int().min(-240).max(0).default(0),
+    from: day.optional(),
+    to: day.optional(),
+    /** IANA zone the periods are counted in (default Europe/Kyiv). */
+    timeZone: z.string().max(64).optional(),
+    currency: currency.optional(),
+  })
+  .strict()
+  .refine((q) => q.period !== 'custom' || (!!q.from && !!q.to), 'period=custom needs from and to')
+  .refine((q) => q.period === 'custom' || (!q.from && !q.to), 'from and to go with period=custom');

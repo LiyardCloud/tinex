@@ -17,6 +17,8 @@ const env = {
   FIREBASE_PROJECT_ID: 'demo-tinex',
   GCLOUD_PROJECT: 'demo-tinex',
   TINEX_LOG: 'silent',
+  // Local time of the tests = a phone in Kyiv (the app counts periods in local time; the server takes a zone).
+  TZ: 'Europe/Kyiv',
 };
 delete env.GOOGLE_APPLICATION_CREDENTIALS;
 

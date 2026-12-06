@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { createMiddleware } from 'hono/factory';
 import type { ApiTokenScope, OAuthConsentRequest } from '@/core/models';
 import { requireFirebaseCaller, type AuthEnv } from '../auth';
+import { looksLikeApiToken, type TokenStore } from '../tokens';
 import { log } from '../log';
 import type { RateLimiter } from '../rate-limit';
 import { redirectAllowed, type ClientRegistry } from './clients';
@@ -225,26 +226,33 @@ export function connectedAppRoutes(store: OAuthStore): Hono<AuthEnv> {
   return r;
 }
 
-export type OAuthEnv = { Variables: { oauth: { uid: string; grantId: string; scope: ApiTokenScope } } };
-
 /**
- * The MCP endpoint's guard: only OAuth access tokens issued for this resource (audience check, no token passthrough).
- * Anything else → 401 with the Protected Resource Metadata address (RFC 9728 §5.1), where clients start the flow.
+ * The MCP endpoint's guard. Accepts an OAuth access token issued for this resource (audience check, no token
+ * passthrough) — the Claude connector — or a personal API token (`tnx_…`, TNX-113) — Claude Code and scripts with
+ * `Authorization: Bearer`. Firebase ID tokens are not accepted here. Anything else → 401 with the Protected
+ * Resource Metadata address (RFC 9728 §5.1), where clients start the flow. Sets `caller`.
  */
-export function requireOAuth(deps: { store: OAuthStore; publicUrl?: string }): MiddlewareHandler<OAuthEnv> {
-  return createMiddleware<OAuthEnv>(async (c, next) => {
+export function requireOAuth(deps: { store: OAuthStore; tokens?: TokenStore; publicUrl?: string }): MiddlewareHandler<AuthEnv> {
+  return createMiddleware<AuthEnv>(async (c, next) => {
     const o = publicOrigin(c, deps.publicUrl);
     const challenge = (error?: string) =>
-      c.json({ error: error ?? 'unauthorized', message: 'Connect Tinex with OAuth' }, 401, {
+      c.json({ error: error ?? 'unauthorized', message: 'Connect Tinex with OAuth or pass an API token' }, 401, {
         'WWW-Authenticate': `Bearer resource_metadata="${o}/.well-known/oauth-protected-resource${MCP_PATH}", scope="read write"${error ? `, error="${error}"` : ''}`,
       });
     const m = /^Bearer\s+(\S+)$/i.exec(c.req.header('Authorization') ?? '');
     if (!m) return challenge();
+    if (deps.tokens && looksLikeApiToken(m[1])) {
+      const check = await deps.tokens.check(m[1]);
+      if (!check.ok) return challenge('invalid_token');
+      await deps.tokens.touch(check.id, check.doc);
+      c.set('caller', { uid: check.doc.userId, kind: 'token', scope: check.doc.scope, tokenId: check.id });
+      return next();
+    }
     if (!looksLikeOAuthAccessToken(m[1])) return challenge('invalid_token');
     const check = await deps.store.checkAccess(m[1]);
     if (!check || !sameResource(check.resource, `${o}${MCP_PATH}`)) return challenge('invalid_token');
     await deps.store.touch(check.grantId);
-    c.set('oauth', { uid: check.userId, grantId: check.grantId, scope: check.scope });
+    c.set('caller', { uid: check.userId, kind: 'oauth', scope: check.scope, grantId: check.grantId });
     await next();
   });
 }

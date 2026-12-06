@@ -9,11 +9,13 @@ import { looksLikeApiToken, type TokenStore } from './tokens';
 /** Who is calling. Every handler reads data through `UserData(db, caller.uid)`, never with a uid from the request. */
 export interface Caller {
   uid: string;
-  /** firebase: the app itself (a Firebase ID token, full access); token: a personal API token. */
-  kind: 'firebase' | 'token';
+  /** firebase: the app itself (a Firebase ID token, full access); token: a personal API token; oauth: a connected app on /mcp. */
+  kind: 'firebase' | 'token' | 'oauth';
   scope: ApiTokenScope;
   /** API token id (its hash); absent for Firebase callers. */
   tokenId?: string;
+  /** OAuth connection id; only for `oauth` callers. */
+  grantId?: string;
 }
 
 export type AuthEnv = { Variables: { caller: Caller } };
