@@ -1,10 +1,10 @@
 name: Tests
 
+# Paused to save GitHub Actions minutes: the same checks run locally before every PR
+# (`npm run epic -- check`: lint, type-check, jest, harness, emulator tests, build).
+# Run by hand from the Actions tab when needed; restore the push / pull_request triggers to turn it back on.
 on:
-  push:
-    branches: [ main, develop, v2 ]
-  pull_request:
-    branches: [ main, develop, v2, "feat/**" ]
+  workflow_dispatch:
 
 jobs:
   test:
