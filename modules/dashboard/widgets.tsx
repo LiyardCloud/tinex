@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, Check, ChevronRight, CircleAlert, type LucideIcon, PiggyBank, Plus, Upload, Wallet } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarClock, Check, ChevronRight, CircleAlert, type LucideIcon, PiggyBank, Plus, Upload, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccountRow } from "@/components/tinex/account-card";
 import { BalanceHero } from "@/components/tinex/balance-hero";
@@ -13,6 +13,7 @@ import { Money } from "@/components/tinex/money";
 import { UpcomingRow } from "@/components/tinex/upcoming-row";
 import { WidgetCard } from "@/components/tinex/widget-card";
 import type { Currency } from "@/core/models";
+import { usePendingBankNotificationsQuery } from "@/hooks/data";
 import { NAV_ITEMS } from "@/lib/nav";
 import { periodOf } from "@/lib/period";
 import { cn } from "@/lib/utils";
@@ -90,9 +91,19 @@ interface Alert {
   href: string;
 }
 
-export function collectAlerts(ctx: DashCtx, now: Date = new Date()): Alert[] {
+/** `bankPending`: bank notifications waiting for an account (TNX-132), from the Tinex server. */
+export function collectAlerts(ctx: DashCtx, now: Date = new Date(), bankPending = 0): Alert[] {
   const { data, base, bal, upMonth } = ctx;
   const out: Alert[] = [];
+  if (bankPending > 0)
+    out.push({
+      id: "bank-pending",
+      icon: BellRing,
+      tone: "var(--primary)",
+      title: `${bankPending} bank notification${bankPending > 1 ? "s" : ""} need${bankPending > 1 ? "" : "s"} an account`,
+      detail: "Pick the account once: the next ones are added by themselves",
+      href: "/settings#bank-notifications",
+    });
   for (const a of activeAccounts(data)) {
     const b = accountBalance(data, a, now);
     if (isLiquid(a) && b < 0)
@@ -161,7 +172,8 @@ export function collectAlerts(ctx: DashCtx, now: Date = new Date()): Alert[] {
 }
 
 export function AttentionWidget({ ctx, limit = 4 }: { ctx: DashCtx; limit?: number }) {
-  const alerts = collectAlerts(ctx).slice(0, limit);
+  const bank = usePendingBankNotificationsQuery();
+  const alerts = collectAlerts(ctx, new Date(), bank.data?.length ?? 0).slice(0, limit);
   return (
     <WidgetCard title="Needs attention" list>
       {alerts.length === 0 ? (

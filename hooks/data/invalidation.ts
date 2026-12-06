@@ -62,6 +62,12 @@ export const INVALIDATES = {
   /** Apps connected through OAuth (Settings · Connected apps, the /connect consent screen). */
   disconnectApp: ['connectedApps'],
   answerConsent: ['connectedApps'],
+  /**
+   * Bank notifications (TNX-132): a rule saved or an account picked adds the waiting notifications as transactions
+   * on the server; they are merged into the cached list from the changes (no full read), balances read again.
+   */
+  setBankRule: ['bankRules', 'bankPending', 'accounts'],
+  deleteBankRule: ['bankRules'],
   /** Web push test (Settings · Notifications, TNX-128): changes no data. */
   sendTestPush: [],
 

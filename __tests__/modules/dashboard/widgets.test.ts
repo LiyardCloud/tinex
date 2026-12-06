@@ -78,4 +78,11 @@ describe('collectAlerts', () => {
   it('nothing to flag → no alerts', () => {
     expect(ids({ accounts: [acc('card', 1000)] })).toEqual([]);
   });
+
+  it('bank notifications waiting for an account come first (TNX-132)', () => {
+    const data = build({ accounts: [acc('card', 1000)] });
+    const alerts = collectAlerts(buildCtx(data, 'UAH', now), now, 2);
+    expect(alerts.map((a) => [a.id, a.title, a.href])).toEqual([['bank-pending', '2 bank notifications need an account', '/settings#bank-notifications']]);
+    expect(collectAlerts(buildCtx(data, 'UAH', now), now, 1)[0].title).toBe('1 bank notification needs an account');
+  });
 });

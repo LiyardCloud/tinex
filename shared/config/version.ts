@@ -43,6 +43,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       {
         type: "feature",
+        title: "Payments from bank notifications",
+        text: "An iPhone Shortcut can send Privat24, monobank and Bybit Card payment notifications to Tinex, and they become transactions on their own, marked with a bell. Pick the account once per card in Settings → Bank notifications.",
+        isHighlight: true,
+      },
+      {
+        type: "feature",
         title: "Notifications",
         text: "Tinex tells you when a budget reaches 80% and 100%, the day before a scheduled payment, and sums up your week on Sunday evening. Turn them on in Settings; on iPhone, add Tinex to the Home Screen first and open it from there.",
         isHighlight: true,

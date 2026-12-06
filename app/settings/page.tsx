@@ -2,7 +2,7 @@
 
 import { ScreenSkeleton } from "@/components/tinex/states";
 import { useAuth } from "@/app/_providers/AuthProvider";
-import { ApiTokensCard, AppInfoCard, ConnectedAppsCard, DangerZoneCard, DataCard, NotificationsCard, PreferencesCard, SignedInCard } from "@/modules/settings";
+import { ApiTokensCard, AppInfoCard, BankNotificationsCard, ConnectedAppsCard, DangerZoneCard, DataCard, NotificationsCard, PreferencesCard, SignedInCard } from "@/modules/settings";
 
 /**
  * Settings (ST1). Prod: account card (email), Display currency, Install app, Quick actions
@@ -12,7 +12,8 @@ import { ApiTokensCard, AppInfoCard, ConnectedAppsCard, DangerZoneCard, DataCard
  * Export / restore backup moved to Data; the two deletes to Danger zone with real dialogs; currency conversion
  * lives in Edit account; Regenerate categories and the quick links are gone. On the v2 preview (shared production
  * data) Restore and both deletes are disabled. API tokens (TNX-113): personal tokens for the Tinex API.
- * Notifications (TNX-128): web push on this device and the kinds the account wants.
+ * Notifications (TNX-128): web push on this device and the kinds the account wants. Bank notifications (TNX-132):
+ * the Shortcut address, notifications waiting for an account and the account rules.
  */
 export default function SettingsPage() {
   const { user, authLoading } = useAuth();
@@ -33,6 +34,7 @@ export default function SettingsPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-5">
             <DataCard />
+            <BankNotificationsCard />
             <ApiTokensCard />
             <ConnectedAppsCard />
             <DangerZoneCard />

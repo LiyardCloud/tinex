@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { BellRing, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
@@ -195,6 +195,12 @@ function DialogBody({
     <>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
+        {editTx?.notificationId && (
+          <p className="flex items-center gap-1.5 text-muted-foreground text-xs" data-from-notification="">
+            <BellRing className="size-3.5" aria-hidden />
+            Added from a {editTx.sourceName || "bank"} notification
+          </p>
+        )}
       </DialogHeader>
       <DialogPanel>{body}</DialogPanel>
     </>

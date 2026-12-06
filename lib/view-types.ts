@@ -47,6 +47,8 @@ export interface TransactionRowData {
   received?: { amount: number; currency: Currency };
   /** Transfer rate against the market, in percent (negative = below market). */
   marketDeltaPct?: number;
+  /** Added by itself from a bank notification (TNX-132): a bell before the meta line. */
+  fromNotification?: boolean;
 }
 
 export interface DayGroupData {
