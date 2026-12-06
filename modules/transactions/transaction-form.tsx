@@ -80,9 +80,8 @@ export function TransactionForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a switch of the type re-guesses
   }, [kind]);
   const setName = (name: string) => {
-    if (picked) return set({ name });
-    const id = guess(name, v.kind);
-    set(id ? { name, categoryId: id } : { name });
+    // Not picked by hand: the category is the guess, or none once the name stops matching.
+    set(picked ? { name } : { name, categoryId: guess(name, v.kind) });
   };
 
   const account = accountById(accounts, v.accountId);
