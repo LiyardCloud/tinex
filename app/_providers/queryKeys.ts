@@ -15,6 +15,8 @@ export const QUERY_KEYS = {
   importedTransactions:   (userId: string) => [userId, 'importedTransactions']   as const,
   /** Personal API tokens, read from the Tinex server (TNX-113), not from Firestore. */
   apiTokens:              (userId: string) => [userId, 'apiTokens']              as const,
+  /** Apps connected through OAuth (TNX-115), read from the Tinex server. */
+  connectedApps:          (userId: string) => [userId, 'connectedApps']          as const,
 } as const;
 
 /** Every entity with its own query (everything but `all`). */

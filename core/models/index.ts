@@ -15,3 +15,4 @@ export * from './ChatMessage';
 export * from './scheduledTransaction';
 export * from './backup';
 export * from './api-token';
+export * from './connected-app';

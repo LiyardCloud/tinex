@@ -2,7 +2,7 @@
 
 import { ScreenSkeleton } from "@/components/tinex/states";
 import { useAuth } from "@/app/_providers/AuthProvider";
-import { ApiTokensCard, AppInfoCard, DangerZoneCard, DataCard, PreferencesCard, SignedInCard } from "@/modules/settings";
+import { ApiTokensCard, AppInfoCard, ConnectedAppsCard, DangerZoneCard, DataCard, PreferencesCard, SignedInCard } from "@/modules/settings";
 
 /**
  * Settings (ST1). Prod: account card (email), Display currency, Install app, Quick actions
@@ -32,6 +32,7 @@ export default function SettingsPage() {
           <div className="flex min-w-0 flex-col gap-5">
             <DataCard />
             <ApiTokensCard />
+            <ConnectedAppsCard />
             <DangerZoneCard />
           </div>
         </div>

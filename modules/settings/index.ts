@@ -1,4 +1,5 @@
 export { ApiTokensCard } from './api-tokens-card';
+export { ConnectedAppsCard } from './connected-apps-card';
 export * from './backup';
 export { DangerZoneCard, DataCard } from './data-cards';
 export { AppInfoCard, PreferencesCard, SettingsRow, SignedInCard } from './settings-cards';

@@ -48,6 +48,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         isHighlight: true,
       },
       { type: "feature", text: "API tokens in Settings: let your scripts and apps read or change your data through the Tinex API" },
+      { type: "feature", text: "Connected apps in Settings: see the apps you allowed to use your Tinex data and disconnect them" },
     ],
   },
   {

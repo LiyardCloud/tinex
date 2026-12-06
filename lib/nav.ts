@@ -72,8 +72,8 @@ export const HOME_HREF = NAV_ITEMS[0].href;
 /** Bottom bar on phones; the + sits between the 2nd and 3rd tab, More is last. */
 export const MOBILE_TABS = ["/", "/transactions", "/analytics"];
 
-/** Pages without the app chrome: the signed-out landing and sign-in. */
-export const BARE_PATHS = ["/welcome", "/auth"];
+/** Pages without the app chrome that a signed-out visitor may stay on (the consent screen asks to sign in itself). */
+export const BARE_PATHS = ["/welcome", "/auth", "/connect"];
 
 function matches(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
