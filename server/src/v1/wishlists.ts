@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { WishStatus } from '@/core/models';
+import { wishStatus } from '@/modules/finance';
 import { wishCategoryId } from '@/modules/wishlists/logic';
 import { FIREBASE_COLLECTIONS as C } from '@/shared/config/constants';
 import type { AuthEnv } from '../auth';
@@ -109,10 +110,12 @@ export function wishlistRoutes(deps: V1Deps): Hono<AuthEnv> {
     const body = await parseBody(c, wishUpdate);
     const ledger = ledgerOf(deps, c);
     await getList(ledger, listId);
-    await getWish(ledger, listId, itemId);
+    const current = await getWish(ledger, listId, itemId);
     const { status, boughtAt, url, wishlistId, ...rest } = body;
     const patch: Record<string, unknown> = { ...defined(rest), updatedAt: Timestamp.now() };
-    if (status) Object.assign(patch, statusFields(status, boughtAt));
+    // Bought again without a date keeps the day it was bought.
+    const keepDate = status === 'bought' && !boughtAt && wishStatus({ status: current.status, isConfirmed: current.isConfirmed }) === 'bought' && current.boughtAt;
+    if (status) Object.assign(patch, statusFields(status, boughtAt), keepDate ? { boughtAt: current.boughtAt } : {});
     else if (boughtAt) throw badRequest('boughtAt: send it with status «bought»');
     if (url !== undefined) patch.url = url === '' ? FieldValue.delete() : url;
     if (wishlistId && wishlistId !== listId) {

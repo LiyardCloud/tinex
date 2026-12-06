@@ -304,10 +304,14 @@ describe('/v1/wishlists', () => {
     expect(bought.body).toMatchObject({ status: 'bought', boughtAt: '2026-12-01T00:00:00.000Z' });
     expect(bought.body.url).toBeUndefined();
     expect((await stored(C.WISHLIST_ITEMS, wish.body.id))!.isConfirmed).toBe(true);
+    const again = await api('PATCH', `/v1/wishlists/${list.id}/items/${wish.body.id}`, { status: 'bought', name: 'Desk lamp' });
+    expect(again.body).toMatchObject({ status: 'bought', name: 'Desk lamp', boughtAt: '2026-12-01T00:00:00.000Z' });
+    // The wish's category («Shopping») is in use: plain delete refused.
+    expect((await api('DELETE', `/v1/categories/${shopping.id}`)).body).toMatchObject({ error: 'category_in_use', details: { wishes: 1 } });
     const moved = await api('PATCH', `/v1/wishlists/${list.id}/items/${wish.body.id}`, { wishlistId: other.id });
     expect(moved.body.wishlistId).toBe(other.id);
     expect((await api('GET', `/v1/wishlists/${list.id}/items/${wish.body.id}`)).status).toBe(404);
-    expect((await api('GET', `/v1/wishlists/${other.id}/items/${wish.body.id}`)).body.name).toBe('Lamp');
+    expect((await api('GET', `/v1/wishlists/${other.id}/items/${wish.body.id}`)).body.name).toBe('Desk lamp');
     expect((await api('POST', `/v1/wishlists/${list.id}/items`, { name: 'Bad', amount: 1, currency: 'EUR', url: 'ftp://x' })).status).toBe(400);
 
     const second = (await api('POST', `/v1/wishlists/${other.id}/items`, { name: 'Phone', amount: 500, currency: 'USD' })).body;
@@ -326,13 +330,27 @@ describe('isolation and access', () => {
     const tr = (await a.api('POST', '/v1/transfers', { fromAccountId: a.uah.id, toAccountId: a.usd.id, amountFrom: 40 })).body;
     const bud = (await a.api('POST', '/v1/budgets', { categoryId: a.food.id, amount: 1 })).body;
     const wl = (await a.api('POST', '/v1/wishlists', { name: 'A' })).body;
-    for (const path of [`/v1/accounts/${a.uah.id}`, `/v1/transactions/${tx.id}`, `/v1/transfers/${tr.id}`, `/v1/categories/${a.food.id}`, `/v1/budgets/${bud.id}`, `/v1/wishlists/${wl.id}`]) {
+    const item = (await a.api('POST', `/v1/wishlists/${wl.id}/items`, { name: 'A wish', amount: 1, currency: 'USD' })).body;
+    const sch = (await a.api('POST', '/v1/scheduled', { accountId: a.uah.id, type: 'expense', amount: 1, description: 'A', categoryId: a.food.id, nextDate: '2099-01-01', recurrence: 'once' })).body;
+    for (const path of [
+      `/v1/accounts/${a.uah.id}`,
+      `/v1/transactions/${tx.id}`,
+      `/v1/transfers/${tr.id}`,
+      `/v1/categories/${a.food.id}`,
+      `/v1/budgets/${bud.id}`,
+      `/v1/scheduled/${sch.id}`,
+      `/v1/wishlists/${wl.id}/items/${item.id}`,
+      `/v1/wishlists/${wl.id}`,
+    ]) {
       expect((await b('GET', path)).status).toBe(404);
       expect((await b('DELETE', path)).status).toBe(404);
     }
     expect((await b('PATCH', `/v1/transactions/${tx.id}`, { amount: 5 })).status).toBe(404);
     expect((await b('POST', '/v1/transactions', { accountId: a.uah.id, type: 'expense', amount: 1, categoryId: a.food.id })).status).toBe(400);
     expect((await b('GET', '/v1/transactions')).body.data).toEqual([]);
+    // A read creates nothing: B has no Transfer categories and gets an empty list.
+    expect((await b('GET', '/v1/transfers')).body.data).toEqual([]);
+    expect((await b('GET', '/v1/categories')).body.data).toEqual([]);
     expect((await b('GET', `/v1/transactions?cursor=${Buffer.from(tx.id).toString('base64url')}`)).status).toBe(400);
     expect(await balanceOf(a.uah.id)).toBe(959);
   });

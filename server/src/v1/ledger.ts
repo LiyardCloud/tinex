@@ -264,6 +264,11 @@ export class Ledger {
 
   /* ---------- transfers ---------- */
 
+  /** The Transfer Out category, or null when this user has none yet (reads never create it). */
+  async transferOutCategoryId(): Promise<string | null> {
+    return (await this.categories()).find((c) => c.name === SYSTEM_CATEGORIES.TRANSFER_OUT)?.id ?? null;
+  }
+
   /** Ids of the Transfer Out / Transfer In categories, created (as the app does on first start) when missing. */
   async transferCategoryIds(): Promise<{ outCategoryId: string; inCategoryId: string }> {
     const cats = await this.categories();
@@ -405,14 +410,15 @@ export class Ledger {
 
   /* ---------- categories ---------- */
 
-  /** Transactions, scheduled payments and the budget that use a category. */
-  async categoryUsage(id: string): Promise<{ transactions: number; scheduled: number; budget: boolean }> {
-    const [tx, sched, budget] = await Promise.all([
+  /** Transactions, scheduled payments, wishes (the old app needs their category) and the budget that use a category. */
+  async categoryUsage(id: string): Promise<{ transactions: number; scheduled: number; wishes: number; budget: boolean }> {
+    const [tx, sched, wishes, budget] = await Promise.all([
       this.mine(C.TRANSACTIONS).where('categoryId', '==', id).count().get(),
       this.mine(C.SCHEDULED_TRANSACTIONS).where('categoryId', '==', id).count().get(),
+      this.mine(C.WISHLIST_ITEMS).where('categoryId', '==', id).count().get(),
       this.mine(C.BUDGETS).where('categoryId', '==', id).where('isActive', '==', true).limit(1).get(),
     ]);
-    return { transactions: tx.data().count, scheduled: sched.data().count, budget: !budget.empty };
+    return { transactions: tx.data().count, scheduled: sched.data().count, wishes: wishes.data().count, budget: !budget.empty };
   }
 
   /**

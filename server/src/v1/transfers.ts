@@ -47,7 +47,8 @@ export function transferRoutes(deps: V1Deps): Hono<AuthEnv> {
   r.get('/', async (c) => {
     const q = parseQuery(c, transferList);
     const ledger = ledgerOf(deps, c);
-    const { outCategoryId } = await ledger.transferCategoryIds();
+    const outCategoryId = await ledger.transferOutCategoryId();
+    if (!outCategoryId) return c.json(list([]));
     // Pages of Transfer Out legs (newest first), then their partners.
     const page = await ledger.page(ledger.transactionsQuery({ categoryId: outCategoryId }), q.limit, q.cursor, (t) => t);
     const legs = [...page.items, ...(await ledger.partnerLegs(page.items))];

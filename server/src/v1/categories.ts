@@ -94,8 +94,8 @@ export function categoryRoutes(deps: V1Deps): Hono<AuthEnv> {
       return c.body(null, 204);
     }
     const used = await ledger.categoryUsage(id);
-    if (used.transactions + used.scheduled > 0 || used.budget) {
-      throw conflict('category_in_use', 'Transactions, scheduled payments or a budget use this category: delete it with ?mergeInto=<category id>', used);
+    if (used.transactions + used.scheduled + used.wishes > 0 || used.budget) {
+      throw conflict('category_in_use', 'Transactions, scheduled payments, wishes or a budget use this category: delete it with ?mergeInto=<category id>', used);
     }
     await ledger.data.delete(C.CATEGORIES, id);
     return c.body(null, 204);
