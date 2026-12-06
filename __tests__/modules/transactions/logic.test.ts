@@ -90,6 +90,11 @@ describe('list totals and day cards', () => {
     const it0 = buildFeed(d)[0];
     expect(rowOf(d, it0, 'UAH').title).toBe('Food');
   });
+
+  it('a transaction added from a bank notification is marked; others are not (TNX-132)', () => {
+    const d = build({ accounts, transactions: [tx('uah', 'expense', 5, now, { notificationId: 'n1', sourceName: 'Privat24' }), tx('uah', 'expense', 1, now)] });
+    expect(buildFeed(d).map((it) => rowOf(d, it, 'UAH').fromNotification)).toEqual(expect.arrayContaining([true, undefined]));
+  });
 });
 
 describe('form helpers', () => {
@@ -134,6 +139,10 @@ describe('form helpers', () => {
       currency: 'UAH',
       input: { accountId: 'a', amount: 40, type: 'expense', categoryId: 'tout', description: pair[0].description, date: pair[0].date, tags: [], pairId: 'p', marketRate: 0.025, fee: 1 },
     });
+  });
+
+  it('Undo keeps the bank notification mark (TNX-132)', () => {
+    expect(recreateInput({ ...plain, notificationId: 'n1', sourceName: 'Privat24' }).input).toMatchObject({ notificationId: 'n1', sourceName: 'Privat24' });
   });
 
   it('date inputs and transfer categories', () => {

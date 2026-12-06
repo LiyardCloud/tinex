@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Clock } from "lucide-react";
+import { ArrowLeftRight, BellRing, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/lib/prefs";
 import { iconByName } from "@/lib/icons";
@@ -15,7 +15,8 @@ const TRANSFER_COLOR = "#64748b";
  * One row for a transaction or a transfer. Prod look: category color bar on the left,
  * icon tile, name, "time · account · category", signed amount on the right.
  * Rows are links (prod rows were not — TNX-39). Future items are dimmed and marked.
- * The caller (modules/finance, TNX-88) gives the signed amount and names; the row only renders.
+ * The caller (modules/finance, TNX-88) gives the signed amount and names; the row only renders. A bell marks a
+ * transaction added by itself from a bank notification (TNX-132).
  */
 export function TransactionRow({
   row,
@@ -61,6 +62,7 @@ export function TransactionRow({
         <span className="block truncate font-medium text-sm">{title}</span>
         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
           {isFuture && <Clock className="size-3 shrink-0" aria-label="Pending" />}
+          {row.fromNotification && <BellRing className="size-3 shrink-0" aria-label="Added from a bank notification" />}
           <span className="truncate">{meta.join(" · ")}</span>
         </span>
         {note && <span className="mt-0.5 block">{note}</span>}

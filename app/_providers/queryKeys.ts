@@ -17,6 +17,8 @@ export const QUERY_KEYS = {
   apiTokens:              (userId: string) => [userId, 'apiTokens']              as const,
   /** Apps connected through OAuth (TNX-115), read from the Tinex server. */
   connectedApps:          (userId: string) => [userId, 'connectedApps']          as const,
+  bankRules:              (userId: string) => [userId, 'bankRules']              as const,
+  bankPending:            (userId: string) => [userId, 'bankPending']            as const,
 } as const;
 
 /** Every entity with its own query (everything but `all`). */

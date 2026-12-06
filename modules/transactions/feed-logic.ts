@@ -118,7 +118,7 @@ export function rowOf(data: FinanceData, item: FeedItem, base: Currency, account
     const cat = data.categories.find((c) => c.id === tx.categoryId);
     const meta = [...(accountId ? [] : [accountName(data, tx.accountId)]), ...(cat ? [cat.name] : [])].filter(Boolean);
     const s = signedAmount(data, item, base, accountId ?? tx.accountId);
-    return { id: item.id, date, title: txTitle(data, tx), meta, color: cat?.color, icon: cat?.icon, amount: s.amount, currency: s.currency };
+    return { id: item.id, date, title: txTitle(data, tx), meta, color: cat?.color, icon: cat?.icon, amount: s.amount, currency: s.currency, ...(tx.notificationId ? { fromNotification: true } : {}) };
   }
   const tr = item.tr;
   const from = currencyOf(data, tr.fromAccountId, base);

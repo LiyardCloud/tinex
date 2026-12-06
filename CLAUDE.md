@@ -264,7 +264,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Dashboard widget: title strip inside the card | `components/tinex/widget-card.tsx` |
 | Page title + back link + actions; page body width | `components/tinex/page-header.tsx` |
 | Section title with «View all» / action | `components/tinex/section-header.tsx` |
-| Transaction or transfer row | `components/tinex/transaction-row.tsx` |
+| Transaction or transfer row (a bell marks one added from a bank notification, `fromNotification`) | `components/tinex/transaction-row.tsx` |
 | Day of transactions with the day total | `components/tinex/day-group.tsx` |
 | Category spending row with share and change | `components/tinex/category-row.tsx` |
 | Scheduled payment / future transaction row | `components/tinex/upcoming-row.tsx` |
@@ -353,6 +353,7 @@ Pure logic (bank sniffing, account guess, duplicates, category from history, tot
 | Settings card row (icon, title + hint, control); Account (email, Sign out), Preferences (base currency, theme, number format), App (Install Tinex, version + What's new) | `modules/settings/settings-cards.tsx` |
 | API tokens (TNX-113): list with Revoke, New token dialog (name, Read only / Read & write, expiry) that shows the token once with Copy; data from the Tinex server (`useApiTokensQuery`, `hooks/data/api-tokens.ts`) | `modules/settings/api-tokens-card.tsx` |
 | Connected apps (TNX-115): «Connect Claude» (MCP address with Copy, link to the docs), apps allowed through OAuth (the Claude connector) with Disconnect; data from the Tinex server (`useConnectedAppsQuery`, `hooks/data/connected-apps.ts`) | `modules/settings/connected-apps-card.tsx` |
+| Bank notifications (TNX-132): the Shortcut address with Copy and the docs link, notifications waiting for an account (picking one saves the «source + card → account» rule and adds every waiting one), rules with move / delete; anchor `#bank-notifications` (Needs attention on Home links here); data from the Tinex server (`usePendingBankNotificationsQuery`, `useBankRulesQuery`, `useSetBankRule`, `hooks/data/bank-notifications.ts`) | `modules/settings/bank-notifications-card.tsx` |
 | Notifications (TNX-128): «This device» Turn on / Turn off web push (Home Screen hint on an iPhone in Safari), Send a test, a switch per kind (Budgets, Scheduled payments, Weekly summary → `userSettings.notifications`); browser state in `usePush` (`modules/settings/use-push.ts`), pure helpers in `modules/settings/push.ts`, server calls in `hooks/data/push.ts` | `modules/settings/notifications-card.tsx` |
 | Data (Export backup, Restore from backup with «Not a Tinex backup» and a confirmation) and Danger zone (Delete all transactions, Delete all data with type «delete»); disabled on the v2 preview (`isV2Preview()`, `lib/channel.ts`) | `modules/settings/data-cards.tsx` |
 

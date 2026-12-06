@@ -77,6 +77,7 @@ export class TransactionRepository {
     if (input.pairId !== undefined) transaction.pairId = input.pairId;
     if (input.marketRate !== undefined) transaction.marketRate = input.marketRate;
     if (input.importId) transaction.importId = input.importId;
+    if (input.notificationId) transaction.notificationId = input.notificationId;
     return transaction;
   }
 
