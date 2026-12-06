@@ -2,6 +2,7 @@
 
 You are an independent reviewer of one Tinex v2 port epic. You did not write this code and you have no
 other context. Judge only what is in the repository, the diff and the plan below. Do not edit any file.
+Never open `test-data/` or `test-*.js`: they hold the owner's real bank statements and credentials (reads there are denied).
 
 Get the diff yourself: `git diff {base}...HEAD` (and `git diff {base}...HEAD --stat` first).
 The approved design lives in `prototype/` (Next.js app with mock data); production code is everything else.
