@@ -109,7 +109,7 @@ export function createApp({
   rates = ratesSource(),
   now = () => new Date(),
   publicUrl,
-  appUrl = process.env.TINEX_APP_URL || 'https://tinex-iota.vercel.app',
+  appUrl = process.env.TINEX_APP_URL || 'https://tinex.liyard.cloud',
   clientFetch = fetch,
   clientResolve,
 }: AppDeps): Hono {
