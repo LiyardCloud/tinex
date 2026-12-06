@@ -26,6 +26,14 @@ describe('mutation invalidation', () => {
     expect(qc.getQueryData(QUERY_KEYS.transactions(UID))).toEqual([]);
   });
 
+  it('a patch keeps the time of the last read (the fresh window does not restart)', async () => {
+    const qc = seeded();
+    const readAt = qc.getQueryState(QUERY_KEYS.transactions(UID))?.dataUpdatedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    await new MutationObserver(qc, withInvalidation(qc, UID, 'deleteTransaction', async () => undefined, () => ({ remove: [] }))).mutate(undefined);
+    expect(qc.getQueryState(QUERY_KEYS.transactions(UID))?.dataUpdatedAt).toBe(readAt);
+  });
+
   it('a patch that cannot tell (null) reads the transactions list again', async () => {
     const qc = seeded();
     await new MutationObserver(qc, withInvalidation(qc, UID, 'updateTransaction', async () => undefined, () => null)).mutate(undefined);

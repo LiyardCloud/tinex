@@ -120,7 +120,10 @@ export function patchTransactions<TVars, TResult>(
   if (!cached || queryClient.isFetching({ queryKey: key }) > 0) return readAgain();
   const change = patch(cached, result, vars, new Date());
   if (!change) return readAgain();
-  queryClient.setQueryData<Transaction[]>(key, applyTxChange(cached, change));
+  // Keep the time of the last read: the 30-minute window counts from it, so changes from another device still
+  // arrive on time while this device keeps writing.
+  const readAt = queryClient.getQueryState(key)?.dataUpdatedAt;
+  queryClient.setQueryData<Transaction[]>(key, applyTxChange(cached, change), { updatedAt: readAt });
   return Promise.resolve();
 }
 
