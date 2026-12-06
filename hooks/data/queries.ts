@@ -85,7 +85,7 @@ export function useCategoriesQuery() {
     queryFn: counted('categories', async () => {
       const cats = await categoryRepository.getByUserId(uid);
       if (cats.length > 0) return cats;
-      // getDocs can return an empty cached snapshot when offline. Seed defaults only when the server
+      // The list is read from the server (an offline read fails, TNX-127). Seed defaults only when the server
       // confirms the user has no categories — otherwise they get duplicated.
       let hasOnServer: boolean;
       try {

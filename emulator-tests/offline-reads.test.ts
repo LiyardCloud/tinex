@@ -8,9 +8,12 @@ import { disableNetwork, enableNetwork, terminate } from 'firebase/firestore';
 import { accountRepository } from '@/core/repositories/AccountRepository';
 import { budgetRepository } from '@/core/repositories/BudgetRepository';
 import { categoryRepository } from '@/core/repositories/CategoryRepository';
+import { importBatchRepository } from '@/core/repositories/ImportBatchRepository';
 import { importedTransactionRepository } from '@/core/repositories/ImportedTransactionRepository';
 import { scheduledTransactionRepository } from '@/core/repositories/ScheduledTransactionRepository';
+import { tagRepository } from '@/core/repositories/TagRepository';
 import { transactionRepository } from '@/core/repositories/TransactionRepository';
+import { wishlistItemRepository } from '@/core/repositories/WishlistItemRepository';
 import { wishlistRepository } from '@/core/repositories/WishlistRepository';
 import app, { auth, db } from '@/lib/firebase';
 
@@ -45,7 +48,12 @@ describe('list reads without a connection (emulator)', () => {
       ['budgets', () => budgetRepository.getByUserId(uid)],
       ['scheduled', () => scheduledTransactionRepository.getAllByUserId(uid)],
       ['wishlists', () => wishlistRepository.getAll(uid)],
-      ['import hashes', () => importedTransactionRepository.getImportedMap(uid, 'monobank')],
+      ['tags', () => tagRepository.getByUserId(uid)],
+      ['wishlist items', () => wishlistItemRepository.getByUserId(uid)],
+      ['import batches', () => importBatchRepository.getByUserId(uid)],
+      ['import map', () => importedTransactionRepository.getImportedMap(uid, 'monobank')],
+      ['import hashes', () => importedTransactionRepository.getImportedHashes(uid, 'monobank')],
+      ['duplicate check', () => importedTransactionRepository.isDuplicate(uid, 'h', 'monobank')],
     ];
     const outcomes = await Promise.all(reads.map(([name, read]) => read().then(() => `${name}: resolved`, () => `${name}: failed`)));
     expect(outcomes).toEqual(reads.map(([name]) => `${name}: failed`));
