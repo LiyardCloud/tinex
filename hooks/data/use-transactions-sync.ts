@@ -43,7 +43,7 @@ export function useTransactionsSync(): void {
     try {
       const [count, changed] = await Promise.all([
         transactionRepository.countForUser(uid),
-        transactionRepository.getChangedSince(uid, syncCursor(cached, Math.max(syncedAt.current, state.dataUpdatedAt), new Date(now))),
+        transactionRepository.getChangedSince(uid, syncCursor(Math.max(syncedAt.current, state.dataUpdatedAt), new Date(now))),
       ]);
       countReads('sync', Math.max(Math.ceil(count / 1000), 1) + Math.max(changed.length, 1));
       // The cache moved meanwhile (own write patched it, or a read landed): the answer may not fit it any more.

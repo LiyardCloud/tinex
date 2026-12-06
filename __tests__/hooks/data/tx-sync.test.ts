@@ -19,14 +19,10 @@ const tx = (id: string, day: number, extra: Partial<Transaction> = {}): Transact
 });
 
 describe('transactions change check', () => {
-  it('cursor: the later of the newest updatedAt and the last sync, minus the clock margin, never in the future', () => {
-    const list = [tx('a', 1), tx('b', 3), tx('c', 2)];
-    expect(syncCursor(list, 0, NOW).getTime()).toBe(new Date(2026, 10, 3).getTime() - SYNC_MARGIN_MS);
-    // A bulk write long ago is not read again on every check: the last sync moves the cursor past it.
+  it('cursor: the last sync minus the clock margin, never in the future', () => {
     const syncedAt = new Date(2026, 11, 5).getTime();
-    expect(syncCursor(list, syncedAt, NOW).getTime()).toBe(syncedAt - SYNC_MARGIN_MS);
-    const ahead = [tx('a', 1, { updatedAt: new Date('2027-01-01T00:00:00Z') })];
-    expect(syncCursor(ahead, 0, NOW).getTime()).toBe(NOW.getTime() - SYNC_MARGIN_MS);
+    expect(syncCursor(syncedAt, NOW).getTime()).toBe(syncedAt - SYNC_MARGIN_MS);
+    expect(syncCursor(NOW.getTime() + 60_000, NOW).getTime()).toBe(NOW.getTime() - SYNC_MARGIN_MS);
   });
 
   it('nothing changed and the count matches: same', () => {

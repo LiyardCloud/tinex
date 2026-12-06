@@ -18,14 +18,12 @@ export const SYNC_MARGIN_MS = 2 * 60 * 1000;
 export const SYNC_MIN_INTERVAL_MS = 30 * 1000;
 
 /**
- * Where to look for changes from: the last moment the cache matched the server — the newest `updatedAt` it holds,
- * the last full read or the last check (`syncedAt`, ms), whichever is later, never in the future (a device whose
- * clock runs ahead must not push it past real changes) — minus the clock margin.
+ * Where to look for changes from: the last moment the cache matched the server — the last full read or the last
+ * check (`syncedAt`, ms, this device's clock) — minus the clock margin. Not the `updatedAt` stamps in the cache:
+ * another device whose clock runs ahead would push the cursor past changes not seen yet.
  */
-export function syncCursor(list: readonly Transaction[], syncedAt: number, now: Date): Date {
-  let newest = syncedAt;
-  for (const t of list) newest = Math.max(newest, t.updatedAt.getTime());
-  return new Date(Math.min(newest, now.getTime()) - SYNC_MARGIN_MS);
+export function syncCursor(syncedAt: number, now: Date): Date {
+  return new Date(Math.min(syncedAt, now.getTime()) - SYNC_MARGIN_MS);
 }
 
 export type SyncDecision =
