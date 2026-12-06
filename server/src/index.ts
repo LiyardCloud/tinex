@@ -16,9 +16,9 @@ try {
 
 // Firebase ID tokens: signature, expiry and project are checked by firebase-admin (the Auth emulator in dev).
 const verifyIdToken = db ? (token: string) => getAuth(adminApp(cfg)).verifyIdToken(token) : null;
-const app = createApp({ db, version: cfg.version, commit: cfg.commit, verifyIdToken, publicUrl: cfg.publicUrl });
+const app = createApp({ db, version: cfg.version, commit: cfg.commit, verifyIdToken, publicUrl: cfg.publicUrl, vapid: cfg.vapid });
 const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port }, (info) => {
-  log('info', 'listening', { host: cfg.host, port: info.port, version: cfg.version, commit: cfg.commit, emulator: cfg.emulator });
+  log('info', 'listening', { host: cfg.host, port: info.port, version: cfg.version, commit: cfg.commit, emulator: cfg.emulator, push: Boolean(cfg.vapid) });
 });
 
 const stop = (signal: string) => {

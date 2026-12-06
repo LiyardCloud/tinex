@@ -143,31 +143,40 @@ async function syncTransactions() {
   console.log('Syncing offline transactions...');
 }
 
-// Push notifications (future feature)
+// Push notifications (TNX-128): the Tinex server sends { title, body, url, tag }.
 self.addEventListener('push', (event) => {
-  if (event.data) {
-    const data = event.data.json();
-    const options = {
-      body: data.body,
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Tinex', {
+      body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      vibrate: [100, 50, 100],
-      data: {
-        url: data.url || '/',
-      },
-    };
-
-    event.waitUntil(
-      self.registration.showNotification(data.title || 'TineX', options)
-    );
-  }
+      // A newer message of the same kind replaces the older one.
+      tag: data.tag || undefined,
+      data: { url: data.url || '/' },
+    })
+  );
 });
 
-// Handle notification click
+// Click: focus an open Tinex window on the message's page, or open one.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-
+  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
   event.waitUntil(
-    clients.openWindow(event.notification.data.url || '/')
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        if ('navigate' in open) await open.navigate(url).catch(() => undefined);
+        return;
+      }
+      await self.clients.openWindow(url);
+    })()
   );
 });

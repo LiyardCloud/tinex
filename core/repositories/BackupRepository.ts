@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { BackupData, BackupRecord, RestorableBackup } from '@/core/models';
-import { CURRENCIES, DATE_FORMATS, NUMBER_FORMATS } from '@/core/models';
+import { CURRENCIES, DATE_FORMATS, NUMBER_FORMATS, notificationPrefs } from '@/core/models';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
 import { accountRepository } from './AccountRepository';
 import { analyticsPresetRepository } from './AnalyticsPresetRepository';
@@ -285,12 +285,14 @@ export class BackupRepository {
     const baseCurrency = CURRENCIES.find((c) => c.value === settings?.baseCurrency)?.value;
     const numberFormat = NUMBER_FORMATS.find((f) => f === settings?.numberFormat);
     const dateFormat = DATE_FORMATS.find((f) => f === settings?.dateFormat);
-    if (baseCurrency || numberFormat || dateFormat) {
+    const notifications = settings?.notifications ? notificationPrefs(settings.notifications) : undefined;
+    if (baseCurrency || numberFormat || dateFormat || notifications) {
       await userSettingsRepository.getOrCreate(userId);
       await userSettingsRepository.update(userId, {
         ...(baseCurrency ? { baseCurrency } : {}),
         ...(numberFormat ? { numberFormat } : {}),
         ...(dateFormat ? { dateFormat } : {}),
+        ...(notifications ? { notifications } : {}),
       });
     }
   }

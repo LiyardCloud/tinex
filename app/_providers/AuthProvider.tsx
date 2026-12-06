@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { QueryClient } from '@tanstack/react-query';
+import { unsubscribeThisDevice } from '@/hooks/data/push-device';
 import { auth } from '@/lib/firebase';
 import { BARE_PATHS } from '@/lib/nav';
 
@@ -54,6 +55,8 @@ export function AuthProvider({ children, queryClient }: AuthProviderProps) {
   }, []);
 
   const signOut = async () => {
+    // This device stops getting the account's notifications (TNX-128); needs the session, so before signing out.
+    await unsubscribeThisDevice();
     await firebaseSignOut(auth);
     // Clear all cached query data to prevent data leakage between users
     queryClient.clear();

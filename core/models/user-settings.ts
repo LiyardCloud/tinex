@@ -8,6 +8,20 @@ export const NUMBER_FORMATS: readonly NumberFormat[] = ['en-US', 'uk-UA', 'de-DE
 export type DateFormat = 'dmy' | 'mdy' | 'ymd';
 export const DATE_FORMATS: readonly DateFormat[] = ['dmy', 'mdy', 'ymd'];
 
+/** Which push notifications the user wants (Settings → Notifications, TNX-128); unset → on. */
+export interface NotificationPrefs {
+  budgets: boolean;
+  scheduled: boolean;
+  weekly: boolean;
+}
+export const NOTIFICATION_KINDS: readonly (keyof NotificationPrefs)[] = ['budgets', 'scheduled', 'weekly'];
+
+/** Stored prefs with every kind filled in: anything missing or not a boolean is on. */
+export function notificationPrefs(stored: unknown): NotificationPrefs {
+  const s = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
+  return { budgets: s.budgets !== false, scheduled: s.scheduled !== false, weekly: s.weekly !== false };
+}
+
 /**
  * User Settings Model
  * Stores user preferences including base currency for conversions
@@ -20,6 +34,7 @@ export interface UserSettings {
   seenVersion?: string; // Last app version user has seen (for What's New popup)
   numberFormat?: NumberFormat; // Number format chosen in Settings (TNX-97); unset → the device default
   dateFormat?: DateFormat; // Date format of date fields (TNX-126); unset → DD.MM.YYYY
+  notifications?: NotificationPrefs; // Push notification kinds (TNX-128); unset → all on
   createdAt: Date;
   updatedAt: Date;
 }
@@ -40,4 +55,5 @@ export interface UpdateUserSettingsInput {
   seenVersion?: string;
   numberFormat?: NumberFormat;
   dateFormat?: DateFormat;
+  notifications?: NotificationPrefs;
 }

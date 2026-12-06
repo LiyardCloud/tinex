@@ -6,7 +6,7 @@ afterAll(closeDb);
 
 const METHODS = ['GET', 'POST', 'PATCH', 'DELETE'];
 /** Managed only by the app's Settings with a Firebase sign-in, not by API tokens: left out of the public docs. */
-const INTERNAL = /^\/v1\/(tokens|connect|connected-apps)\b/;
+const INTERNAL = /^\/v1\/(tokens|connect|connected-apps|push)\b/;
 
 describe('OpenAPI', () => {
   it('every /v1 route is in /openapi.json and every described route exists', async () => {

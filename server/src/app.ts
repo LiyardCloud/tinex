@@ -10,6 +10,9 @@ import { mcpRoutes } from './mcp/routes';
 import type { CallApi } from './mcp/server';
 import { connectedAppRoutes, consentRoutes, MCP_PATH, oauthRoutes, publicOrigin, requireOAuth } from './oauth/routes';
 import { OAuthStore } from './oauth/store';
+import { pushRoutes } from './push/routes';
+import { type PushSender, type VapidConfig, webPushSender } from './push/send';
+import { PushStore } from './push/store';
 import { DOCS_HTML, openApiSpec } from './openapi';
 import { RateLimiter } from './rate-limit';
 import { ratesSource, type RatesSource } from './rates';
@@ -52,6 +55,10 @@ export interface AppDeps {
   clientFetch?: typeof fetch;
   /** Resolves the host of a client metadata document before it is fetched (tests stub it). */
   clientResolve?: ResolveHost;
+  /** Web push keys (TNX-128); null: /v1/push answers 503. */
+  vapid?: VapidConfig | null;
+  /** Sends a push message (tests stub it; default: web-push with `vapid`). */
+  pushSender?: PushSender;
 }
 
 /** Answers every /v1 request when Firestore is unavailable: nothing can be authorised. */
@@ -112,6 +119,8 @@ export function createApp({
   appUrl = process.env.TINEX_APP_URL || 'https://tinex.liyard.cloud',
   clientFetch = fetch,
   clientResolve,
+  vapid = null,
+  pushSender,
 }: AppDeps): Hono {
   const app = new Hono();
 
@@ -167,6 +176,7 @@ export function createApp({
     v1.route('/tokens', tokenRoutes(tokens));
     v1.route('/connect', consentRoutes(oauth, publicUrl));
     v1.route('/connected-apps', connectedAppRoutes(oauth));
+    v1.route('/push', pushRoutes(vapid ? { store: new PushStore(db), send: pushSender ?? webPushSender(vapid), publicKey: vapid.publicKey } : null));
     const deps: V1Deps = { db, rates, now, txCache: new TransactionsCache() };
     const data = dataRoutes(deps);
     v1.route('/', data);

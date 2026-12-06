@@ -44,6 +44,8 @@ export const FIREBASE_COLLECTIONS = {
   OAUTH_GRANTS: 'oauthGrants',
   /** Access and refresh tokens, by SHA-256 hash. */
   OAUTH_TOKENS: 'oauthTokens',
+  /** Web push subscriptions (TNX-128): one per device, by SHA-256 of the endpoint; server-only, like API_TOKENS. */
+  PUSH_SUBSCRIPTIONS: 'pushSubscriptions',
 } as const;
 
 export const DATE_FORMATS = {
