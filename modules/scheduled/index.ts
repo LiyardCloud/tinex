@@ -1,2 +1,2 @@
 export { ScheduledDialog } from './scheduled-dialog';
-export { inDays, repeatLabel, ScheduledRow, shortDate } from './scheduled-row';
+export { repeatLabel, ScheduledRow } from './scheduled-row';

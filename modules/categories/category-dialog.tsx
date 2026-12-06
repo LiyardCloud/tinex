@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Merge, Trash2 } from "lucide-react";
+import { errorToast } from "@/components/tinex/error-toast";
 import { FormActions, FormLabel } from "@/components/tinex/form-actions";
 import { IconTile } from "@/components/tinex/icon-tile";
 import { CategoryPicker } from "@/components/tinex/pickers";
@@ -24,15 +25,13 @@ import { toastManager } from "@/components/ui/toast";
 import type { Category, CategoryType } from "@/core/models";
 import { useCreateCategory, useDeleteCategory, useMergeCategory, useUpdateCategory } from "@/hooks/data";
 import { CATEGORY_COLORS, iconByName, prodIconName } from "@/lib/icons";
+import { plural } from "@/lib/utils";
 import { categoryUsage, type FinanceData, pickableCategories } from "@/modules/finance";
 
 const KINDS: [CategoryType, string][] = [
   ["expense", "Expense"],
   ["income", "Income"],
 ];
-
-const errorToast = (title: string, retry: () => void) =>
-  toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
 
 /**
  * New and Edit category — one form (C1). Prod: a modal with name, type buttons, an icon grid of
@@ -203,8 +202,6 @@ function CategoryForm({
     </form>
   );
 }
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
  * Delete = merge when the category holds anything (C1 decision 01.12): pick where its transactions,

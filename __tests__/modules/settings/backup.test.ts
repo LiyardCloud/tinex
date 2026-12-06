@@ -1,5 +1,6 @@
 import type { BackupData } from '@/core/models';
-import { backupDate, backupFileName, countsLabel, makeBackup, plural, readBackup, transactionCount } from '@/modules/settings/backup';
+import { plural } from '@/lib/utils';
+import { backupDate, backupFileName, countsLabel, makeBackup, readBackup, transactionCount } from '@/modules/settings/backup';
 
 const DATA = {
   transactions: [

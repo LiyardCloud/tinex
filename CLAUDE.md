@@ -247,7 +247,7 @@ See `shared/config/version.ts` for version number and `CHANGELOG` array. Use `wi
 
 Every reusable UI piece lives here. **Before creating a component, hook or helper, search this catalog (and `components/`, `lib/`, `modules/`) and reuse what exists.** A new shared component is allowed only when nothing here fits; add it to this catalog in the same PR. `npm run epic -- check` fails on a new component file that is not listed here, or whose name repeats an existing one.
 
-v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt` (`lib/date-format.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts` (category icons: `categoryIconName` resolves stored `iconName` / old `icon` names / emoji to a v2 name, already applied in `buildFinanceData`; the dialog writes `iconName` plus `prodIconName` for `main`); display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
+v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt`, `shortDate`, `inDays` (`lib/date-format.ts`); «3 accounts»: `plural` (`lib/utils.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts` (category icons: `categoryIconName` resolves stored `iconName` / old `icon` names / emoji to a v2 name, already applied in `buildFinanceData`; the dialog writes `iconName` plus `prodIconName` for `main`); display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
 
 ### `components/tinex` — Tinex parts
 
@@ -267,14 +267,16 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Account tile (carousel) and account row (list) | `components/tinex/account-card.tsx` |
 | Available / total balance hero, income / spent figure | `components/tinex/balance-hero.tsx` |
 | Filter chip and chip row | `components/tinex/chip.tsx` |
+| One-of-N text switch (`[value, label]` options, full width or `small`) — Budget period, wish status, currencies, repeat, theme | `components/tinex/segmented.tsx` |
 | Period switcher with custom range dialog, period in the URL (`periodQuery` / `periodFromQuery`) | `components/tinex/period-switcher.tsx` |
-| Amount input, account picker, category picker, currency picker (UAH / USD / EUR + More), icon option cards (account type) | `components/tinex/pickers.tsx` |
+| Amount input, account picker, category picker, currency picker (UAH / USD / EUR + More, `MAIN_CURRENCIES`), icon option cards (account type) | `components/tinex/pickers.tsx` |
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
 | Loading skeleton of a screen, empty state, «Couldn't load this» block with Try again (`LoadError`) | `components/tinex/states.tsx` |
 | App chrome: desktop sidebar, phone bottom bar, More sheet (nav in `lib/nav.ts`, badges `lib/nav-badges.ts`) | `components/tinex/app-shell.tsx` |
 | Offline strip + «Back online» toast | `components/tinex/offline-banner.tsx` |
+| «Couldn't save» error toast with the connection hint and optional Retry (`errorToast(title, retry?)`) | `components/tinex/error-toast.ts` |
 | Confirmation dialog (`useConfirm()`, type-to-confirm for bulk deletions, optional secondary action such as «Export backup first») | `components/tinex/confirm-dialog.tsx` |
 | What's new dialog (once per version via `seenVersion`; `openWhatsNew()`, `window.__showWhatsNew()`, `?whatsnew`; `RELEASE` version + date for Settings) | `components/tinex/whats-new.tsx` |
 

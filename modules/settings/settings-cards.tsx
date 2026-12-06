@@ -3,14 +3,14 @@
 import { Info, LogOut, type LucideIcon, MonitorSmartphone } from "lucide-react";
 import { useAuth } from "@/app/_providers/AuthProvider";
 import { useConfirm } from "@/components/tinex/confirm-dialog";
+import { errorToast } from "@/components/tinex/error-toast";
 import { IconTile } from "@/components/tinex/icon-tile";
+import { Segmented } from "@/components/tinex/segmented";
 import { CurrencyPicker } from "@/components/tinex/pickers";
 import { openWhatsNew, RELEASE } from "@/components/tinex/whats-new";
 import { WidgetCard } from "@/components/tinex/widget-card";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toastManager } from "@/components/ui/toast";
 import type { Currency, UpdateUserSettingsInput } from "@/core/models";
 import { useUpdateSettings } from "@/hooks/data";
 import { LOCALES, type LocaleId, setPrefs, type Theme, usePrefs } from "@/lib/prefs";
@@ -64,7 +64,7 @@ export function SignedInCard() {
       await signOut();
     } catch (error) {
       console.error("Failed to sign out", error);
-      toastManager.add({ type: "error", title: "Couldn't sign out", description: "Check your connection and try again." });
+      errorToast("Couldn't sign out");
     }
   };
 
@@ -91,18 +91,6 @@ export function SignedInCard() {
 
 const localeItems = LOCALES.map((l) => ({ value: l.id, label: l.label }));
 
-function Segments<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <SegmentedControl className="w-full" aria-label={label}>
-      {options.map((o) => (
-        <SegmentedControlItem key={o.value} className="flex-1" data-checked={value === o.value ? "" : undefined} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
-          {o.label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-}
-
 /**
  * Preferences: base currency and number format are the user's settings (userSettings, so they follow the account
  * across sign-ins and devices); theme is per device (local prefs, applied before first paint). The only theme switch in the app.
@@ -118,12 +106,7 @@ export function PreferencesCard() {
       onError: (error) => {
         console.error(`Failed to save the ${what}`, error);
         revert?.();
-        toastManager.add({
-          type: "error",
-          title: `Couldn't save the ${what}`,
-          description: "Check your connection and try again.",
-          actionProps: { children: "Retry", onClick: () => save(input, what, revert) },
-        });
+        errorToast(`Couldn't save the ${what}`, () => save(input, what, revert));
       },
     });
 
@@ -147,12 +130,12 @@ export function PreferencesCard() {
       </div>
       <div>
         <p className="mb-2 font-medium text-sm">Theme</p>
-        <Segments<Theme>
+        <Segmented<Theme>
           label="Theme"
           value={prefs.theme}
           options={[
-            { value: "dark", label: "Dark" },
-            { value: "light", label: "Light" },
+            ["dark", "Dark"],
+            ["light", "Light"],
           ]}
           onChange={(theme) => setPrefs({ theme })}
         />

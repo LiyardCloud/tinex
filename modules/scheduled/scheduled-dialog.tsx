@@ -4,6 +4,8 @@ import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/tinex/confirm-dialog";
+import { errorToast } from "@/components/tinex/error-toast";
+import { Segmented } from "@/components/tinex/segmented";
 import { FormActions, FormLabel, useFormSide } from "@/components/tinex/form-actions";
 import { accountById, AccountPicker, AmountInput, CategoryPicker, parseAmount } from "@/components/tinex/pickers";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { toastManager } from "@/components/ui/toast";
 import type { RecurrenceType } from "@/core/models";
 import { useCreateScheduled, useDeleteScheduled, useUpdateScheduled } from "@/hooks/data";
-import { dateFmt } from "@/lib/date-format";
+import { dateFmt, shortDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import { type FinanceData, type FinanceScheduled, occurrences, pickableCategories, scheduledOver } from "@/modules/finance";
 import { pickerAccounts, startAccountId } from "@/modules/transactions/form-logic";
@@ -29,20 +31,16 @@ const toInput = (d?: Date) => {
 };
 /** Local 09:00 of a yyyy-mm-dd input. */
 const fromInput = (v: string) => new Date(`${v}T09:00`);
-const short = (d: Date) => dateFmt({ day: "numeric", month: "short" }).format(d);
 const withYear = (d: Date) => dateFmt({ day: "numeric", month: "short", year: "numeric" }).format(d);
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
-const errorToast = (title: string, retry: () => void) =>
-  toastManager.add({ type: "error", title, description: "Check your connection and try again.", actionProps: { children: "Retry", onClick: retry } });
-
 /** «Every month on the 12th», «Every Tuesday», … — said in words under the repeat switch. */
 function repeatHint(repeat: FinanceScheduled["repeat"], date: Date) {
-  if (repeat === "once") return `Only on ${short(date)}.`;
+  if (repeat === "once") return `Only on ${shortDate(date)}.`;
   if (repeat === "daily") return "Every day.";
   if (repeat === "weekly") return `Every ${dateFmt({ weekday: "long" }).format(date)}.`;
   if (repeat === "monthly") return `Every month on the ${ordinal(date.getDate())}${date.getDate() > 28 ? " (or the last day)" : ""}.`;
-  return `Every year on ${short(date)}.`;
+  return `Every year on ${shortDate(date)}.`;
 }
 
 /**
@@ -198,13 +196,7 @@ function ScheduledForm({ data, payment, actionsTarget, onDone }: { data: Finance
         </Field>
         <div className="order-3 flex flex-col gap-2">
           <FormLabel className="mb-0">Repeat</FormLabel>
-          <SegmentedControl className="w-full">
-            {REPEATS.map((r) => (
-              <SegmentedControlItem key={r} className="flex-1" data-checked={v.repeat === r ? "" : undefined} aria-pressed={v.repeat === r} onClick={() => set({ repeat: r })}>
-                {repeatLabel(r)}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <Segmented options={REPEATS.map((r) => [r, repeatLabel(r)] as const)} value={v.repeat} onChange={(repeat) => set({ repeat })} />
         </div>
         <div className={cn("order-3 grid gap-3", v.repeat === "once" ? "grid-cols-1" : "grid-cols-2")}>
           <Field>
@@ -226,7 +218,7 @@ function ScheduledForm({ data, payment, actionsTarget, onDone }: { data: Finance
               <span className="text-destructive-foreground">The end date is before the first payment.</span>
             ) : (
               <>
-                {repeatHint(v.repeat, first)} {preview.length > 0 ? `Next: ${preview.map(v.repeat === "yearly" ? withYear : short).join(", ")}${v.repeat !== "once" && preview.length === 3 ? "…" : "."}` : "No dates left — it has ended."}
+                {repeatHint(v.repeat, first)} {preview.length > 0 ? `Next: ${preview.map(v.repeat === "yearly" ? withYear : shortDate).join(", ")}${v.repeat !== "once" && preview.length === 3 ? "…" : "."}` : "No dates left — it has ended."}
               </>
             )}
           </p>
