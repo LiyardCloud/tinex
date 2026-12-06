@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LoadError, ScreenSkeleton } from "@/components/tinex/states";
-import { toastManager } from "@/components/ui/toast";
+import { errorToast } from "@/components/tinex/error-toast";
 import type { ImportBatch } from "@/core/models";
 import { useFinanceData, useImportBatchesQuery, useImportedHashes, useImportStatement } from "@/hooks/data";
 import { cn } from "@/lib/utils";
@@ -109,12 +109,7 @@ function Import({ data, batches }: { data: FinanceData; batches: ImportBatch[] }
       setStep({ kind: "done", batch, undone: false });
     } catch (err) {
       console.error("Failed to import statement:", err);
-      toastManager.add({
-        type: "error",
-        title: "Couldn't import the statement",
-        description: "Check your connection and try again.",
-        actionProps: { children: "Retry", onClick: () => run(s) },
-      });
+      errorToast("Couldn't import the statement", () => run(s));
     }
   };
 
