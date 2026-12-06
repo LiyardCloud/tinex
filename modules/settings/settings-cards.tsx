@@ -94,7 +94,7 @@ const localeItems = LOCALES.map((l) => ({ value: l.id, label: l.label }));
 const dateFormatItems = DATE_FORMAT_OPTIONS.map((f) => ({ value: f.id, label: f.label }));
 
 /**
- * Preferences: base currency and number format are the user's settings (userSettings, so they follow the account
+ * Preferences: base currency, number format and date format are the user's settings (userSettings, so they follow the account
  * across sign-ins and devices); theme is per device (local prefs, applied before first paint). The only theme switch in the app.
  */
 export function PreferencesCard() {

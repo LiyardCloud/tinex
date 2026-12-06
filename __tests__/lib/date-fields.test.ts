@@ -38,6 +38,9 @@ describe('parseDay', () => {
     expect(parseDay('6', 'dmy')).toBeNull();
     expect(parseDay('abc', 'dmy')).toBeNull();
     expect(parseDay('06.31', 'ymd')).toBeNull();
+    // A year typed halfway is not a day yet.
+    expect(parseDay('1.12.2', 'dmy')).toBeNull();
+    expect(parseDay('1.12.202', 'dmy')).toBeNull();
     expect(parseDay('29.02.2028', 'dmy')).toBe('2028-02-29');
   });
 });

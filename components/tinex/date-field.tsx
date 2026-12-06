@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -21,7 +21,8 @@ const toYmd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 /**
  * A day field (TNX-126): writes the day in the format from Settings (DD.MM.YYYY by default) whatever the browser
  * language, typed by hand or picked in the calendar. `value` / `onChange` are `YYYY-MM-DD`, like the native date input
- * it replaces; a typed day is passed on as soon as it is a real day, anything else goes back to `value` on blur.
+ * it replaces; a typed day is passed on as soon as it is a real day. Text that is not a day on blur (a half-typed
+ * year) puts back the day the field had before editing.
  * `min` / `max` grey out days in the calendar; a typed day outside them is passed on for the form to flag.
  */
 export function DateField({
@@ -45,6 +46,7 @@ export function DateField({
   const { dateFormat } = usePrefs();
   const [draft, setDraft] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const before = useRef(value);
 
   const type = (text: string) => {
     setDraft(text);
@@ -65,8 +67,12 @@ export function DateField({
         aria-label={ariaLabel}
         aria-invalid={invalid}
         value={draft ?? formatDay(value, dateFormat)}
+        onFocus={() => (before.current = value)}
         onChange={(e) => type(e.target.value)}
-        onBlur={() => setDraft(null)}
+        onBlur={() => {
+          if (draft !== null && !(optional && !draft.trim()) && !parseDay(draft, dateFormat) && value !== before.current) onChange(before.current);
+          setDraft(null);
+        }}
       />
       <InputGroupAddon align="inline-end">
         <Popover open={open} onOpenChange={setOpen}>

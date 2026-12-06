@@ -26,7 +26,6 @@ export function inDays(d: Date, now = new Date()) {
 // Fields hold a day as `YYYY-MM-DD` and a time as `HH:MM` (what the native inputs used to give), and show them in
 // the format chosen in Settings: the browser's own date input follows the system language (MM/DD/YYYY in English).
 
-
 export const DEFAULT_DATE_FORMAT: DateFormat = "dmy";
 
 /** Settings options, the label is a sample day. */
@@ -56,14 +55,14 @@ function ymdOf(y: number, mo: number, d: number): string | null {
 
 /**
  * What a person typed in a date field, read in the chosen format: any of `. / - ,` or spaces between the parts,
- * one or two digits for day and month, a two-digit year is 20xx, no year means `year`. `2026-12-06` is always read
+ * one or two digits for day and month, a two-digit year is 20xx (one or three digits: not a day yet), no year means `year`. `2026-12-06` is always read
  * as year-month-day. null when it is not a real day.
  */
 export function parseDay(text: string, format: DateFormat = DEFAULT_DATE_FORMAT, year = new Date().getFullYear()): string | null {
   const parts = text.trim().split(/[\s./,-]+/).filter(Boolean);
   if (parts.length < 2 || parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
   const nums = parts.map(Number);
-  const fullYear = (y: number, raw: string) => (raw.length <= 2 ? 2000 + y : y);
+  const fullYear = (y: number, raw: string) => (raw.length === 2 ? 2000 + y : raw.length === 4 ? y : NaN);
   if (parts[0].length === 4) return parts.length === 3 ? ymdOf(nums[0], nums[1], nums[2]) : null;
   if (format === "ymd") {
     // «26-12-06» or, without the year, «12-06»: month before day.
