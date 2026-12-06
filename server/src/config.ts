@@ -10,6 +10,8 @@ export interface ServerConfig {
   commit: string;
   /** Public address of the API (OAuth issuer, MCP resource, /openapi.json); unset: taken from the request. */
   publicUrl?: string;
+  /** Web push keys (TNX-128); null when VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are not set: /v1/push answers 503. */
+  vapid: { publicKey: string; privateKey: string; subject: string } | null;
 }
 
 export function readConfig(env: Record<string, string | undefined> = process.env): ServerConfig {
@@ -29,5 +31,9 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     version: env.TINEX_SERVER_VERSION ?? 'dev',
     commit: env.TINEX_SERVER_COMMIT ?? 'dev',
     publicUrl: env.TINEX_PUBLIC_URL || undefined,
+    vapid:
+      env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+        ? { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY, subject: env.VAPID_SUBJECT || 'https://tinex.liyard.cloud' }
+        : null,
   };
 }

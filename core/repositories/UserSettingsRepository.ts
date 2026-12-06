@@ -11,6 +11,7 @@ import { db } from '@/lib/firebase';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
 import {
   DATE_FORMATS,
+  notificationPrefs,
   NUMBER_FORMATS,
   type DateFormat,
   type NumberFormat,
@@ -46,6 +47,7 @@ class UserSettingsRepository {
         seenVersion: data.seenVersion,
         numberFormat: NUMBER_FORMATS.includes(data.numberFormat) ? (data.numberFormat as NumberFormat) : undefined,
         dateFormat: DATE_FORMATS.includes(data.dateFormat) ? (data.dateFormat as DateFormat) : undefined,
+        notifications: data.notifications ? notificationPrefs(data.notifications) : undefined,
         createdAt,
         updatedAt,
       };
@@ -136,6 +138,10 @@ class UserSettingsRepository {
 
       if (input.dateFormat !== undefined) {
         data.dateFormat = input.dateFormat;
+      }
+
+      if (input.notifications !== undefined) {
+        data.notifications = notificationPrefs(input.notifications);
       }
 
       await updateDoc(docRef, data);

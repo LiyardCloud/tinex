@@ -62,6 +62,8 @@ export const INVALIDATES = {
   /** Apps connected through OAuth (Settings · Connected apps, the /connect consent screen). */
   disconnectApp: ['connectedApps'],
   answerConsent: ['connectedApps'],
+  /** Web push test (Settings · Notifications, TNX-128): changes no data. */
+  sendTestPush: [],
 
   /** Statement import (IM1): transactions, the account balance, their hashes and the import itself. */
   importStatement: ['transactions', 'accounts', 'importedTransactions', 'importBatches'],

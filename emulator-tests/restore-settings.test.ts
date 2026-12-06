@@ -29,10 +29,10 @@ describe('restore settings (emulator)', () => {
   it('restores base currency, number format and date format', async () => {
     await backupRepository.restore(uid, {
       exportedAt: new Date().toISOString(),
-      data: { ...empty, userSettings: { baseCurrency: 'USD', numberFormat: 'de-DE', dateFormat: 'mdy' } },
+      data: { ...empty, userSettings: { baseCurrency: 'USD', numberFormat: 'de-DE', dateFormat: 'mdy', notifications: { budgets: true, scheduled: false, weekly: true } } },
     });
     const s = await userSettingsRepository.get(uid);
-    expect(s).toMatchObject({ baseCurrency: 'USD', numberFormat: 'de-DE', dateFormat: 'mdy' });
+    expect(s).toMatchObject({ baseCurrency: 'USD', numberFormat: 'de-DE', dateFormat: 'mdy', notifications: { budgets: true, scheduled: false, weekly: true } });
   });
 
   it('an unknown date format in the file is left out', async () => {

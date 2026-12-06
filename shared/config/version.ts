@@ -43,6 +43,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       {
         type: "feature",
+        title: "Notifications",
+        text: "Turn on notifications in Settings to get them on this device. On iPhone, add Tinex to the Home Screen first and open it from there.",
+        isHighlight: true,
+      },
+      {
+        type: "feature",
         title: "Connect Claude",
         text: "Add Tinex to Claude as a connector and ask how much you spent this month, add an expense or plan a purchase. Claude asks before it deletes anything. Settings → Connected apps has the address.",
         isHighlight: true,
