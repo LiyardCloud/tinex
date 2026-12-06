@@ -34,6 +34,7 @@ import {
   upcomingTotals,
 } from "@/modules/finance";
 import { useAddDialog } from "@/modules/transactions/add-dialog";
+import { BANK_CARD_ID } from "@/modules/settings/bank-notifications-card";
 
 /** Everything the widgets read, computed once per render of Home. */
 export interface DashCtx {
@@ -102,7 +103,7 @@ export function collectAlerts(ctx: DashCtx, now: Date = new Date(), bankPending 
       tone: "var(--primary)",
       title: `${bankPending} bank notification${bankPending > 1 ? "s" : ""} need${bankPending > 1 ? "" : "s"} an account`,
       detail: "Pick the account once: the next ones are added by themselves",
-      href: "/settings#bank-notifications",
+      href: `/settings#${BANK_CARD_ID}`,
     });
   for (const a of activeAccounts(data)) {
     const b = accountBalance(data, a, now);

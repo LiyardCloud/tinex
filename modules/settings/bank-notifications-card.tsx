@@ -116,12 +116,13 @@ function PendingRow({ n, accounts }: { n: PendingBankNotification; accounts: Acc
   );
 }
 
-function RuleRow({ rule, accounts }: { rule: BankRule; accounts: Account[] }) {
+function RuleRow({ rule, accounts, all }: { rule: BankRule; accounts: Account[]; all: Account[] }) {
   const set = useSetBankRule();
   const del = useDeleteBankRule();
   const askConfirm = useConfirm();
   const label = ruleLabel(rule);
   const account = accounts.find((a) => a.id === rule.accountId);
+  const archived = !account && all.some((a) => a.id === rule.accountId);
   const move = (accountId: string) =>
     set.mutate(
       { ruleId: rule.id, accountId },
@@ -150,7 +151,7 @@ function RuleRow({ rule, accounts }: { rule: BankRule; accounts: Account[] }) {
     });
   };
   return (
-    <SettingsRow title={label} hint={account ? `Goes to ${account.name}` : "The account is gone: new notifications wait"}>
+    <SettingsRow title={label} hint={account ? `Goes to ${account.name}` : archived ? "The account is archived: new notifications wait" : "The account is gone: new notifications wait"}>
       <AccountSelect accounts={accounts} value={account ? rule.accountId : null} onChange={move} label={`Account for ${label}`} disabled={set.isPending || del.isPending} />
       <Button size="icon" variant="ghost" aria-label={`Delete the rule for ${label}`} disabled={del.isPending} onClick={() => void remove()}>
         <Trash2 />
@@ -201,7 +202,7 @@ export function BankNotificationsCard() {
             {rules.data!.length === 0 ? (
               <p className="px-4 py-3 text-muted-foreground text-xs">No rules yet. The first notification of each card waits here until you pick its account.</p>
             ) : (
-              rules.data!.map((r) => <RuleRow key={r.id} rule={r} accounts={active} />)
+              rules.data!.map((r) => <RuleRow key={r.id} rule={r} accounts={active} all={accounts.data ?? []} />)
             )}
           </>
         )}
