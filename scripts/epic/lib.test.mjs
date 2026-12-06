@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   assertCanRun, markStage, assertMergeMode, GateError, missingPlanSections, emptyPlanSections, parseRoutes, parseCriteria,
   parseEvidence, parseCatalog, componentFindings, repositoryImports, removedFields, parseVerdict, parseTicketId,
-  neutralizeForeignIds,
+  neutralizeForeignIds, secretFindings,
 } from './lib.mjs';
 
 const cfg = {
@@ -164,4 +164,20 @@ test('neutralizeForeignIds keeps only the own ticket id linkable', () => {
   assert.equal(out, 'TNX-88 ports finance; badges wait for TNX\u201189 and TNX\u2011101 (see AOT\u20117).');
   assert.ok(!/\bTNX-(89|101)\b/.test(out));
   assert.equal(neutralizeForeignIds('no ids here, utf-8 ok', 'TNX-1'), 'no ids here, utf-8 ok');
+});
+
+test('secrets: a private key or service-account JSON in the diff is found; ordinary code is not', () => {
+  const key = '-----BEGIN ' + 'PRIVATE KEY-----';
+  const diff = [
+    '+++ b/server/src/firebase.ts', '@@ -0,0 +1,2 @@', "+const path = process.env.GOOGLE_APPLICATION_CREDENTIALS;", "+const x = 'private_key';",
+    '+++ b/server/creds.json', '@@ -0,0 +1,3 @@', '+{', '+  "type": "service' + '_account",', `+  "private` + `_key": "${key}\\n"`,
+    '+++ b/server/service-account.json', '@@ -0,0 +1 @@', '+{}',
+    '+++ b/server/.env.example', '@@ -0,0 +1 @@', '+PORT=8790',
+  ].join('\n');
+  const hits = secretFindings(diff);
+  assert.deepEqual(hits, [
+    'server/creds.json:2: looks like a private key or service-account JSON',
+    'server/creds.json:3: looks like a private key or service-account JSON',
+    'server/service-account.json: key or env file committed',
+  ]);
 });
