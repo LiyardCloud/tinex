@@ -10,7 +10,7 @@ import { FormActions, FormLabel, useFormSide } from "@/components/tinex/form-act
 import { Money } from "@/components/tinex/money";
 import { accountById, AccountPicker, AmountInput, parseAmount } from "@/components/tinex/pickers";
 import { cn } from "@/lib/utils";
-import { type FinanceData, marketRateOf, type TransferView } from "@/modules/finance";
+import { type FinanceData, marketRateOf, round2, type TransferView } from "@/modules/finance";
 import { autoReceived, pickerAccounts, splitDate, startAccountId } from "./form-logic";
 
 export interface TransferPayload {
@@ -87,7 +87,7 @@ export function TransferForm({
       fromId: v.fromId,
       toId: v.toId,
       amountFrom: sentN,
-      amountTo: Math.round(receivedN * 100) / 100,
+      amountTo: round2(receivedN),
       fee: Number.isFinite(feeN) ? feeN : 0,
       date: new Date(`${v.date}T${v.time}`),
     });

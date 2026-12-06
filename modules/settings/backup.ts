@@ -6,13 +6,12 @@ import {
   type TinexBackup,
 } from '@/core/models';
 import { dateFmt } from '@/lib/date-format';
+import { plural } from '@/lib/utils';
 
 /**
  * Backup file logic for Settings · Data (ST1), pure. The file format is the one `main` writes (see
  * core/models/backup.ts), so a backup made before v2 restores and a v2 backup restores on `main`.
  */
-
-export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The backup object written to the file. */
 export function makeBackup(data: BackupData, userId: string, now: Date = new Date()): TinexBackup {

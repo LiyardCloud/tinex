@@ -8,9 +8,9 @@ import { WidgetCard } from "@/components/tinex/widget-card";
 import { Button } from "@/components/ui/button";
 import type { Currency } from "@/core/models";
 import { useFinanceData } from "@/hooks/data";
-import { dateFmt } from "@/lib/date-format";
+import { dateFmt, inDays, shortDate } from "@/lib/date-format";
 import { type FinanceData, type FinanceScheduled, nextOccurrence, scheduledAmountTotal, scheduledMonthly, scheduledMonthlyTotal, scheduledSummary } from "@/modules/finance";
-import { inDays, repeatLabel, ScheduledDialog, ScheduledRow, shortDate } from "@/modules/scheduled";
+import { repeatLabel, ScheduledDialog, ScheduledRow } from "@/modules/scheduled";
 
 type Item = { s: FinanceScheduled; next: Date | null };
 
@@ -39,7 +39,7 @@ function Scheduled({ data, base }: { data: FinanceData; base: Currency }) {
   const active = items.filter((i) => i.next);
   const ended = items.filter((i) => !i.next).sort((a, b) => (b.s.endDate ?? b.s.nextDate).getTime() - (a.s.endDate ?? a.s.nextDate).getTime());
 
-  const summary = <SummaryCard data={data} base={base} active={active} />;
+  const summary = <ScheduledSummaryCard data={data} base={base} active={active} />;
   const note = (
     <p className="px-1 text-muted-foreground text-xs">
       Forecast only: a scheduled payment never turns into a transaction. Add the real one when it happens, or import the statement. Home and Runway count these ahead.
@@ -142,7 +142,7 @@ function GroupTotal({ data, base, items }: { data: FinanceData; base: Currency; 
   return <Money amount={-sum} currency={base} whole />;
 }
 
-function SummaryCard({ data, base, active }: { data: FinanceData; base: Currency; active: Item[] }) {
+function ScheduledSummaryCard({ data, base, active }: { data: FinanceData; base: Currency; active: Item[] }) {
   const sum = scheduledSummary(data, base);
   const next = active.filter((i) => i.s.kind === "expense").sort((a, b) => (a.next?.getTime() ?? 0) - (b.next?.getTime() ?? 0))[0];
   const when = next?.next ? inDays(next.next) : null;

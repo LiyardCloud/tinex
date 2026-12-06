@@ -5,18 +5,7 @@ import { iconByName } from "@/lib/icons";
 import type { CategoryView, UpcomingItem } from "@/lib/view-types";
 import { IconTile } from "./icon-tile";
 import { Money } from "./money";
-import { dateFmt } from "@/lib/date-format";
-
-const inDays = (iso: string) => {
-  const d = new Date(iso);
-  const now = new Date();
-  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const n = Math.round((a - b) / 86400000);
-  if (n <= 0) return "today";
-  if (n === 1) return "tomorrow";
-  return `in ${n} days`;
-};
+import { inDays, shortDate } from "@/lib/date-format";
 
 /**
  * Scheduled payment or future transaction. Forecast only: no Execute button
@@ -30,7 +19,7 @@ export function UpcomingRow({ item, category: cat }: { item: UpcomingItem; categ
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-sm">{item.name}</span>
         <span className="text-muted-foreground text-xs">
-          {dateFmt({ day: "numeric", month: "short" }).format(new Date(item.date))} · {inDays(item.date)}
+          {shortDate(item.date)} · {inDays(new Date(item.date))}
           {income && " · expected, not counted"}
         </span>
       </span>

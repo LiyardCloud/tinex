@@ -9,14 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { ImportBatch } from "@/core/models";
-import { dateFmt } from "@/lib/date-format";
+import { shortDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import type { FinanceData } from "@/modules/finance";
 import { BANK_COLOR, BANK_LABEL, txCount } from "./logic";
 import type { ReadError } from "./read-statement";
 import { useUndoImportFlow } from "./use-undo-import";
-
-const short = (d: Date | string) => dateFmt({ day: "numeric", month: "short" }).format(new Date(d));
 
 const ERRORS: Record<ReadError, { title: string; text: string }> = {
   format: { title: "Tinex can't read this file", text: "Use a Monobank CSV or a PrivatBank PDF statement. Excel, QIF and other banks aren't supported yet." },
@@ -136,7 +134,7 @@ export function RecentImports({ data, batches }: { data: FinanceData; batches: I
                   {txCount(b.count)} · {account?.name ?? "Deleted account"}
                 </p>
                 <p className="truncate text-muted-foreground text-xs">
-                  {short(b.from)} – {short(b.to)} · {BANK_LABEL[b.bank] ?? b.bank}
+                  {shortDate(b.from)} – {shortDate(b.to)} · {BANK_LABEL[b.bank] ?? b.bank}
                 </p>
               </div>
               <Button size="xs" variant="ghost" disabled={pending} onClick={() => undo(b, leftOf(data, b.id))} aria-label={`Undo import of ${b.fileName}`}>

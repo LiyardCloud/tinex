@@ -12,10 +12,10 @@ import { WidgetCard } from "@/components/tinex/widget-card";
 import { Button } from "@/components/ui/button";
 import type { Currency } from "@/core/models";
 import { useFinanceData } from "@/hooks/data";
-import { dateFmt } from "@/lib/date-format";
+import { dateFmt, inDays, shortDate } from "@/lib/date-format";
 import { iconByName } from "@/lib/icons";
 import { currencyOf, type FinanceData, type FinanceScheduled, nextOccurrence, occurrences, scheduledHistory, scheduledMonthly, scheduledPaidStats, scheduledRemaining } from "@/modules/finance";
-import { inDays, repeatLabel, ScheduledDialog, shortDate } from "@/modules/scheduled";
+import { repeatLabel, ScheduledDialog } from "@/modules/scheduled";
 import { DayList } from "@/modules/transactions";
 
 const longDate = (d: Date) => dateFmt({ weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(d);

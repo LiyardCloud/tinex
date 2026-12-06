@@ -1,18 +1,17 @@
 "use client";
 
 import { Check, ExternalLink, Star } from "lucide-react";
+import { errorToast } from "@/components/tinex/error-toast";
 import { Money } from "@/components/tinex/money";
 import { WidgetCard } from "@/components/tinex/widget-card";
 import { Button } from "@/components/ui/button";
 import { toastManager } from "@/components/ui/toast";
 import type { Currency } from "@/core/models";
 import { useUpdateWishlistItem } from "@/hooks/data";
-import { dateFmt } from "@/lib/date-format";
+import { shortDate } from "@/lib/date-format";
 import { convertWith } from "@/lib/rates";
 import { cn } from "@/lib/utils";
 import { type FinanceData, wishGroups, type WishView } from "@/modules/finance";
-
-const shortDate = (d: Date) => dateFmt({ day: "numeric", month: "short" }).format(d);
 
 /**
  * One wish (W1). Prod: a card; a tap toggled Confirmed, edit / delete icons on the card.
@@ -29,14 +28,7 @@ export function WishRow({ data, item, base, onOpen }: { data: Pick<FinanceData, 
     update
       .mutateAsync({ id: item.id, input: { status } })
       .then(() => toastManager.add({ type: "success", title: confirmed ? `${item.name}: back to wishes` : `${item.name}: planning to buy` }))
-      .catch(() =>
-        toastManager.add({
-          type: "error",
-          title: "Couldn't change the wish",
-          description: "Check your connection and try again.",
-          actionProps: { children: "Retry", onClick: toggle },
-        }),
-      );
+      .catch(() => errorToast("Couldn't change the wish", toggle));
   };
   return (
     <div className={cn("flex items-center gap-1 pr-2 pl-2 transition-colors hover:bg-surface-hover", bought && "opacity-60")}>

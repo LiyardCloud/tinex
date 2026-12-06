@@ -195,7 +195,8 @@ export function accountById<A extends { id: string }>(accounts: A[], id: string)
   return accounts.find((a) => a.id === id) ?? accounts[0];
 }
 
-const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
+/** The currencies offered first, as buttons; the rest go under More. */
+export const MAIN_CURRENCIES: Currency[] = ["UAH", "USD", "EUR"];
 
 /** Currency: UAH / USD / EUR as segments, the rest under «More» (account dialog, Settings base currency). */
 export function CurrencyPicker({ value, onChange, label = "Currency" }: { value: Currency; onChange: (c: Currency) => void; label?: string }) {
