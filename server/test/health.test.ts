@@ -36,7 +36,7 @@ describe('server skeleton', () => {
   });
 
   it('unknown paths are a JSON 404', async () => {
-    const res = await app.request('/v1/accounts');
+    const res = await app.request('/no/such/path');
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: 'not_found', message: 'No such endpoint' });
   });

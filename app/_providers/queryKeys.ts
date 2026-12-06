@@ -13,6 +13,8 @@ export const QUERY_KEYS = {
   importBatches:          (userId: string) => [userId, 'importBatches']          as const,
   /** Hashes of imported statement rows; one query per source (bank) under it. */
   importedTransactions:   (userId: string) => [userId, 'importedTransactions']   as const,
+  /** Personal API tokens, read from the Tinex server (TNX-113), not from Firestore. */
+  apiTokens:              (userId: string) => [userId, 'apiTokens']              as const,
 } as const;
 
 /** Every entity with its own query (everything but `all`). */

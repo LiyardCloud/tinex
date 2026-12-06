@@ -32,6 +32,8 @@ export const FIREBASE_COLLECTIONS = {
   ANALYTICS_PRESETS: 'analyticsPresets',
   CHAT_MESSAGES: 'chatMessages',
   SCHEDULED_TRANSACTIONS: 'scheduledTransactions',
+  /** Personal API tokens (TNX-113): written and read by the Tinex server only; firestore.rules give clients no access. */
+  API_TOKENS: 'apiTokens',
 } as const;
 
 export const DATE_FORMATS = {

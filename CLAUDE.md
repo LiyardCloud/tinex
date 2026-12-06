@@ -346,6 +346,7 @@ Pure logic (bank sniffing, account guess, duplicates, category from history, tot
 | Need | Component |
 |---|---|
 | Settings card row (icon, title + hint, control); Account (email, Sign out), Preferences (base currency, theme, number format), App (Install Tinex, version + What's new) | `modules/settings/settings-cards.tsx` |
+| API tokens (TNX-113): list with Revoke, New token dialog (name, Read only / Read & write, expiry) that shows the token once with Copy; data from the Tinex server (`useApiTokensQuery`, `hooks/data/api-tokens.ts`) | `modules/settings/api-tokens-card.tsx` |
 | Data (Export backup, Restore from backup with «Not a Tinex backup» and a confirmation) and Danger zone (Delete all transactions, Delete all data with type «delete»); disabled on the v2 preview (`isV2Preview()`, `lib/channel.ts`) | `modules/settings/data-cards.tsx` |
 
 Backup file logic (format, check, counts, file name) lives in `modules/settings/backup.ts`; the download in `modules/settings/use-backup.ts`; the PWA install states in `modules/settings/use-install-prompt.ts`. Whole-account writes go through `BackupRepository` (`useRestoreBackup`, `useDeleteAllTransactions`, `useDeleteAllData`).
