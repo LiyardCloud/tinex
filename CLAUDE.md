@@ -252,7 +252,7 @@ See `shared/config/version.ts` for version number and `CHANGELOG` array. Use `wi
 
 Every reusable UI piece lives here. **Before creating a component, hook or helper, search this catalog (and `components/`, `lib/`, `modules/`) and reuse what exists.** A new shared component is allowed only when nothing here fits; add it to this catalog in the same PR. `npm run epic -- check` fails on a new component file that is not listed here, or whose name repeats an existing one.
 
-v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt`, `shortDate`, `inDays` (`lib/date-format.ts`); «3 accounts»: `plural` (`lib/utils.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts` (category icons: `categoryIconName` resolves stored `iconName` / old `icon` names / emoji to a v2 name, already applied in `buildFinanceData`; the dialog writes `iconName` plus `prodIconName` for `main`); display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
+v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `components/tinex` (Tinex parts built on it). Raw `<button>` / `<input>` / `<select>`, `alert` / `confirm` / `prompt`, and `Intl.NumberFormat` / `Intl.DateTimeFormat` outside `lib/prefs.tsx` / `lib/date-format.ts` are lint errors in screens. Money and dates: `useFormat()` (`lib/prefs.tsx`) and `dateFmt`, `shortDate`, `inDays` (`lib/date-format.ts`); date fields: `formatDay`, `parseDay`, `parseTime` with `prefs.dateFormat` (`lib/date-format.ts`); «3 accounts»: `plural` (`lib/utils.ts`); periods: `lib/period.ts`; icons: `lib/icons.ts` (category icons: `categoryIconName` resolves stored `iconName` / old `icon` names / emoji to a v2 name, already applied in `buildFinanceData`; the dialog writes `iconName` plus `prodIconName` for `main`); display shapes: `lib/view-types.ts`. `/design` (dev only) shows every part with sample values.
 
 ### `components/tinex` — Tinex parts
 
@@ -276,6 +276,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Period switcher with custom range dialog, period in the URL (`periodQuery` / `periodFromQuery`) | `components/tinex/period-switcher.tsx` |
 | Amount input, account picker, category picker, currency picker (UAH / USD / EUR + More, `MAIN_CURRENCIES`), icon option cards (account type) | `components/tinex/pickers.tsx` |
 | Colour and icon pickers (categories, accounts) | `components/tinex/style-pickers.tsx` |
+| Date field (typed in the Settings date format or picked in the calendar, min / max) and 24-hour time field — never a native `type="date"` / `type="time"`, they follow the browser language | `components/tinex/date-field.tsx` |
 | Form footer (main action), two-column form layout, form label | `components/tinex/form-actions.tsx` |
 | Charts: balance, income vs spent, projection, category trend, spending, runway, budget history | `components/tinex/charts.tsx` |
 | Loading skeleton of a screen, empty state, «Couldn't load this» block with Try again (`LoadError`) | `components/tinex/states.tsx` |

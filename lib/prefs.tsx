@@ -5,7 +5,7 @@ import { createStore } from "./persist";
 import type { Currency } from "./view-types";
 import { convertWith, useRates } from "./rates";
 import { dateFmt } from "@/lib/date-format";
-import type { NumberFormat } from "@/core/models";
+import type { DateFormat, NumberFormat } from "@/core/models";
 import { PREFS_KEY } from "./theme-script";
 
 export { PREFS_KEY, themeInitScript } from "./theme-script";
@@ -24,11 +24,13 @@ export interface Prefs {
   theme: Theme;
   baseCurrency: Currency;
   locale: LocaleId;
+  /** How date fields write a day (TNX-126); stored in userSettings as `dateFormat`. */
+  dateFormat: DateFormat;
 }
 
 // Display prefs, kept on the device. Theme lives only here (per device, applied before first paint by
 // themeInitScript); base currency and number format are the user's settings, copied here by AppDataProvider.
-export const DEFAULT_PREFS: Prefs = { theme: "dark", baseCurrency: "UAH", locale: "uk-UA" };
+export const DEFAULT_PREFS: Prefs = { theme: "dark", baseCurrency: "UAH", locale: "uk-UA", dateFormat: "dmy" };
 
 const store = createStore<Prefs>(PREFS_KEY, () => DEFAULT_PREFS);
 
@@ -47,7 +49,8 @@ export function PrefsOverride({ value, children }: { value: Partial<Prefs>; chil
 export function usePrefs(): Prefs {
   const p = useSyncExternalStore(store.subscribe, store.getSnapshot, () => DEFAULT_PREFS);
   const override = useContext(Override);
-  return useMemo(() => (override ? { ...p, ...override } : p), [p, override]);
+  // Prefs saved before a field existed (dateFormat, TNX-126) take its default.
+  return useMemo(() => ({ ...DEFAULT_PREFS, ...p, ...override }), [p, override]);
 }
 
 export function setPrefs(patch: Partial<Prefs>) {

@@ -11,6 +11,7 @@ import { accountById, AccountPicker, AmountInput, CategoryPicker, parseAmount } 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { DateField } from "@/components/tinex/date-field";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { toastManager } from "@/components/ui/toast";
@@ -201,14 +202,14 @@ function ScheduledForm({ data, payment, actionsTarget, onDone }: { data: Finance
         <div className={cn("order-3 grid gap-3", v.repeat === "once" ? "grid-cols-1" : "grid-cols-2")}>
           <Field>
             <FieldLabel>{v.repeat === "once" ? "Date" : "First payment"}</FieldLabel>
-            <Input type="date" value={v.date} onChange={(e) => set({ date: e.target.value })} />
+            <DateField aria-label={v.repeat === "once" ? "Date" : "First payment"} value={v.date} onChange={(date) => set({ date })} />
           </Field>
           {v.repeat !== "once" && (
             <Field>
               <FieldLabel>
                 Ends <span className="font-normal text-muted-foreground">· optional</span>
               </FieldLabel>
-              <Input type="date" value={v.ends} min={v.date} aria-invalid={endsBeforeStart || undefined} onChange={(e) => set({ ends: e.target.value })} />
+              <DateField aria-label="Ends" optional value={v.ends} min={v.date} aria-invalid={endsBeforeStart || undefined} onChange={(ends) => set({ ends })} />
             </Field>
           )}
         </div>

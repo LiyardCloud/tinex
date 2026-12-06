@@ -10,7 +10,9 @@ import {
 import { db } from '@/lib/firebase';
 import { FIREBASE_COLLECTIONS } from '@/shared/config/constants';
 import {
+  DATE_FORMATS,
   NUMBER_FORMATS,
+  type DateFormat,
   type NumberFormat,
   UserSettings,
   CreateUserSettingsInput,
@@ -43,6 +45,7 @@ class UserSettingsRepository {
         activeAnalyticsPresetId: data.activeAnalyticsPresetId,
         seenVersion: data.seenVersion,
         numberFormat: NUMBER_FORMATS.includes(data.numberFormat) ? (data.numberFormat as NumberFormat) : undefined,
+        dateFormat: DATE_FORMATS.includes(data.dateFormat) ? (data.dateFormat as DateFormat) : undefined,
         createdAt,
         updatedAt,
       };
@@ -129,6 +132,10 @@ class UserSettingsRepository {
 
       if (input.numberFormat !== undefined) {
         data.numberFormat = input.numberFormat;
+      }
+
+      if (input.dateFormat !== undefined) {
+        data.dateFormat = input.dateFormat;
       }
 
       await updateDoc(docRef, data);

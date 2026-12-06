@@ -5,6 +5,7 @@ import { ArrowDown, ChevronDown, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { DateField, TimeField } from "@/components/tinex/date-field";
 import { Input } from "@/components/ui/input";
 import { FormActions, FormLabel, useFormSide } from "@/components/tinex/form-actions";
 import { Money } from "@/components/tinex/money";
@@ -122,11 +123,11 @@ export function TransferForm({
         <div className="order-6 grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel>Date</FieldLabel>
-            <Input type="date" value={v.date} onChange={(e) => set({ date: e.target.value })} />
+            <DateField aria-label="Date" value={v.date} onChange={(date) => set({ date })} />
           </Field>
           <Field>
             <FieldLabel>Time</FieldLabel>
-            <Input type="time" value={v.time} onChange={(e) => set({ time: e.target.value })} />
+            <TimeField aria-label="Time" value={v.time} onChange={(time) => set({ time })} />
           </Field>
         </div>
         <Collapsible className="order-7" defaultOpen={feeN > 0}>

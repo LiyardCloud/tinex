@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { DateField, TimeField } from "@/components/tinex/date-field";
 import { Input } from "@/components/ui/input";
 import { FormActions, FormLabel, useFormSide } from "@/components/tinex/form-actions";
 import { accountById, AccountPicker, AmountInput, CategoryPicker, parseAmount } from "@/components/tinex/pickers";
@@ -127,11 +128,11 @@ export function TransactionForm({
         <div className="order-3 grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel>Date</FieldLabel>
-            <Input type="date" value={v.date} onChange={(e) => set({ date: e.target.value })} />
+            <DateField aria-label="Date" value={v.date} onChange={(date) => set({ date })} />
           </Field>
           <Field>
             <FieldLabel>Time</FieldLabel>
-            <Input type="time" value={v.time} onChange={(e) => set({ time: e.target.value })} />
+            <TimeField aria-label="Time" value={v.time} onChange={(time) => set({ time })} />
           </Field>
         </div>
       </div>

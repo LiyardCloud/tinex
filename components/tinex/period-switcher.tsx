@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/tinex/date-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { customPeriod, dayKey, isCurrentPeriod, PERIOD_UNITS, periodDays, periodLabel, periodOf, shiftPeriod, type Period, type PeriodUnit } from "@/lib/period";
 import { cn } from "@/lib/utils";
@@ -117,11 +117,11 @@ function CustomRangeDialog({ open, onOpenChange, value, onApply }: { open: boole
             <div className="grid grid-cols-2 gap-3">
               <Field>
                 <FieldLabel>From</FieldLabel>
-                <Input type="date" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} />
+                <DateField aria-label="From" value={from} max={to || today} onChange={setFrom} />
               </Field>
               <Field>
                 <FieldLabel>To</FieldLabel>
-                <Input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} />
+                <DateField aria-label="To" value={to} min={from} max={today} onChange={setTo} />
               </Field>
             </div>
             <p className={cn("text-xs", valid ? "text-muted-foreground" : "text-expense")}>
