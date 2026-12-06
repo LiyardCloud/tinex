@@ -143,7 +143,7 @@ describe('scheduled payments in the person\'s zone', () => {
 describe('who is checked', () => {
   it('everyone with a push device', async () => {
     const p = await person();
-    expect(await store.users()).toContain(p.uid);
+    expect((await store.users()).uids).toContain(p.uid);
   });
 });
 

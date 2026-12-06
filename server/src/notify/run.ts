@@ -58,8 +58,12 @@ export class Notifier {
   /** `only`: check just these people (tests); default everyone with a device. */
   async run(now = new Date(), only?: string[]): Promise<RunReport> {
     const report: RunReport = { users: 0, sent: 0, skipped: 0, errors: 0, reads: 0 };
-    const users = only ?? (await this.deps.store.users());
-    if (!only) report.reads += Math.max(1, users.length);
+    let users = only;
+    if (!users) {
+      const all = await this.deps.store.users();
+      users = all.uids;
+      report.reads += Math.max(1, all.devices);
+    }
     report.users = users.length;
     if (!users.length) return report;
     const rates = await this.deps.rates();
