@@ -157,7 +157,9 @@
     "allowedTools": "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)",
     "extraArgs": [
       "--setting-sources",
-      "project,local"
+      "project,local",
+      "--disallowedTools",
+      "Read(./test-data/**),Read(./**/test-*.js)"
     ]
   }
 }
