@@ -43,4 +43,9 @@ describe('OpenAPI', () => {
     expect(html).toContain("url: '/openapi.json'");
     expect(html).toMatch(/swagger-ui-dist@\d+\.\d+\.\d+\/swagger-ui-bundle\.js/);
   });
+
+  it('the server url keeps the scheme the client used behind the proxy', async () => {
+    const spec = await (await makeApp().request('http://api.example.test/openapi.json', { headers: { 'X-Forwarded-Proto': 'https' } })).json();
+    expect(spec.servers).toEqual([{ url: 'https://api.example.test' }]);
+  });
 });

@@ -96,7 +96,11 @@ export function createApp({
   // API description and its page: public, no data.
   app.get('/openapi.json', (c) => {
     c.header('Access-Control-Allow-Origin', '*');
-    return c.json(openApiSpec(publicUrl ?? new URL(c.req.url).origin));
+    // Behind nginx the request reaches us as http: the scheme the client used comes in X-Forwarded-Proto.
+    const url = new URL(c.req.url);
+    const proto = c.req.header('x-forwarded-proto')?.split(',')[0].trim();
+    if (proto === 'https' || proto === 'http') url.protocol = `${proto}:`;
+    return c.json(openApiSpec(publicUrl ?? url.origin));
   });
   app.get('/docs', (c) => c.html(DOCS_HTML));
 
