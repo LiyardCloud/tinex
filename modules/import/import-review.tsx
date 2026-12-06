@@ -30,6 +30,7 @@ import {
   isIncluded,
   type ReviewRow,
   reviewTotals,
+  withNotificationMatches,
   statementPeriod,
 } from "./logic";
 
@@ -74,7 +75,7 @@ export function ImportReview({
   const account = data.accountById.get(state.accountId);
   const currency: Currency = account?.currency ?? (state.currency as Currency);
   const totals = reviewTotals(state.rows, state.picked);
-  const { chosen, fresh, old, missing, spent, income } = totals;
+  const { chosen, fresh, old, notified, missing, spent, income } = totals;
   const period = statementPeriod(state.rows);
   const days = useMemo(() => groupByDay(fresh), [fresh]);
   const set = (patch: Partial<ReviewState>) => onChange({ ...state, ...patch });
@@ -101,7 +102,7 @@ export function ImportReview({
           </div>
         </div>
       </div>
-      {(missing > 0 || old.length > 0) && (
+      {(missing > 0 || old.length > 0 || notified.length > 0) && (
         <ul className="flex flex-col gap-1 border-divider border-t pt-3 text-xs">
           {missing > 0 && (
             <li className="flex items-center gap-1.5 text-warning-foreground">
@@ -110,6 +111,7 @@ export function ImportReview({
             </li>
           )}
           {old.length > 0 && <li className="text-muted-foreground">{old.length} already imported · left out</li>}
+          {notified.length > 0 && <li className="text-muted-foreground">{notified.length} already added from notifications · left out</li>}
         </ul>
       )}
       <Button size="lg" className="hidden w-full md:inline-flex" disabled={blocked} loading={importing} onClick={onImport}>
@@ -139,7 +141,7 @@ export function ImportReview({
             </div>
             <div>
               <FormLabel>Into account</FormLabel>
-              <AccountPicker accounts={accounts} value={state.accountId} onChange={(accountId) => set({ accountId })} label="Into account" />
+              <AccountPicker accounts={accounts} value={state.accountId} onChange={(accountId) => set({ accountId, rows: withNotificationMatches(state.rows, data.transactions, accountId) })} label="Into account" />
               {account && account.currency !== state.currency && (
                 <p className="mt-2 flex items-start gap-1.5 text-warning-foreground text-xs">
                   <TriangleAlert className="mt-px size-3.5 shrink-0" />
@@ -171,6 +173,14 @@ export function ImportReview({
           {old.length > 0 && (
             <WidgetCard title={`Already imported · ${old.length}`} action={<span className="text-muted-foreground text-xs">left out</span>} list>
               {old.map((r) => (
+                <Row key={r.key} data={data} r={r} currency={currency} on={isIncluded(r, state.picked)} onToggle={() => toggle(r)} onOpen={() => setEditing(r.key)} duplicate />
+              ))}
+            </WidgetCard>
+          )}
+
+          {notified.length > 0 && (
+            <WidgetCard title={`Already added from notifications · ${notified.length}`} action={<span className="text-muted-foreground text-xs">left out</span>} list>
+              {notified.map((r) => (
                 <Row key={r.key} data={data} r={r} currency={currency} on={isIncluded(r, state.picked)} onToggle={() => toggle(r)} onOpen={() => setEditing(r.key)} duplicate />
               ))}
             </WidgetCard>
@@ -220,7 +230,10 @@ function Row({
   const f = useFormat();
   const cat = data.categories.find((c) => c.id === r.categoryId);
   let sub: string | null = null;
-  if (duplicate) {
+  if (duplicate && r.notificationOf && r.duplicateOf === undefined) {
+    const added = data.transactions.find((t) => t.id === r.notificationOf);
+    sub = `${shortDate(r.date)}, ${f.time(r.date)} · already added from ${added?.sourceName ? `a ${added.sourceName}` : "a bank"} notification`;
+  } else if (duplicate) {
     const existing = r.duplicateOf ? data.transactions.find((t) => t.id === r.duplicateOf) : undefined;
     const where = existing ? data.accountById.get(existing.accountId)?.name : undefined;
     sub = `${shortDate(r.date)}, ${f.time(r.date)} · ${where ? `already in ${where}` : "imported before"}`;

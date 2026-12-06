@@ -48,6 +48,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         isHighlight: true,
       },
       {
+        type: "improvement",
+        text: "Statement import leaves out operations already added from a bank notification, so a Monobank or PrivatBank statement doesn't add them twice.",
+      },
+      {
         type: "feature",
         title: "Notifications",
         text: "Tinex tells you when a budget reaches 80% and 100%, the day before a scheduled payment, and sums up your week on Sunday evening. Turn them on in Settings; on iPhone, add Tinex to the Home Screen first and open it from there.",

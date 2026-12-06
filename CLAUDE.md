@@ -104,7 +104,7 @@ All money calculations (balances, feed, period totals, category period stats, ru
 **v2 Import Flow** (`app/import/page.tsx`, `modules/import`, TNX-96): Monobank CSV and PrivatBank PDF only (Trustee PDF and HomeBank QIF are unlinked; their parsers stay).
 1. User drops a file; the bank is found from the content (`sniffStatement`; PDFs via `/api/detect-bank`), the account is guessed
 2. Monobank CSV is parsed in the browser, a PrivatBank PDF on `/api/parse-pdf` (dates come back as ISO strings)
-3. Review: rows whose hash is already in `importedTransactions` show as «Already imported», switched off; categories come from history
+3. Review: rows whose hash is already in `importedTransactions` show as «Already imported», switched off; rows that match a transaction added from a bank notification in the chosen account (same kind and amount, ±5 min; a day-only row: same day, one match) show as «Already added from notifications», switched off (`matchNotifications`, TNX-133); categories come from history
 4. Import (`useImportStatement`): one `importBatches` document, transactions with `importId`, hashes in `importedTransactions`, the account balance — in batched writes. Undo (`useUndoImport`) removes all of it and restores the balance
 
 **Duplicate Prevention**:
@@ -341,7 +341,7 @@ v2 screens use only `components/ui` (coss ui on `@base-ui/react`) and `component
 | Need | Component |
 |---|---|
 | Step 1: statement dropzone with the inline «can't read» card, «How to get a statement», Recent imports with Undo | `modules/import/import-start.tsx` |
-| Step 2: Review (Statement card with account cards, To import summary, rows by day, Already imported, «Before import» row editor) | `modules/import/import-review.tsx` |
+| Step 2: Review (Statement card with account cards, To import summary, rows by day, Already imported, Already added from notifications, «Before import» row editor) | `modules/import/import-review.tsx` |
 | Step 3: Done card with Open account / Import another file / Undo | `modules/import/import-done.tsx` |
 
 Pure logic (bank sniffing, account guess, duplicates, category from history, totals, period) lives in `modules/import/logic.ts`; file reading in `modules/import/read-statement.ts`; the undo confirmation in `modules/import/use-undo-import.ts`.
