@@ -275,6 +275,7 @@ describe('/v1/scheduled', () => {
     expect((await api('GET', '/v1/scheduled')).body.data.map((s: { id: string }) => s.id)).toEqual([id]);
     expect((await api('GET', `/v1/scheduled/${id}`)).body.description).toBe('Internet');
 
+    expect((await api('PATCH', `/v1/scheduled/${id}`, { endDate: '2000-01-01' })).status).toBe(400);
     const moved = await api('PATCH', `/v1/scheduled/${id}`, { accountId: usd.id, endDate: null, isActive: false });
     expect(moved.body).toMatchObject({ accountId: usd.id, currency: 'USD', isActive: false });
     expect(moved.body.endDate).toBeUndefined();

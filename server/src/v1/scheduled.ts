@@ -81,6 +81,9 @@ export function scheduledRoutes(deps: V1Deps): Hono<AuthEnv> {
     }
     if (body.nextDate) patch.nextDate = Timestamp.fromDate(body.nextDate);
     if (body.endDate !== undefined) patch.endDate = body.endDate === null ? FieldValue.delete() : Timestamp.fromDate(body.endDate);
+    const nextDate = body.nextDate ?? old.nextDate;
+    const endDate = body.endDate === undefined ? old.endDate : body.endDate;
+    if (endDate && endDate < nextDate) throw badRequest('endDate: before nextDate');
     if (body.categoryId || body.type) await checkCategory(ledger, body.categoryId ?? old.categoryId, body.type ?? old.type);
     await ledger.data.update(C.SCHEDULED_TRANSACTIONS, id, patch);
     return c.json(scheduledJson(await getScheduled(ledger, id)));
