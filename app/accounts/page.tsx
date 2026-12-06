@@ -12,7 +12,7 @@ import { WidgetCard } from "@/components/tinex/widget-card";
 import type { Account, Currency } from "@/core/models";
 import { useFinanceData } from "@/hooks/data";
 import { AccountDialog } from "@/modules/accounts";
-import { accountBalance, activeAccounts, balancesBase, balanceSeries, conv, type FinanceData, isLiquid, round2 } from "@/modules/finance";
+import { accountBalance, accountsTotal, activeAccounts, balanceSeries, balanceSplit, type FinanceData, isLiquid } from "@/modules/finance";
 
 /**
  * Accounts (A1). Two groups instead of prod's one list: what you can spend (Available) and Savings &
@@ -35,8 +35,8 @@ function Accounts({ data, base }: { data: FinanceData; base: Currency }) {
   const archived = data.accounts.filter((a) => a.archived);
   const available = active.filter(isLiquid);
   const savings = active.filter((a) => !isLiquid(a));
-  const bal = balancesBase(data, base);
-  const sum = (xs: Account[]) => round2(xs.reduce((s, a) => s + conv(data, accountBalance(data, a), a.currency, base), 0));
+  const bal = balanceSplit(data, base);
+  const sum = (xs: Account[]) => accountsTotal(data, xs, base);
 
   return (
     <>
@@ -67,14 +67,14 @@ function Accounts({ data, base }: { data: FinanceData; base: Currency }) {
         <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start md:gap-6">
           <div className="flex min-w-0 flex-col gap-5">
             <div className="md:hidden">
-              <TotalCard total={bal.total} available={bal.liquid} savings={round2(bal.total - bal.liquid)} />
+              <TotalCard total={bal.total} available={bal.liquid} savings={bal.savings} />
             </div>
             {available.length > 0 && <Group title="Available" accounts={available} sum={sum(available)} data={data} />}
             {savings.length > 0 && <Group title="Savings & investments" accounts={savings} sum={sum(savings)} data={data} />}
             {archived.length > 0 && <ArchivedGroup accounts={archived} data={data} />}
           </div>
           <aside className="hidden flex-col gap-6 md:sticky md:top-10 md:flex">
-            <TotalCard total={bal.total} available={bal.liquid} savings={round2(bal.total - bal.liquid)} />
+            <TotalCard total={bal.total} available={bal.liquid} savings={bal.savings} />
             {(data.transactions.length > 0 || data.transfers.length > 0) && <TotalChart data={data} base={base} />}
           </aside>
         </div>

@@ -1,10 +1,9 @@
 import type { Account, Category, Transaction } from '@/core/models';
-import { buildFeed, buildFinanceData, type FinanceInput } from '@/modules/finance';
+import { buildFeed, buildFinanceData, feedTotals, type FinanceInput } from '@/modules/finance';
 import {
   dayGroupsOf,
   EMPTY_FILTER,
   feedFilterOf,
-  feedTotals,
   filterSearch,
   isFiltered,
   parseFilter,

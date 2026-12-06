@@ -16,9 +16,9 @@ import { WidgetCard } from "@/components/tinex/widget-card";
 import type { Currency } from "@/core/models";
 import { iconByName } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { activeAccounts, type FeedItem, type FinanceData, pickableCategories } from "@/modules/finance";
+import { activeAccounts, type FeedItem, type FeedTotals, type FinanceData, pickableCategories } from "@/modules/finance";
 import { useAddDialog } from "./add-dialog";
-import { dayGroupsOf, EMPTY_FILTER, type FeedTotals, filterSearch, isFiltered, parseFilter, PERIOD_PICKS, type PeriodPick, type TxFilter } from "./feed-logic";
+import { dayGroupsOf, EMPTY_FILTER, filterSearch, isFiltered, parseFilter, PERIOD_PICKS, type PeriodPick, type TxFilter } from "./feed-logic";
 
 /**
  * List filter kept in the URL (`?kind&cat&acc&period&q`): a reload or a shared link shows the same list.

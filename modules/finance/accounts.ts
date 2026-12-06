@@ -92,3 +92,19 @@ export function accountConversion(data: FinanceData, account: Account, to: Curre
   const scheduled = data.scheduled.filter((s) => s.accountId === account.id).map((s) => ({ id: s.id, amount: c(s.amount), currency: to }));
   return { accountId: account.id, currency: to, balance: c(account.balance), rate: unit, transactions, scheduled };
 }
+
+/** An account's balance at `at`, converted to `base` (the «≈» line under a foreign-currency balance). */
+export function accountBalanceIn(data: FinanceData, account: Account, base: Currency, at: Date = new Date()): number {
+  return round2(conv(data, accountBalance(data, account, at), account.currency, base));
+}
+
+/** Sum of the accounts' balances in `base` (a group total on Accounts). */
+export function accountsTotal(data: FinanceData, accounts: Account[], base: Currency, at: Date = new Date()): number {
+  return round2(accounts.reduce((s, a) => s + conv(data, accountBalance(data, a, at), a.currency, base), 0));
+}
+
+/** Total, Available and the part of Total in savings, in `base` (the Accounts total card). */
+export function balanceSplit(data: FinanceData, base: Currency, now: Date = new Date()) {
+  const { total, liquid } = balancesBase(data, base, now);
+  return { total, liquid, savings: round2(total - liquid) };
+}

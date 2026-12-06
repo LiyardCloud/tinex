@@ -128,3 +128,12 @@ export function categoryAverage(data: FinanceData, categoryId: string, period: F
   const perMonth = sum / 3;
   return round2(period === 'week' ? perMonth / WEEKS_PER_MONTH : perMonth);
 }
+
+/** Past windows of a budget history: how many stayed under the limit and the average spend (budget page). */
+export function budgetHistoryStats(history: { spent: number; limit: number; current: boolean }[]) {
+  const past = history.filter((h) => !h.current);
+  // Kept = stayed under the limit; spending exactly the limit counts as over, like the status line.
+  const kept = past.filter((h) => h.spent < h.limit).length;
+  const average = past.length ? round2(past.reduce((a, h) => a + h.spent, 0) / past.length) : 0;
+  return { past, kept, average };
+}

@@ -131,3 +131,26 @@ export function scheduledHistory(data: FinanceData, s: FinanceScheduled, now: Da
     (f) => f.type === 'tx' && f.tx.description.trim().toLowerCase() === name && f.date <= now,
   );
 }
+
+/** How many matching past transactions are in the payment's currency and their average; other currencies are left out so they don't mix. */
+export function scheduledPaidStats(history: FeedItem[], currency: Currency): { count: number; average: number } {
+  const paid = history.flatMap((f) => (f.type === 'tx' && f.tx.currency === currency ? [f.tx.amount] : []));
+  return { count: paid.length, average: paid.length ? round2(paid.reduce((a, b) => a + b, 0) / paid.length) : 0 };
+}
+
+/** Dates left until the end date and what they cost together, in the payment's currency; null without an end date. */
+export function scheduledRemaining(s: FinanceScheduled, now: Date = new Date()): { dates: Date[]; amount: number } | null {
+  if (!s.endDate) return null;
+  const dates = occurrences(s, now, s.endDate);
+  return { dates, amount: round2(s.amount * dates.length) };
+}
+
+/** A month of the payments together, in `base` (a repeat group on /scheduled). */
+export function scheduledMonthlyTotal(data: FinanceData, list: FinanceScheduled[], base: Currency): number {
+  return round2(list.reduce((a, s) => a + scheduledMonthly(data, s, base), 0));
+}
+
+/** The payments' amounts together, each counted once, in `base` (the One-off group on /scheduled). */
+export function scheduledAmountTotal(data: FinanceData, list: FinanceScheduled[], base: Currency): number {
+  return round2(list.reduce((a, s) => a + scheduledMonthly(data, { ...s, repeat: 'monthly' }, base), 0));
+}
