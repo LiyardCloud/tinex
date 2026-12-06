@@ -54,7 +54,13 @@ const authorizeUrl = (over: Record<string, string | undefined> = {}) => {
 const form = (path: string, fields: Record<string, string>) =>
   app.request(path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
 
-const mcp = (token?: string) => app.request('/mcp', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {} });
+/** An MCP `initialize` on /mcp with this token: 200 when the token is good. */
+const mcp = (token?: string) =>
+  app.request('/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '1' } } }),
+  });
 
 /** /oauth/authorize → the app's /connect?request=… → the request id. */
 async function startAuthorize(over: Record<string, string | undefined> = {}): Promise<string> {
@@ -149,8 +155,8 @@ describe('the full flow (criterion 1)', () => {
     expect(t.body.refresh_token).toMatch(/^tnxr_[A-Za-z0-9]{20}\./);
     expect(await stored(C.OAUTH_TOKENS, hashToken(t.body.access_token))).toMatchObject({ kind: 'access', userId: uid, resource: RESOURCE, scope: 'write' });
 
-    // The token opens /mcp (its tools come with TNX-116), not /v1: it was issued for the MCP server only.
-    expect((await mcp(t.body.access_token)).status).toBe(501);
+    // The token opens /mcp, not /v1: it was issued for the MCP server only.
+    expect((await mcp(t.body.access_token)).status).toBe(200);
     const v1 = await app.request('/v1/accounts', { headers: { Authorization: `Bearer ${t.body.access_token}` } });
     expect(v1.status).toBe(401);
 
@@ -163,7 +169,7 @@ describe('the full flow (criterion 1)', () => {
     expect(r.status).toBe(200);
     expect(fresh.access_token).not.toBe(t.body.access_token);
     expect((await mcp(t.body.access_token)).status).toBe(401);
-    expect((await mcp(fresh.access_token)).status).toBe(501);
+    expect((await mcp(fresh.access_token)).status).toBe(200);
 
     // Someone replays the old refresh token: refused, and the whole connection is revoked.
     const replay = await form('/oauth/token', { grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: CLIENT_ID });
@@ -192,7 +198,7 @@ describe('the full flow (criterion 1)', () => {
     const back = await consent(uid, id);
     const t = await exchange(back.searchParams.get('code')!, { client_id: registered.client_id, redirect_uri: 'http://127.0.0.1:33418/callback' });
     expect(t.status).toBe(200);
-    expect((await mcp(t.body.access_token)).status).toBe(501);
+    expect((await mcp(t.body.access_token)).status).toBe(200);
     const apps = (await client(app, uid)('GET', '/v1/connected-apps')).body.apps;
     expect(apps).toEqual([expect.objectContaining({ name: 'Old client', host: '127.0.0.1:33418', scope: 'write', lastUsedAt: expect.any(String) })]);
   });
@@ -240,7 +246,7 @@ describe('the full flow (criterion 1)', () => {
     const old = await form('/oauth/token', { grant_type: 'refresh_token', refresh_token: first.refresh_token, client_id: CLIENT_ID });
     expect((await old.json()).error).toBe('invalid_grant');
     expect((await exchange(staleCode)).body.error).toBe('invalid_grant');
-    expect((await mcp(second.access_token)).status).toBe(501);
+    expect((await mcp(second.access_token)).status).toBe(200);
     expect((await client(app, uid)('GET', '/v1/connected-apps')).body.apps).toHaveLength(1);
   });
 
@@ -323,7 +329,7 @@ describe('revoke and Disconnect (criterion 2)', () => {
     expect(entry).toMatchObject({ name: 'Claude', host: 'claude.example', scope: 'write' });
 
     expect((await client(app, newUid('stranger'))('DELETE', `/v1/connected-apps/${entry.id}`)).status).toBe(404);
-    expect((await mcp(t.access_token)).status).toBe(501);
+    expect((await mcp(t.access_token)).status).toBe(200);
 
     expect((await api('DELETE', `/v1/connected-apps/${entry.id}`)).status).toBe(204);
     expect((await mcp(t.access_token)).status).toBe(401);

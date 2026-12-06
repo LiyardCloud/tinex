@@ -1,12 +1,10 @@
 import { createSeed } from '../../scripts/seed-emulator/mock/seed';
 import { RATES_TO_UAH } from '../../scripts/seed-emulator/mock/rates';
-import { toProduction, type SeedDocs } from '../../scripts/seed-emulator/transform';
-import type { Account, Budget, Category, ScheduledTransaction, Transaction } from '@/core/models';
+import { toProduction } from '../../scripts/seed-emulator/transform';
 import { periodOf } from '@/lib/period';
 import { accountBalance, activeAccounts, balancesBase, budgetProgress, buildFinanceData, periodTotals, runwayForecast } from '@/modules/finance';
-import { FIREBASE_COLLECTIONS as C } from '@/shared/config/constants';
 import { fixedRates } from '../src/rates';
-import { client, closeDb, makeApp, newUid, writeDocs } from './v1-helpers';
+import { client, closeDb, makeApp, newUid, seedInput, writeSeed } from './v1-helpers';
 
 /**
  * Criterion 2: the API's balances and totals are Home's numbers. The emulator seed (the data the golden test and
@@ -21,48 +19,11 @@ const docs = toProduction(createSeed(now), uid, now, '1.3.0');
 const app = makeApp({ rates: fixedRates(rates), now: () => now });
 const api = client(app, uid);
 
-/** Seed ids are fixed («acc-1»): prefix every id and reference with the user, so runs never collide. */
-const REFS = ['accountId', 'categoryId', 'wishlistId'] as const;
-function prefixed(list: SeedDocs[keyof SeedDocs]) {
-  return list.map((d) => {
-    const out: Record<string, unknown> & { id: string } = { ...d, id: d.id === uid ? uid : `${uid}-${d.id}` };
-    for (const k of REFS) if (typeof d[k] === 'string' && d[k]) out[k] = `${uid}-${d[k]}`;
-    return out;
-  });
-}
-
-const COLLECTIONS: Record<keyof SeedDocs, string> = {
-  accounts: C.ACCOUNTS,
-  categories: C.CATEGORIES,
-  transactions: C.TRANSACTIONS,
-  budgets: C.BUDGETS,
-  scheduledTransactions: C.SCHEDULED_TRANSACTIONS,
-  wishlists: C.WISHLISTS,
-  wishlistItems: C.WISHLIST_ITEMS,
-  userSettings: C.USER_SETTINGS,
-};
-
-beforeAll(async () => {
-  for (const k of Object.keys(COLLECTIONS) as (keyof SeedDocs)[]) await writeDocs(COLLECTIONS[k], prefixed(docs[k]));
-});
+beforeAll(() => writeSeed(uid, docs));
 afterAll(closeDb);
 
-// Home, from the same documents as the app's query hooks hand them over: transactions newest first, accounts
-// default first then oldest (Firestore breaks ties by document id), active budgets only.
-const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const home = () => {
-  const p = (k: keyof SeedDocs) => prefixed(docs[k]) as unknown[];
-  const data = buildFinanceData({
-    accounts: (p('accounts') as Account[]).sort(
-      (a, b) => Number(b.isDefault) - Number(a.isDefault) || (a.createdAt as Date).getTime() - (b.createdAt as Date).getTime() || byId(a, b),
-    ),
-    transactions: (p('transactions') as Transaction[]).sort((a, b) => (b.date as Date).getTime() - (a.date as Date).getTime() || byId(b, a)),
-    categories: p('categories') as Category[],
-    budgets: (p('budgets') as Budget[]).filter((b) => b.isActive !== false),
-    scheduled: p('scheduledTransactions') as ScheduledTransaction[],
-    rates,
-    baseCurrency: 'UAH',
-  });
+  const data = buildFinanceData(seedInput(uid, docs, rates));
   return { data, bal: balancesBase(data, 'UAH', now), month: periodTotals(data, periodOf('month', now), 'UAH', undefined, now) };
 };
 

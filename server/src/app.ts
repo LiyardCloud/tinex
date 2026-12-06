@@ -1,17 +1,21 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import type { Firestore } from 'firebase-admin/firestore';
 import { APP_VERSION } from '@/shared/config/version';
-import { requireAuth, requireScopeForMethod, type AuthEnv, type VerifyIdToken } from './auth';
+import { requireAuth, requireScopeForMethod, type AuthEnv, type Caller, type VerifyIdToken } from './auth';
 import { log } from './log';
 import { ClientRegistry, type ResolveHost } from './oauth/clients';
-import { connectedAppRoutes, consentRoutes, MCP_PATH, oauthRoutes, publicOrigin, requireOAuth, type OAuthEnv } from './oauth/routes';
+import { Confirmations } from './mcp/confirm';
+import { mcpRoutes } from './mcp/routes';
+import type { CallApi } from './mcp/server';
+import { connectedAppRoutes, consentRoutes, MCP_PATH, oauthRoutes, publicOrigin, requireOAuth } from './oauth/routes';
 import { OAuthStore } from './oauth/store';
 import { DOCS_HTML, openApiSpec } from './openapi';
 import { RateLimiter } from './rate-limit';
 import { ratesSource, type RatesSource } from './rates';
 import { TokenStore } from './tokens';
 import { accountRoutes } from './v1/accounts';
+import { analyticsRoutes } from './v1/analytics';
 import { budgetRoutes } from './v1/budgets';
 import { categoryRoutes } from './v1/categories';
 import type { V1Deps } from './v1/deps';
@@ -65,6 +69,33 @@ async function firestoreReady(db: Firestore | null): Promise<boolean> {
     log('warn', 'firestore not ready', { error: (err as Error).message });
     return false;
   }
+}
+
+/** The data of the public API: mounted on /v1 (behind auth) and called by the MCP tools. */
+function dataRoutes(deps: V1Deps): Hono<AuthEnv> {
+  const r = new Hono<AuthEnv>();
+  r.route('/summary', summaryRoutes(deps));
+  r.route('/analytics', analyticsRoutes(deps));
+  r.route('/accounts', accountRoutes(deps));
+  r.route('/transactions', transactionRoutes(deps));
+  r.route('/transfers', transferRoutes(deps));
+  r.route('/categories', categoryRoutes(deps));
+  r.route('/budgets', budgetRoutes(deps));
+  r.route('/scheduled', scheduledRoutes(deps));
+  r.route('/wishlists', wishlistRoutes(deps));
+  return r;
+}
+
+function onError(err: Error, c: Context) {
+  if (err instanceof ApiError) return c.json(errorBody(err), err.status);
+  // Firestore out of its daily quota (RESOURCE_EXHAUSTED) or unreachable (UNAVAILABLE): not our bug, try later.
+  const code = (err as { code?: unknown }).code;
+  if (code === 8 || code === 14) {
+    log('warn', 'firestore unavailable', { method: c.req.method, path: c.req.path, code: Number(code) });
+    return c.json({ error: 'unavailable', message: 'Data is unavailable right now, try again later' }, 503, { 'Retry-After': '600' });
+  }
+  log('error', 'unhandled', { method: c.req.method, path: c.req.path, error: err.message });
+  return c.json({ error: 'internal', message: 'Something went wrong' }, 500);
 }
 
 export function createApp({
@@ -126,12 +157,6 @@ export function createApp({
     // OAuth has its own per-address budget: a client connecting must not eat into the API's.
     app.route('/', oauthRoutes({ store: oauth, clients: new ClientRegistry(db, clientFetch, clientResolve), appUrl, publicUrl, ipLimiter: new RateLimiter(ipRateLimit, 60_000) }));
 
-    const mcp = new Hono<OAuthEnv>();
-    mcp.use('*', requireOAuth({ store: oauth, publicUrl }));
-    // The MCP tools arrive with TNX-116; until then a connected client learns that its token works.
-    mcp.all('/', (c) => c.json({ error: 'not_implemented', message: 'Tinex MCP tools are not available yet' }, 501));
-    app.route(MCP_PATH, mcp);
-
     const v1 = new Hono<AuthEnv>();
     v1.use('*', requireAuth({ tokens, verifyIdToken: verifyIdToken ?? noIdTokens, limiter: new RateLimiter(rateLimit, 60_000), ipLimiter }));
     v1.use('*', requireScopeForMethod);
@@ -143,15 +168,35 @@ export function createApp({
     v1.route('/connect', consentRoutes(oauth, publicUrl));
     v1.route('/connected-apps', connectedAppRoutes(oauth));
     const deps: V1Deps = { db, rates, now, txCache: new TransactionsCache() };
-    v1.route('/summary', summaryRoutes(deps));
-    v1.route('/accounts', accountRoutes(deps));
-    v1.route('/transactions', transactionRoutes(deps));
-    v1.route('/transfers', transferRoutes(deps));
-    v1.route('/categories', categoryRoutes(deps));
-    v1.route('/budgets', budgetRoutes(deps));
-    v1.route('/scheduled', scheduledRoutes(deps));
-    v1.route('/wishlists', wishlistRoutes(deps));
+    const data = dataRoutes(deps);
+    v1.route('/', data);
     app.route('/v1', v1);
+
+    // MCP tools call the same /v1 routes inside the process, as the caller /mcp already identified.
+    const internal = new Hono<AuthEnv & { Bindings: { caller: Caller } }>();
+    internal.use('*', async (c, next) => {
+      c.set('caller', c.env.caller);
+      await next();
+    });
+    internal.use('*', requireScopeForMethod);
+    internal.route('/v1', data);
+    internal.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint' }, 404));
+    internal.onError(onError);
+    const callApi: CallApi = async (caller, call) => {
+      const url = new URL(call.path, 'http://tinex.internal');
+      for (const [k, v] of Object.entries(call.query ?? {})) if (v !== undefined && v !== null) url.searchParams.set(k, v instanceof Date ? v.toISOString() : String(v));
+      const res = await internal.request(
+        url.toString(),
+        { method: call.method, headers: { 'Content-Type': 'application/json' }, ...(call.body ? { body: JSON.stringify(call.body) } : {}) },
+        { caller },
+      );
+      const body = await res.text();
+      return { status: res.status, body: body ? JSON.parse(body) : null };
+    };
+    const mcp = new Hono<AuthEnv>();
+    mcp.use('*', requireOAuth({ store: oauth, tokens, publicUrl }));
+    mcp.route('/', mcpRoutes({ callApi, confirmations: new Confirmations(), limiter: new RateLimiter(rateLimit, 60_000) }));
+    app.route(MCP_PATH, mcp);
   } else {
     app.all('/v1/*', (c) => c.json({ error: 'unavailable', message: 'Server is starting, try again shortly' }, 503));
     app.all('/oauth/*', (c) => c.json({ error: 'temporarily_unavailable', error_description: 'Server is starting, try again shortly' }, 503));
@@ -160,17 +205,7 @@ export function createApp({
 
   app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint' }, 404));
 
-  app.onError((err, c) => {
-    if (err instanceof ApiError) return c.json(errorBody(err), err.status);
-    // Firestore out of its daily quota (RESOURCE_EXHAUSTED) or unreachable (UNAVAILABLE): not our bug, try later.
-    const code = (err as { code?: unknown }).code;
-    if (code === 8 || code === 14) {
-      log('warn', 'firestore unavailable', { method: c.req.method, path: c.req.path, code: Number(code) });
-      return c.json({ error: 'unavailable', message: 'Data is unavailable right now, try again later' }, 503, { 'Retry-After': '600' });
-    }
-    log('error', 'unhandled', { method: c.req.method, path: c.req.path, error: err.message });
-    return c.json({ error: 'internal', message: 'Something went wrong' }, 500);
-  });
+  app.onError(onError);
 
   return app;
 }

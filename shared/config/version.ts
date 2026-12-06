@@ -12,7 +12,7 @@
  * - PATCH: Bug fixes, small improvements
  */
 
-export const APP_VERSION = "2.0.3";
+export const APP_VERSION = "2.1.0";
 
 export interface ChangelogEntry {
   version: string;
@@ -36,6 +36,19 @@ export interface ChangelogEntry {
  * 3. Mark important changes with isHighlight: true
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2.1.0",
+    date: "2026-12-06",
+    title: "Ask Claude about your money",
+    changes: [
+      {
+        type: "feature",
+        title: "Connect Claude",
+        text: "Add Tinex to Claude as a connector and ask how much you spent this month, add an expense or plan a purchase. Claude asks before it deletes anything. Settings → Connected apps has the address.",
+        isHighlight: true,
+      },
+    ],
+  },
   {
     version: "2.0.3",
     date: "2026-12-06",
