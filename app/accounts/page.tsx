@@ -15,7 +15,7 @@ import { AccountDialog } from "@/modules/accounts";
 import { accountBalance, accountsTotal, activeAccounts, balanceSeries, balanceSplit, type FinanceData, isLiquid } from "@/modules/finance";
 
 /**
- * Accounts (A1). Two groups instead of prod's one list: what you can spend (Available) and Savings &
+ * Accounts (A1). Two groups instead of prod's one list: what you spend from (Everyday; Home's Available is this minus planned spending, TNX-136) and Savings &
  * investments, each with its sum. Archived accounts fold away at the bottom. Prod's «Manage categories» and
  * «All transactions» blocks are gone — both have their own pages.
  * Desktop: groups in the main column; the rail holds the total and the balance over 90 days.
@@ -69,7 +69,7 @@ function Accounts({ data, base }: { data: FinanceData; base: Currency }) {
             <div className="md:hidden">
               <TotalCard total={bal.total} available={bal.liquid} savings={bal.savings} />
             </div>
-            {available.length > 0 && <Group title="Available" accounts={available} sum={sum(available)} data={data} />}
+            {available.length > 0 && <Group title="Everyday" accounts={available} sum={sum(available)} data={data} />}
             {savings.length > 0 && <Group title="Savings & investments" accounts={savings} sum={sum(savings)} data={data} />}
             {archived.length > 0 && <ArchivedGroup accounts={archived} data={data} />}
           </div>
@@ -120,7 +120,7 @@ function TotalCard({ total, available, savings }: { total: number; available: nu
       <Money amount={total} whole tone={total < 0 ? "expense" : "none"} className="block font-bold text-3xl tracking-tight" />
       <div className="grid grid-cols-2 gap-3 border-divider border-t pt-3">
         <div>
-          <p className="text-muted-foreground text-xs">Available</p>
+          <p className="text-muted-foreground text-xs">Everyday</p>
           <Money amount={available} whole className="block font-semibold text-sm" />
         </div>
         <div>

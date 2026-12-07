@@ -84,7 +84,7 @@ export class Notifier {
     report.reads += 1;
     const prefs = notificationPrefs(settings.notifications);
     if (!prefs.budgets && !prefs.scheduled && !prefs.weekly) return;
-    const input = await new Ledger(this.deps.db, uid).financeInput(rates, this.deps.txCache, now, report);
+    const input = await new Ledger(this.deps.db, uid).financeInput(rates, this.deps.txCache, now, report, { wishes: false });
     const numberFormat = NUMBER_FORMATS.includes(settings.numberFormat) ? (settings.numberFormat as NumberFormat) : undefined;
     const due = dueNotices({ data: buildFinanceData(input), base: input.baseCurrency, tz: this.tz, now, numberFormat }, prefs);
     if (!due.length) return;

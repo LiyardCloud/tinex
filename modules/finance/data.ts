@@ -3,7 +3,7 @@
  * Screens never sum money themselves; they build `FinanceData` from the query hooks and call the functions
  * in `modules/finance` (ported from the approved prototype, prototype/src/lib/finance.ts).
  */
-import type { Account, Budget, Category, Currency, ScheduledTransaction, Transaction } from '@/core/models';
+import type { Account, Budget, Category, Currency, ScheduledTransaction, Transaction, WishlistItem } from '@/core/models';
 import { SYSTEM_CATEGORIES } from '@/core/models/category';
 import { convertWith } from '@/shared/services/currencyService';
 import { categoryIconName } from '@/lib/category-icons';
@@ -23,11 +23,17 @@ export function scheduledOver(
   return (!!s.endDate && toDate(s.endDate).getTime() < t) || (s.recurrence === 'once' && toDate(s.nextDate).getTime() < t);
 }
 
-/** Firestore Timestamp, ISO string (persisted cache) or Date → Date. */
-export function toDate(value: Date | string | number | { toDate: () => Date } | undefined | null): Date {
+/**
+ * Firestore Timestamp, a Timestamp restored from the persisted cache (`{ seconds, nanoseconds }`: JSON keeps only
+ * its fields), ISO string or Date → Date.
+ */
+export function toDate(value: Date | string | number | { toDate: () => Date } | { seconds: number; nanoseconds?: number } | undefined | null): Date {
   if (value instanceof Date) return value;
-  if (value && typeof value === 'object' && 'toDate' in value) return value.toDate();
-  return new Date(value ?? 0);
+  if (value && typeof value === 'object') {
+    if ('toDate' in value && typeof value.toDate === 'function') return value.toDate();
+    if ('seconds' in value && typeof value.seconds === 'number') return new Date(value.seconds * 1000 + Math.round((value.nanoseconds ?? 0) / 1e6));
+  }
+  return new Date((value as string | number | undefined | null) ?? 0);
 }
 
 export const inSpan = (p: Period, d: Date) => d.getTime() >= p.start.getTime() && d.getTime() < p.end.getTime();
@@ -85,6 +91,8 @@ export interface FinanceBudget {
   period: 'month' | 'week';
 }
 
+export type FinanceWish = Pick<WishlistItem, 'amount' | 'currency'> & Partial<Pick<WishlistItem, 'status' | 'isConfirmed' | 'wishlistId'>>;
+
 export interface FinanceData {
   accounts: Account[];
   /** `icon` holds the v2 Lucide name (`categoryIconName`): stored `iconName`, or the old name / emoji mapped. */
@@ -96,6 +104,8 @@ export interface FinanceData {
   transfers: TransferView[];
   budgets: FinanceBudget[];
   scheduled: FinanceScheduled[];
+  /** Wishlist items (only price, currency and status are read): confirmed ones are money already promised (TNX-136). */
+  wishlistItems: FinanceWish[];
   /** 1 USD = rates[currency]. */
   rates: Record<string, number>;
   /** Ids of the Transfer In / Transfer Out system categories: never shown in pickers, filters or budgets. */
@@ -134,6 +144,11 @@ export interface FinanceInput {
   categories: Category[];
   budgets?: Budget[];
   scheduled?: ScheduledTransaction[];
+  /** Wishlist items; without them confirmed wishes are not taken off Available (TNX-136). */
+  wishlistItems?: FinanceWish[];
+  /** Existing wishlists: items of a list that is gone (the old app deleted lists without their items) do not count,
+   * as on the Wishlists screen. Without it every item counts. */
+  wishlists?: { id: string }[];
   rates: Record<string, number>;
   /** Currency of budgets saved before they had one. */
   baseCurrency: Currency;
@@ -148,6 +163,13 @@ export const isTransferCategory = (c: Pick<Category, 'name'>) => TRANSFER_NAMES.
 
 /** Categories a person picks from: Transfer In / Out are bookkeeping for transfers, not a choice. */
 export const pickableCategories = (categories: Category[]) => categories.filter((c) => !isTransferCategory(c));
+
+/** Wishes whose list still exists (all of them when the lists are not known). */
+function liveWishes(items: FinanceWish[], lists: { id: string }[] | undefined): FinanceWish[] {
+  if (!lists) return items;
+  const ids = new Set(lists.map((l) => l.id));
+  return items.filter((i) => !!i.wishlistId && ids.has(i.wishlistId));
+}
 
 export function buildFinanceData(input: FinanceInput): FinanceData {
   const categories = input.categories.map((c) => ({ ...c, icon: categoryIconName(c) }));
@@ -231,6 +253,7 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
     transfers,
     budgets,
     scheduled,
+    wishlistItems: liveWishes(input.wishlistItems ?? [], input.wishlists),
     rates: input.rates,
     transferCategoryIds,
     accountById: new Map(accounts.map((a) => [a.id, a])),

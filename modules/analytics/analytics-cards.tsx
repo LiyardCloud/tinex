@@ -301,7 +301,9 @@ export function RunwayCards({ data, base }: { data: FinanceData; base: Currency 
   const extraDays = f.current.runsOut && f.budget.runsOut ? Math.round((f.budget.runsOut.getTime() - f.current.runsOut.getTime()) / 86_400_000) : 0;
   const capped = data.budgets.length;
   const rows: [string, React.ReactNode][] = [
-    ["Available now", <Money key="a" amount={f.liquid} whole />],
+    ["Cash and cards", <Money key="a" amount={f.liquid} whole />],
+    // Confirmed wishes are money already promised (TNX-136); scheduled payments are in the spend already.
+    ...(f.wishes > 0 ? ([["Confirmed wishes", <Money key="w" amount={-f.wishes} whole />]] as [string, React.ReactNode][]) : []),
     ["Spend based on", `${monthFmt.format(f.basis.from)} – ${monthYearFmt.format(f.basis.to)}`],
     ["Income", "not counted"],
     ["Budgets", capped === 0 ? "none set" : extraDays > 0 ? `${capped} capped · +${extraDays} days` : `${capped} capped · already within`],

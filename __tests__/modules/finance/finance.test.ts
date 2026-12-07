@@ -2,6 +2,7 @@ import type { Account, Budget, Category, ScheduledTransaction, Transaction } fro
 import {
   accountBalance,
   activeAccounts,
+  availableBalance,
   byAccountUse,
   balancesBase,
   budgetState,
@@ -9,12 +10,14 @@ import {
   buildFeed,
   buildFinanceData,
   type FinanceInput,
+  type FinanceWish,
   groupByDay,
   nextOccurrence,
   occurrences,
   periodTotals,
   pickableCategories,
   runwayForecast,
+  runwayHistory,
   scheduledOver,
   transferLosses,
   transferPairCreate,
@@ -138,6 +141,85 @@ describe('buildFeed', () => {
     expect(groupByDay(data, feed, 'UAH', 'a')[0].total).toBe(1000 - 410);
     const tr = feed[0].type === 'transfer' ? feed[0].tr : null;
     expect(transferSides(data, tr!, 'UAH')).toMatchObject({ send: { amount: 400, fee: 10, currency: 'UAH' }, receive: { amount: 9.5, currency: 'USD' } });
+  });
+});
+
+describe('availableBalance (TNX-136)', () => {
+  const sch = (id: string, accountId: string, type: ScheduledTransaction['type'], amount: number, nextDate: Date, recurrence = 'monthly'): ScheduledTransaction => ({
+    id, userId: 'u', accountId, type, amount, currency: 'UAH', description: id, categoryId: 'food', tags: [], nextDate, recurrence: recurrence as ScheduledTransaction['recurrence'], isActive: true, createdAt: T0, updatedAt: T0,
+  });
+  const wish = (amount: number, currency: string, extra: Partial<FinanceWish> = {}): FinanceWish => ({ amount, currency: currency as FinanceWish['currency'], status: 'confirmed', ...extra });
+  const input = () => ({
+    now,
+    accounts: [acc('card', 'UAH', 10_000), acc('save', 'UAH', 5_000, { isSaving: true }), acc('old', 'UAH', 999, { archived: true })],
+    transactions: [
+      tx('card', 'expense', 200, new Date(2026, 11, 20)), // future-dated: planned
+      tx('save', 'expense', 300, new Date(2026, 11, 20)), // from savings: not money to spend
+    ],
+    scheduled: [
+      sch('rent', 'card', 'expense', 500, new Date(2026, 11, 25)), // in 10 days
+      sch('gym', 'card', 'expense', 100, new Date(2026, 11, 16), 'weekly'), // 16, 23, 30 Dec, 6, 13 Jan → 5
+      sch('far', 'card', 'expense', 700, new Date(2027, 1, 1)), // beyond 30 days
+      sch('salary', 'card', 'income', 9_000, new Date(2026, 11, 20)), // incomes never add
+      sch('fund', 'save', 'expense', 400, new Date(2026, 11, 20)), // from savings
+    ],
+    wishlistItems: [
+      wish(100, 'USD'), // 4 000 ₴
+      wish(1_000, 'UAH', { status: undefined, isConfirmed: true }), // old document: confirmed
+      wish(50, 'UAH', { status: 'wish' }),
+      wish(70, 'UAH', { status: 'bought' }),
+    ],
+  });
+
+  it('Total − Savings − next 30 days of planned spending − confirmed wishes', () => {
+    const b = availableBalance(build(input()), 'UAH', now);
+    // The card's stored balance holds the future-dated 200; today it is 10 200.
+    expect(b.cash).toBe(10_200);
+    expect(b.savings).toBe(5_300);
+    expect(b.total).toBe(15_500);
+    expect(b.scheduled).toBe(200 + 500 + 5 * 100);
+    expect(b.wishes).toBe(5_000);
+    expect(b.available).toBe(10_200 - 1_200 - 5_000);
+  });
+
+  it('counts only wishes of existing lists when the lists are known', () => {
+    const lists = { wishlistItems: [wish(100, 'UAH', { wishlistId: 'a' }), wish(900, 'UAH', { wishlistId: 'gone' }), wish(5, 'UAH')] };
+    const known = availableBalance(build({ now, accounts: [acc('card', 'UAH', 10_000)], ...lists, wishlists: [{ id: 'a' }] }), 'UAH', now);
+    expect(known.wishes).toBe(100);
+    const unknown = availableBalance(build({ now, accounts: [acc('card', 'UAH', 10_000)], ...lists }), 'UAH', now);
+    expect(unknown.wishes).toBe(1_005);
+  });
+
+  it('is cash and cards when nothing is planned', () => {
+    const b = availableBalance(build({ now, accounts: [acc('card', 'UAH', 10_000)] }), 'UAH', now);
+    expect(b).toEqual({ total: 10_000, cash: 10_000, savings: 0, scheduled: 0, wishes: 0, available: 10_000 });
+  });
+
+  it('Runway spends cash minus confirmed wishes, not the scheduled ones; wishRunway does not count a wish twice', () => {
+    const spend = [new Date(2026, 8, 5), new Date(2026, 9, 5), new Date(2026, 10, 5)].map((d) => tx('card', 'expense', 1_000, d));
+    const data = build({ ...input(), accounts: [acc('card', 'UAH', 10_000)], transactions: spend, wishlistItems: [wish(100, 'USD')] });
+    const r = runwayForecast(data, 'UAH', now);
+    expect(r.liquid).toBe(10_000);
+    expect(r.wishes).toBe(4_000);
+    expect(r.capital).toBe(6_000);
+    expect(r.current.months).toBeCloseTo(6);
+    // Wishlist summary: «Buying them: Runway A → B» — A without the confirmed ones, B = Home.
+    const all = wishRunway(data, 'UAH', 4_000, now, 4_000)!;
+    expect(all.before).toBeCloseTo(10);
+    expect(all.after).toBeCloseTo(6);
+    // A new 1 000 ₴ wish: from Home's number down.
+    const extra = wishRunway(data, 'UAH', 1_000, now)!;
+    expect(extra.before).toBeCloseTo(6);
+    expect(extra.after).toBeCloseTo(5);
+  });
+
+  it('Runway over time ends at the Home number: today takes off the confirmed wishes', () => {
+    // From July: three full months before November, so the history has points.
+    const spend = [6, 7, 8, 9, 10].map((m) => new Date(2026, m, 5)).map((d) => tx('card', 'expense', 1_000, d));
+    const data = build({ accounts: [acc('card', 'UAH', 10_000)], transactions: spend, wishlistItems: [wish(100, 'USD')] });
+    const h = runwayHistory(data, 'UAH', now);
+    expect(h.at(-1)!.value).toBeCloseTo(runwayForecast(data, 'UAH', now).current.months, 1);
+    expect(h.at(-1)!.value).toBe(6);
   });
 });
 

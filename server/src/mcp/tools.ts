@@ -72,7 +72,7 @@ export const TOOLS: ToolDef[] = [
     name: 'get_overview',
     title: 'Overview',
     description:
-      'The Home screen numbers: Available and Total balance, every active account with its balance, income and spending of this month (server time, UTC), budgets with how much is left, and Runway (how many months the money lasts). For spending of a period in the person\'s time zone use get_analytics.',
+      'The Home screen numbers: Available (money free to spend: cash and cards minus the next 30 days of scheduled payments and future-dated expenses, and confirmed wishes) and Total balance, every active account with its balance, income and spending of this month (server time, UTC), budgets with how much is left, and Runway (how many months the money lasts). For spending of a period in the person\'s time zone use get_analytics.',
     input: { currency: currency.optional().describe('Show money in this currency (default: the base currency)') },
     write: false,
     call: (a) => ({ method: 'GET', path: '/v1/summary', query: a }),

@@ -121,7 +121,9 @@ function ItemForm({
   const valid = v.name.trim().length > 0 && Number.isFinite(price) && price > 0 && urlOk;
   const dirty = JSON.stringify(v) !== JSON.stringify(start);
   const busy = create.isPending || update.isPending || remove.isPending;
-  const impact = Number.isFinite(price) && price > 0 && v.status !== "bought" ? wishRunway(data, base, convertWith(data.rates, price, v.currency, base)) : null;
+  // A saved confirmed wish is already off Home's Runway: count it back once so it is not taken twice.
+  const counted = item?.status === "confirmed" ? convertWith(data.rates, item.price, item.currency, base) : 0;
+  const impact = Number.isFinite(price) && price > 0 && v.status !== "bought" ? wishRunway(data, base, convertWith(data.rates, price, v.currency, base), undefined, counted) : null;
 
   const save = () => {
     if (!valid) return;

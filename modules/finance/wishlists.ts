@@ -2,6 +2,7 @@ import type { Currency, WishlistItem, WishStatus } from '@/core/models';
 import { convertWith } from '@/shared/services/currencyService';
 import { type FinanceData, round2, toDate } from './data';
 import { runwayForecast } from './runway';
+import { wishStatus } from './wish-status';
 
 export type { WishStatus };
 
@@ -21,17 +22,6 @@ export interface WishView extends WishItem {
   /** Set only for bought items. */
   boughtAt: Date | null;
   categoryId: string;
-}
-
-/**
- * Status of a stored item (W1). Items saved before v2 have only `isConfirmed`. v2 writes both; when they disagree
- * the old app changed `isConfirmed` later (it does not know `status`), so `isConfirmed` wins then.
- */
-export function wishStatus(item: Pick<WishlistItem, 'status' | 'isConfirmed'>): WishStatus {
-  const legacy: WishStatus = item.isConfirmed ? 'confirmed' : 'wish';
-  if (!item.status) return legacy;
-  if (typeof item.isConfirmed === 'boolean' && (item.status !== 'wish') !== item.isConfirmed) return legacy;
-  return item.status;
 }
 
 /** Stored item → WishView. Tolerates older documents (no status / url / boughtAt). */
@@ -80,13 +70,14 @@ export function wishTotals(data: Pick<FinanceData, 'rates'>, items: WishItem[], 
 }
 
 /**
- * Runway if you spend `amount` today (W1): the same Runway as Home — Available, the spend of the last 3 full
- * months, no income. null when there is no spend to measure.
+ * Runway if you spend `amount` today (W1): the same Runway as Home — cash and cards minus confirmed wishes, the spend
+ * of the last 3 full months, no income. `counted`: the part of `amount` Home already takes off (a confirmed wish being
+ * edited, or all confirmed ones), so it is not taken twice. null when there is no spend to measure.
  */
-export function wishRunway(data: FinanceData, base: Currency, amount: number, now: Date = new Date()) {
+export function wishRunway(data: FinanceData, base: Currency, amount: number, now: Date = new Date(), counted = 0) {
   const r = runwayForecast(data, base, now);
   const burn = r.current.burn;
   if (!Number.isFinite(r.current.months) || burn <= 0) return null;
-  const capital = Math.max(r.liquid, 0);
-  return { before: r.current.months, after: Math.max(0, (capital - amount) / burn), short: amount > capital };
+  const capital = Math.max(r.capital + counted, 0);
+  return { before: capital / burn, after: Math.max(0, (capital - amount) / burn), short: amount > capital };
 }

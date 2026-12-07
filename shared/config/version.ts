@@ -49,6 +49,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         type: "improvement",
+        text: "Available balance on Home now takes off what is already planned: scheduled payments and future-dated expenses of the next 30 days, and confirmed wishes. Runway counts confirmed wishes too. On Accounts, the group of cash and card accounts is now called Everyday.",
+      },
+      {
+        type: "improvement",
         text: "Accounts are listed by how often you use them: the one with the most entries in the last 30 days comes first on Home, in Accounts and in every account picker. Available balance on Home now shows cents, like Total.",
       },
       {
