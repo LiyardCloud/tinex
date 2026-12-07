@@ -79,7 +79,7 @@ The app is a Progressive Web App with service worker (`public/sw.js`) and manife
 
 #### 3. Finance core (`modules/finance`)
 
-All money calculations (balances, feed, period totals, category period stats, runway, transfer losses, scheduled, budgets, wishlists) are pure functions over `FinanceData`, built once with `buildFinanceData({ accounts, transactions, categories, budgets, scheduled, rates, baseCurrency })`. Screens never sum money themselves. Rules: Available = active non-saving accounts, Total = all active; scheduled payments are a forecast and never change a balance; a transfer is a Transfer Out / Transfer In pair (`pairId`), its fee leaves the source account, its loss counts only against the `marketRate` saved on Transfer Out.
+All money calculations (balances, feed, period totals, category period stats, runway, transfer losses, scheduled, budgets, wishlists) are pure functions over `FinanceData`, built once with `buildFinanceData({ accounts, transactions, categories, budgets, scheduled, rates, baseCurrency })`. Screens never sum money themselves. Rules: Total = all active accounts; Available (Home, `/v1/summary`) = money free to spend = active non-saving accounts − scheduled payments and future-dated expenses of the next 30 days on them − confirmed wishes (`availableBalance`, TNX-136); Runway spends non-saving accounts − confirmed wishes (scheduled payments are already in the spend); scheduled payments never change an account balance; a transfer is a Transfer Out / Transfer In pair (`pairId`), its fee leaves the source account, its loss counts only against the `marketRate` saved on Transfer Out.
 
 #### 4. Currency Conversion
 

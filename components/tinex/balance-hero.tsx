@@ -39,20 +39,21 @@ export function StatFigure({
  * (cards + cash); total including savings sits under it. No currency tag (I3: the amount already shows it).
  */
 export function BalanceHero({
-  liquid,
+  available,
   total,
   income,
   expense,
   runwayMonths,
 }: {
-  liquid: number;
+  /** Money free to spend (TNX-136): cash and cards minus planned spending and confirmed wishes. */
+  available: number;
   total: number;
   income: number;
   expense: number;
   /** Months the available money lasts at the recent spend, no income assumed (I4). */
   runwayMonths?: number;
 }) {
-  const main = liquid;
+  const main = available;
   const positive = main >= 0;
   return (
     <Panel variant="tint" glow tint={positive ? "var(--primary)" : "var(--destructive)"} className="p-4 md:p-5">

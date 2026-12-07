@@ -16,7 +16,8 @@ export const runwayMonths = (n: number) => `${n.toFixed(1)} mo`;
  */
 export function WishSummary({ data, base, items, title = "Planning to buy" }: { data: FinanceData; base: Currency; items: WishView[]; title?: string }) {
   const t = wishTotals(data, items, base);
-  const impact = t.confirmed > 0 ? wishRunway(data, base, t.confirmed) : null;
+  // Home already takes the confirmed ones off Runway: «before» is without them, «after» is Home's number.
+  const impact = t.confirmed > 0 ? wishRunway(data, base, t.confirmed, undefined, t.confirmed) : null;
   return (
     <WidgetCard title={title} className="flex flex-col gap-3 p-4">
       <div>

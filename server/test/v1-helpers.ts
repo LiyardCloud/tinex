@@ -1,7 +1,7 @@
 import { deleteApp } from 'firebase-admin/app';
 import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import type { Account, Budget, Category, ScheduledTransaction, Transaction } from '@/core/models';
-import type { FinanceInput } from '@/modules/finance';
+import type { FinanceInput, FinanceWish } from '@/modules/finance';
 import { FIREBASE_COLLECTIONS as C } from '@/shared/config/constants';
 import type { SeedDocs } from '../../scripts/seed-emulator/transform';
 import { createApp, type AppDeps } from '../src/app';
@@ -131,6 +131,7 @@ export function seedInput(uid: string, docs: SeedDocs, rates: Record<string, num
     categories: p('categories') as Category[],
     budgets: (p('budgets') as Budget[]).filter((b) => b.isActive !== false),
     scheduled: p('scheduledTransactions') as ScheduledTransaction[],
+    wishlistItems: p('wishlistItems') as FinanceWish[],
     rates,
     baseCurrency: 'UAH',
   };

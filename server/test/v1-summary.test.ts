@@ -2,7 +2,7 @@ import { createSeed } from '../../scripts/seed-emulator/mock/seed';
 import { RATES_TO_UAH } from '../../scripts/seed-emulator/mock/rates';
 import { toProduction } from '../../scripts/seed-emulator/transform';
 import { periodOf } from '@/lib/period';
-import { accountBalance, activeAccounts, balancesBase, budgetProgress, buildFinanceData, periodTotals, runwayForecast } from '@/modules/finance';
+import { accountBalance, activeAccounts, availableBalance, budgetProgress, buildFinanceData, periodTotals, runwayForecast } from '@/modules/finance';
 import { fixedRates } from '../src/rates';
 import { client, closeDb, makeApp, newUid, seedInput, writeSeed } from './v1-helpers';
 
@@ -24,7 +24,7 @@ afterAll(closeDb);
 
 const home = () => {
   const data = buildFinanceData(seedInput(uid, docs, rates));
-  return { data, bal: balancesBase(data, 'UAH', now), month: periodTotals(data, periodOf('month', now), 'UAH', undefined, now) };
+  return { data, bal: availableBalance(data, 'UAH', now), month: periodTotals(data, periodOf('month', now), 'UAH', undefined, now) };
 };
 
 describe('/v1/summary = Home on the seed', () => {
@@ -34,14 +34,20 @@ describe('/v1/summary = Home on the seed', () => {
     const s = res.body;
     const { bal, month } = home();
     expect(s.currency).toBe('UAH');
-    expect(s.available).toBe(Math.round(bal.liquid * 100) / 100);
+    // TNX-136: Available = cash and cards − planned spending of the next 30 days − confirmed wishes.
+    expect(s.available).toBe(bal.available);
+    expect(s.availableParts).toEqual({ cashAndCards: bal.cash, savings: bal.savings, scheduledNext30Days: bal.scheduled, confirmedWishes: bal.wishes });
+    expect(bal.scheduled).toBeGreaterThan(0);
+    expect(bal.wishes).toBeGreaterThan(0);
+    expect(s.available).toBe(Math.round((bal.cash - bal.scheduled - bal.wishes) * 100) / 100);
     expect(s.total).toBe(Math.round(bal.total * 100) / 100);
     expect(s.period.spent).toBe(Math.round(month.expense * 100) / 100);
     expect(s.period.income).toBe(Math.round(month.income * 100) / 100);
     // seed-golden.test.ts snapshot (the approved prototype's numbers). It sums the seed in its own order, Home sums
     // newest first; float sums of the two orders may differ in the last cent.
+    // The prototype's «available» is cash and cards (before TNX-136).
     const golden = { available: 186642.19, total: 540090.13, spent: 22903.71, income: 58100 };
-    for (const [k, v] of Object.entries({ available: s.available, total: s.total, spent: s.period.spent, income: s.period.income })) {
+    for (const [k, v] of Object.entries({ available: s.availableParts.cashAndCards, total: s.total, spent: s.period.spent, income: s.period.income })) {
       expect(Math.abs(v - golden[k as keyof typeof golden])).toBeLessThanOrEqual(0.011);
     }
   });
@@ -58,6 +64,7 @@ describe('/v1/summary = Home on the seed', () => {
     const r = runwayForecast(data, 'UAH', now);
     expect(s.runway.months).toBe(Math.round(r.current.months * 100) / 100);
     expect(s.runway.monthlySpend).toBe(Math.round(r.current.burn * 100) / 100);
+    expect(s.runway.money).toBe(r.capital);
   });
 
   it('/v1/accounts shows the same balances as Home', async () => {

@@ -3,7 +3,7 @@
  * Screens never sum money themselves; they build `FinanceData` from the query hooks and call the functions
  * in `modules/finance` (ported from the approved prototype, prototype/src/lib/finance.ts).
  */
-import type { Account, Budget, Category, Currency, ScheduledTransaction, Transaction } from '@/core/models';
+import type { Account, Budget, Category, Currency, ScheduledTransaction, Transaction, WishlistItem } from '@/core/models';
 import { SYSTEM_CATEGORIES } from '@/core/models/category';
 import { convertWith } from '@/shared/services/currencyService';
 import { categoryIconName } from '@/lib/category-icons';
@@ -85,6 +85,8 @@ export interface FinanceBudget {
   period: 'month' | 'week';
 }
 
+export type FinanceWish = Pick<WishlistItem, 'amount' | 'currency'> & Partial<Pick<WishlistItem, 'status' | 'isConfirmed'>>;
+
 export interface FinanceData {
   accounts: Account[];
   /** `icon` holds the v2 Lucide name (`categoryIconName`): stored `iconName`, or the old name / emoji mapped. */
@@ -96,6 +98,8 @@ export interface FinanceData {
   transfers: TransferView[];
   budgets: FinanceBudget[];
   scheduled: FinanceScheduled[];
+  /** Wishlist items (only price, currency and status are read): confirmed ones are money already promised (TNX-136). */
+  wishlistItems: FinanceWish[];
   /** 1 USD = rates[currency]. */
   rates: Record<string, number>;
   /** Ids of the Transfer In / Transfer Out system categories: never shown in pickers, filters or budgets. */
@@ -134,6 +138,8 @@ export interface FinanceInput {
   categories: Category[];
   budgets?: Budget[];
   scheduled?: ScheduledTransaction[];
+  /** Wishlist items; without them confirmed wishes are not taken off Available (TNX-136). */
+  wishlistItems?: FinanceWish[];
   rates: Record<string, number>;
   /** Currency of budgets saved before they had one. */
   baseCurrency: Currency;
@@ -231,6 +237,7 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
     transfers,
     budgets,
     scheduled,
+    wishlistItems: input.wishlistItems ?? [],
     rates: input.rates,
     transferCategoryIds,
     accountById: new Map(accounts.map((a) => [a.id, a])),

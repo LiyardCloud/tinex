@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import {
   accountBalance,
   activeAccounts,
-  balancesBase,
+  availableBalance,
   budgetProgress,
   conv,
   isLiquid,
@@ -19,8 +19,8 @@ import { summaryQuery } from './schemas';
 const finite = (n: number) => (Number.isFinite(n) ? n : null);
 
 /**
- * /v1/summary — the numbers on Home, computed by modules/finance exactly as the Home widgets do: Available and
- * Total, each active account's balance now, income and spending of the period (this month unless `from` / `to`),
+ * /v1/summary — the numbers on Home, computed by modules/finance exactly as the Home widgets do: Available (money
+ * free to spend) and Total, each active account's balance now, income and spending of the period (this month unless `from` / `to`),
  * budgets with their state, Runway. Money is in the base currency (`?currency=` to pick another).
  */
 export function summaryRoutes(deps: V1Deps): Hono<AuthEnv> {
@@ -31,15 +31,18 @@ export function summaryRoutes(deps: V1Deps): Hono<AuthEnv> {
     const { data, base: userBase, rates, now } = await financeOf(deps, ledgerOf(deps, c));
     const base = q.currency ?? userBase;
     const period: Period = q.from && q.to ? { unit: 'custom', start: q.from, end: q.to } : periodOf('month', now);
-    const bal = balancesBase(data, base, now);
+    const bal = availableBalance(data, base, now);
     const totals = periodTotals(data, period, base, undefined, now);
     const runway = runwayForecast(data, base, now);
     return c.json({
       currency: base,
       at: iso(now),
       rates: { source: rates.source },
-      available: round2(bal.liquid),
+      // Money free to spend, as on Home (TNX-136): cash and cards minus the next 30 days' planned spending and
+      // confirmed wishes. The parts are listed under `availableParts`.
+      available: bal.available,
       total: round2(bal.total),
+      availableParts: { cashAndCards: bal.cash, savings: bal.savings, scheduledNext30Days: bal.scheduled, confirmedWishes: bal.wishes },
       accounts: activeAccounts(data).map((a) => {
         const balance = accountBalance(data, a, now);
         return { id: a.id, name: a.name, currency: a.currency, balance, balanceInCurrency: round2(conv(data, balance, a.currency, base)), available: isLiquid(a) };
@@ -68,6 +71,7 @@ export function summaryRoutes(deps: V1Deps): Hono<AuthEnv> {
         months: finite(round2(runway.current.months)),
         monthlySpend: round2(runway.current.burn),
         runsOut: iso(runway.current.runsOut),
+        money: runway.capital,
         withBudgets: { months: finite(round2(runway.budget.months)), monthlySpend: round2(runway.budget.burn), runsOut: iso(runway.budget.runsOut) },
       },
     });

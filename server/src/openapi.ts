@@ -292,9 +292,15 @@ const schemas: Record<string, Schema> = {
     currency,
     at: dt('The moment the numbers are for'),
     rates: obj({ source: enumOf(['live', 'fallback']) }),
-    available: num('Active accounts that are not savings'),
+    available: num('Money free to spend, as on Home: cash and card accounts (not savings) minus scheduled payments and future-dated expenses of the next 30 days and confirmed wishes'),
     total: num('All active accounts'),
-    accounts: arr(obj({ id: str(), name: str(), currency, balance: num('In the account currency'), balanceInCurrency: num(), available: bool() })),
+    availableParts: obj({
+      cashAndCards: num('Active accounts that are not savings'),
+      savings: num('Active savings accounts'),
+      scheduledNext30Days: num('Scheduled payments and future-dated expenses on cash and card accounts in the next 30 days'),
+      confirmedWishes: num('Confirmed wishlist items'),
+    }),
+    accounts: arr(obj({ id: str(), name: str(), currency, balance: num('In the account currency'), balanceInCurrency: num(), available: bool('Not a savings account') })),
     period: obj({ from: dt(), to: dt(), income: num(), spent: num(), net: num() }),
     budgets: arr(
       obj({
@@ -312,9 +318,10 @@ const schemas: Record<string, Schema> = {
       }),
     ),
     runway: obj({
-      months: nullable(num('Months Available lasts at the spend of the last 3 full months; null: no spend')),
+      months: nullable(num('Months `money` lasts at the spend of the last 3 full months; null: no spend')),
       monthlySpend: num(),
       runsOut: nullable(dt()),
+      money: num('Cash and cards minus confirmed wishes (scheduled payments are already in the spend)'),
       withBudgets: obj({ months: nullable(num()), monthlySpend: num(), runsOut: nullable(dt()) }),
     }),
   }),

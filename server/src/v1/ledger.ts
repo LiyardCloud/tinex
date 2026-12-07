@@ -13,7 +13,7 @@ import {
   type UpdateTransactionInput,
 } from '@/core/models';
 import { balanceDeltas } from '@/core/repositories/balance-deltas';
-import { buildFinanceData, isTransferCategory, type FinanceInput, type TransferView } from '@/modules/finance';
+import { buildFinanceData, isTransferCategory, type FinanceInput, type FinanceWish, type TransferView } from '@/modules/finance';
 import { FIREBASE_COLLECTIONS as C } from '@/shared/config/constants';
 import { UserData } from '../user-data';
 import { badRequest, notFound } from './http';
@@ -106,18 +106,36 @@ export class Ledger {
   }
 
   /** Everything modules/finance needs, read as the app's query hooks read it (useFinanceData). */
-  async financeInput(rates: Record<string, number>, cache: TransactionsCache, now = new Date(), cost?: ReadCost): Promise<FinanceInput & { baseCurrency: Currency }> {
-    const [accounts, transactions, categories, budgets, scheduled, baseCurrency] = await Promise.all([
+  /** Price, currency and status of every wishlist item: confirmed ones are taken off Available (TNX-136). */
+  async wishlistItemsForFinance(): Promise<FinanceWish[]> {
+    const snap = await this.mine(C.WISHLIST_ITEMS).get();
+    return snap.docs.map((d) => {
+      const w = d.data();
+      return { amount: Number(w.amount) || 0, currency: w.currency, status: w.status, isConfirmed: w.isConfirmed };
+    });
+  }
+
+  /** `wishes: false` skips the wishlist items (the notification run reads no Available). */
+  async financeInput(
+    rates: Record<string, number>,
+    cache: TransactionsCache,
+    now = new Date(),
+    cost?: ReadCost,
+    { wishes = true }: { wishes?: boolean } = {},
+  ): Promise<FinanceInput & { baseCurrency: Currency }> {
+    const [accounts, transactions, categories, budgets, scheduled, wishlistItems, baseCurrency] = await Promise.all([
       this.accounts(),
       cache.get(this, now, cost),
       this.categories(),
       this.budgets(),
       this.scheduled(),
+      wishes ? this.wishlistItemsForFinance() : Promise.resolve(undefined),
       this.baseCurrency(),
     ]);
     // One read per document returned (an empty query bills one), plus the settings document.
-    if (cost) cost.reads += 1 + [accounts, categories, budgets, scheduled].reduce((n, l) => n + Math.max(1, l.length), 0);
-    return { accounts, transactions, categories, budgets, scheduled, rates, baseCurrency };
+    const lists = [accounts, categories, budgets, scheduled, ...(wishlistItems ? [wishlistItems] : [])];
+    if (cost) cost.reads += 1 + lists.reduce((n, l) => n + Math.max(1, l.length), 0);
+    return { accounts, transactions, categories, budgets, scheduled, ...(wishlistItems ? { wishlistItems } : {}), rates, baseCurrency };
   }
 
   /**

@@ -3,6 +3,7 @@ import { dateFmt } from '@/lib/date-format';
 import { balancesBase } from './accounts';
 import { monthlyLimit } from './budgets';
 import { conv, currencyOf, type FinanceData, round2 } from './data';
+import { confirmedWishes } from './wish-status';
 
 /** First day of the first calendar month fully covered by the data (null = no transactions). */
 function firstFullMonth(data: FinanceData): Date | null {
@@ -33,7 +34,13 @@ export function monthlyBurn(data: FinanceData, base: Currency, at: Date, budgets
 }
 
 export interface RunwayForecast {
+  /** Cash and cards. */
   liquid: number;
+  /** Confirmed wishes, taken off before the forecast (TNX-136). */
+  wishes: number;
+  /** What the forecast spends: cash and cards minus confirmed wishes. Scheduled payments are not taken off:
+   * they are already in the spend of the last 3 months. */
+  capital: number;
   current: { burn: number; months: number; runsOut: Date | null };
   budget: { burn: number; months: number; runsOut: Date | null };
   /** The 3 full months the spend is averaged over. */
@@ -43,14 +50,16 @@ export interface RunwayForecast {
 }
 
 /**
- * Runway — one function for Home and Analytics. Two forecasts from the same Available balance (cards + cash),
+ * Runway — one function for Home and Analytics. Two forecasts from cash and cards minus confirmed wishes (TNX-136),
  * no income assumed: the spend of the last 3 full months, and the same spend with budgeted categories capped.
  */
 export function runwayForecast(data: FinanceData, base: Currency, now: Date = new Date()): RunwayForecast {
   const { liquid } = balancesBase(data, base, now);
+  const wishes = confirmedWishes(data, base);
+  const capital = round2(liquid - wishes);
   const cur = monthlyBurn(data, base, now, false);
   const bud = monthlyBurn(data, base, now, true);
-  const months = (burn: number) => (burn > 0 ? Math.max(liquid, 0) / burn : Infinity);
+  const months = (burn: number) => (burn > 0 ? Math.max(capital, 0) / burn : Infinity);
   const longest = Math.max(months(cur), months(bud));
   const horizon = Number.isFinite(longest) ? Math.min(Math.ceil(longest) + 1, 36) : 12;
   const month = dateFmt({ month: 'short' });
@@ -58,8 +67,8 @@ export function runwayForecast(data: FinanceData, base: Currency, now: Date = ne
   const label = (d: Date) => `${month.format(d)} '${String(d.getFullYear()).slice(2)}`;
   const points = Array.from({ length: horizon + 1 }, (_, i) => ({
     label: label(new Date(now.getFullYear(), now.getMonth() + i, 1)),
-    current: Math.max(0, round2(liquid - cur * i)),
-    budget: Math.max(0, round2(liquid - bud * i)),
+    current: Math.max(0, round2(capital - cur * i)),
+    budget: Math.max(0, round2(capital - bud * i)),
   }));
   // Date the money ends: whole months added, then the fraction of the month it lands in.
   const runsOut = (m: number) => {
@@ -73,6 +82,8 @@ export function runwayForecast(data: FinanceData, base: Currency, now: Date = ne
   const basis = { from: new Date(now.getFullYear(), now.getMonth() - 3, 1), to: new Date(now.getFullYear(), now.getMonth() - 1, 1) };
   return {
     liquid,
+    wishes,
+    capital,
     current: { burn: round2(cur), months: months(cur), runsOut: runsOut(months(cur)) },
     budget: { burn: round2(bud), months: months(bud), runsOut: runsOut(months(bud)) },
     basis,

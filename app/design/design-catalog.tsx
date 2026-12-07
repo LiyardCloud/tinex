@@ -140,7 +140,7 @@ export function DesignCatalog() {
 
         <Block id="hero" title="Balance hero" note="Available = cards + cash, total balance under it, runway on the right.">
           <div className="grid gap-4 lg:grid-cols-2">
-            <BalanceHero liquid={27330.5} total={36720.4} income={52000} expense={18630.2} runwayMonths={4.2} />
+            <BalanceHero available={27330.5} total={36720.4} income={52000} expense={18630.2} runwayMonths={4.2} />
             <Panel className="flex gap-3 p-4">
               <StatFigure kind="income" label="Income" amount={52000} />
               <StatFigure kind="expense" label="Spent" amount={18630.2} upcoming={1190} />

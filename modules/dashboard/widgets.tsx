@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import {
   accountBalance,
   activeAccounts,
-  balancesBase,
+  availableBalance,
   budgetProgress,
   categoryBreakdown,
   endOfMonth,
@@ -40,7 +40,8 @@ import { BANK_CARD_ID } from "@/modules/settings/bank-notifications-card";
 export interface DashCtx {
   data: FinanceData;
   base: Currency;
-  bal: { total: number; liquid: number };
+  /** `liquid`: cash and cards; `available`: that minus the next 30 days' planned spending and confirmed wishes (TNX-136). */
+  bal: { total: number; liquid: number; available: number };
   month: { income: number; expense: number };
   upMonth: { income: number; expense: number };
   /** Budgets with a category, closest to the limit first. */
@@ -56,7 +57,7 @@ export function buildCtx(data: FinanceData, base: Currency, now: Date = new Date
   return {
     data,
     base,
-    bal: balancesBase(data, base, now),
+    bal: (({ total, cash, available }) => ({ total, liquid: cash, available }))(availableBalance(data, base, now)),
     month: periodTotals(data, month, base, undefined, now),
     upMonth: upcomingTotals(data, upcoming(data, endOfMonth(now), now), base),
     budgets: budgetProgress(data, now)
@@ -72,13 +73,13 @@ const upcomingView = (u: UpcomingItem) => ({ ...u, date: u.date.toISOString() })
 /* ---------- Hero ---------- */
 
 /**
- * The green balance card (I3): Available, «Total balance», income / spent of the month without upcoming lines (I5).
+ * The green balance card (I3): Available (money free to spend, TNX-136), «Total balance», income / spent of the month without upcoming lines (I5).
  * Runway hides when there is no spend to measure (new user): «∞ months» would be a false promise.
  */
 export function HeroWidget({ ctx, runway = true }: { ctx: DashCtx; runway?: boolean }) {
   const { bal, month } = ctx;
   const months = runway && Number.isFinite(ctx.runwayMonths) ? ctx.runwayMonths : undefined;
-  return <BalanceHero liquid={bal.liquid} total={bal.total} income={month.income} expense={month.expense} runwayMonths={months} />;
+  return <BalanceHero available={bal.available} total={bal.total} income={month.income} expense={month.expense} runwayMonths={months} />;
 }
 
 /* ---------- Needs attention ---------- */
@@ -164,7 +165,7 @@ export function collectAlerts(ctx: DashCtx, now: Date = new Date(), bankPending 
       title: "Not enough to cover this month",
       detail: (
         <>
-          scheduled <Money amount={upMonth.expense} currency={base} /> vs <Money amount={bal.liquid} currency={base} /> available
+          scheduled <Money amount={upMonth.expense} currency={base} /> vs <Money amount={bal.liquid} currency={base} /> on cash and cards
         </>
       ),
       href: "/scheduled",
