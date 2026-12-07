@@ -103,6 +103,31 @@ export interface FinanceData {
   accountById: Map<string, Account>;
 }
 
+/** Days of history that decide the order of accounts. */
+export const ACCOUNT_USE_DAYS = 30;
+
+/**
+ * Accounts by use (TNX-135): most entries in the last 30 days first — transactions and transfer legs alike, future-
+ * dated ones not counted; equal ones keep their order. Every list and picker shows accounts in this order.
+ */
+export function byAccountUse<T extends { id: string }>(
+  accounts: T[],
+  entries: { accountId: string; date: Parameters<typeof toDate>[0] }[],
+  now: Date = new Date(),
+): T[] {
+  const to = now.getTime();
+  const from = to - ACCOUNT_USE_DAYS * 86_400_000;
+  const uses = new Map<string, number>();
+  for (const e of entries) {
+    const at = toDate(e.date).getTime();
+    if (at >= from && at <= to) uses.set(e.accountId, (uses.get(e.accountId) ?? 0) + 1);
+  }
+  return accounts
+    .map((a, i) => ({ a, i, n: uses.get(a.id) ?? 0 }))
+    .sort((x, y) => y.n - x.n || x.i - y.i)
+    .map((x) => x.a);
+}
+
 export interface FinanceInput {
   accounts: Account[];
   transactions: Transaction[];
@@ -112,6 +137,8 @@ export interface FinanceInput {
   rates: Record<string, number>;
   /** Currency of budgets saved before they had one. */
   baseCurrency: Currency;
+  /** «Today» for the account order and ended scheduled payments (tests); the clock by default. */
+  now?: Date;
 }
 
 const DAYS_PER_MONTH = 365.25 / 12;
@@ -179,7 +206,7 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
 
   // Inactive payments count only when they are over (the old app switched ended ones off): they show under
   // «Ended» and never in a forecast. An inactive one that could still run (paused) stays out.
-  const now = new Date();
+  const now = input.now ?? new Date();
   const scheduled: FinanceScheduled[] = (input.scheduled ?? [])
     .filter((s) => (s.isActive !== false || scheduledOver(s, now)) && (s.type === 'income' || s.type === 'expense'))
     .map((s) => ({
@@ -194,8 +221,10 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
       ...(s.endDate ? { endDate: toDate(s.endDate) } : {}),
     }));
 
+  // Most used first (TNX-135): lists, pickers and filters all read this order.
+  const accounts = byAccountUse(input.accounts, input.transactions, now);
   return {
-    accounts: input.accounts,
+    accounts,
     categories,
     transactions,
     counted: transactions.filter((t) => !t.excludeFromAnalytics),
@@ -204,7 +233,7 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
     scheduled,
     rates: input.rates,
     transferCategoryIds,
-    accountById: new Map(input.accounts.map((a) => [a.id, a])),
+    accountById: new Map(accounts.map((a) => [a.id, a])),
   };
 }
 

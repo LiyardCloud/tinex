@@ -62,7 +62,7 @@ export function BalanceHero({
           <p className="font-medium text-muted-foreground text-xs uppercase tracking-widest">
             Available balance
           </p>
-          <Money amount={main} whole tone={positive ? "none" : "expense"} className="mt-1 block font-bold text-4xl tracking-tight md:text-5xl" />
+          <Money amount={main} tone={positive ? "none" : "expense"} className="mt-1 block font-bold text-4xl tracking-tight md:text-5xl" />
         </div>
         {runwayMonths !== undefined && <Runway months={runwayMonths} />}
       </div>

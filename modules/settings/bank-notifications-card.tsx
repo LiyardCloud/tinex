@@ -1,7 +1,7 @@
 "use client";
 
 import { BellRing, Copy, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useConfirm } from "@/components/tinex/confirm-dialog";
 import { errorToast } from "@/components/tinex/error-toast";
 import { Money } from "@/components/tinex/money";
@@ -13,7 +13,8 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@/c
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
 import type { Account } from "@/core/models";
-import { type BankRule, type PendingBankNotification, useAccountsQuery, useBankRulesQuery, useDeleteBankRule, usePendingBankNotificationsQuery, useSetBankRule } from "@/hooks/data";
+import { type BankRule, type PendingBankNotification, useAccountsQuery, useBankRulesQuery, useDeleteBankRule, usePendingBankNotificationsQuery, useSetBankRule, useTransactionsQuery } from "@/hooks/data";
+import { byAccountUse } from "@/modules/finance";
 import { API_URL } from "@/hooks/data/tinex-api";
 import { shortDate } from "@/lib/date-format";
 import { useFormat } from "@/lib/prefs";
@@ -168,7 +169,9 @@ export function BankNotificationsCard() {
   const pending = usePendingBankNotificationsQuery();
   const rules = useBankRulesQuery();
   const accounts = useAccountsQuery();
-  const active = (accounts.data ?? []).filter((a) => !a.archived);
+  const transactions = useTransactionsQuery();
+  // Most used first, like every account list (TNX-135).
+  const active = useMemo(() => byAccountUse((accounts.data ?? []).filter((a) => !a.archived), transactions.data ?? []), [accounts.data, transactions.data]);
   const loading = pending.isPending || rules.isPending || accounts.isPending;
   const failed = pending.isError || rules.isError;
 

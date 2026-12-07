@@ -57,7 +57,12 @@ export function TransactionForm({
 }) {
   // Counted once per open: the order must not shift between entries of a series.
   const [usage] = useState(() => usageCounts(data.transactions));
-  const accounts = useMemo(() => byUsage(pickerAccounts(data, undefined, [initial?.accountId]), usage), [data, initial?.accountId, usage]);
+  // Accounts come most used first (data order, TNX-135); the order of the open is kept for the same reason.
+  const [order] = useState(() => new Map(data.accounts.map((a, i) => [a.id, i])));
+  const accounts = useMemo(
+    () => pickerAccounts(data, undefined, [initial?.accountId]).sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)),
+    [data, initial?.accountId, order],
+  );
   // The form starts once per open (the dialog remounts it with a new key).
   const [start] = useState(() => ({
     kind: initial?.type ?? kind,

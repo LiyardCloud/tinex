@@ -49,6 +49,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         type: "improvement",
+        text: "Accounts are listed by how often you use them: the one with the most entries in the last 30 days comes first on Home, in Accounts and in every account picker. Available balance on Home now shows cents, like Total.",
+      },
+      {
+        type: "improvement",
         text: "Statement import leaves out operations already added from a bank notification, so a Monobank or PrivatBank statement doesn't add them twice.",
       },
       {
