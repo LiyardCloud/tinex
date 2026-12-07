@@ -91,7 +91,7 @@ export interface FinanceBudget {
   period: 'month' | 'week';
 }
 
-export type FinanceWish = Pick<WishlistItem, 'amount' | 'currency'> & Partial<Pick<WishlistItem, 'status' | 'isConfirmed'>>;
+export type FinanceWish = Pick<WishlistItem, 'amount' | 'currency'> & Partial<Pick<WishlistItem, 'status' | 'isConfirmed' | 'wishlistId'>>;
 
 export interface FinanceData {
   accounts: Account[];
@@ -146,6 +146,9 @@ export interface FinanceInput {
   scheduled?: ScheduledTransaction[];
   /** Wishlist items; without them confirmed wishes are not taken off Available (TNX-136). */
   wishlistItems?: FinanceWish[];
+  /** Existing wishlists: items of a list that is gone (the old app deleted lists without their items) do not count,
+   * as on the Wishlists screen. Without it every item counts. */
+  wishlists?: { id: string }[];
   rates: Record<string, number>;
   /** Currency of budgets saved before they had one. */
   baseCurrency: Currency;
@@ -160,6 +163,13 @@ export const isTransferCategory = (c: Pick<Category, 'name'>) => TRANSFER_NAMES.
 
 /** Categories a person picks from: Transfer In / Out are bookkeeping for transfers, not a choice. */
 export const pickableCategories = (categories: Category[]) => categories.filter((c) => !isTransferCategory(c));
+
+/** Wishes whose list still exists (all of them when the lists are not known). */
+function liveWishes(items: FinanceWish[], lists: { id: string }[] | undefined): FinanceWish[] {
+  if (!lists) return items;
+  const ids = new Set(lists.map((l) => l.id));
+  return items.filter((i) => !!i.wishlistId && ids.has(i.wishlistId));
+}
 
 export function buildFinanceData(input: FinanceInput): FinanceData {
   const categories = input.categories.map((c) => ({ ...c, icon: categoryIconName(c) }));
@@ -243,7 +253,7 @@ export function buildFinanceData(input: FinanceInput): FinanceData {
     transfers,
     budgets,
     scheduled,
-    wishlistItems: input.wishlistItems ?? [],
+    wishlistItems: liveWishes(input.wishlistItems ?? [], input.wishlists),
     rates: input.rates,
     transferCategoryIds,
     accountById: new Map(accounts.map((a) => [a.id, a])),

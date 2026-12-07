@@ -126,8 +126,9 @@ export function useBudgetsQuery() {
 
 export function useWishlistsQuery() {
   const uid = useUid();
-  // Wishlist models hold Firestore Timestamps, which do not survive the JSON cache: kept in memory only.
-  return useQuery({ queryKey: QUERY_KEYS.wishlists(uid), queryFn: counted('wishlists', () => wishlistRepository.getAll(uid)), enabled: !!uid, meta: { persist: false } });
+  // Kept in the persisted cache (TNX-136): Home's Available counts wishes of existing lists only and must open
+  // offline. Timestamps come back as `{ seconds, nanoseconds }`; readers use `toDate`, which reads both.
+  return useQuery({ queryKey: QUERY_KEYS.wishlists(uid), queryFn: counted('wishlists', () => wishlistRepository.getAll(uid)), enabled: !!uid });
 }
 
 export function useWishlistItemsQuery() {

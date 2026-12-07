@@ -105,17 +105,21 @@ export class Ledger {
     return snap.docs.map((d) => toScheduled({ ...d.data(), id: d.id })).sort((a, b) => a.nextDate.getTime() - b.nextDate.getTime());
   }
 
-  /** Everything modules/finance needs, read as the app's query hooks read it (useFinanceData). */
-  /** Price, currency and status of every wishlist item: confirmed ones are taken off Available (TNX-136). */
-  async wishlistItemsForFinance(): Promise<FinanceWish[]> {
-    const snap = await this.mine(C.WISHLIST_ITEMS).get();
-    return snap.docs.map((d) => {
-      const w = d.data();
-      return { amount: Number(w.amount) || 0, currency: w.currency, status: w.status, isConfirmed: w.isConfirmed };
-    });
+  /** Price, currency and status of every wishlist item and the existing lists: confirmed wishes are taken off Available (TNX-136). */
+  async wishlistItemsForFinance(): Promise<{ items: FinanceWish[]; lists: { id: string }[] }> {
+    const [items, lists] = await Promise.all([this.mine(C.WISHLIST_ITEMS).get(), this.mine(C.WISHLISTS).get()]);
+    return {
+      items: items.docs.map((d) => {
+        const w = d.data();
+        return { amount: Number(w.amount) || 0, currency: w.currency, status: w.status, isConfirmed: w.isConfirmed, wishlistId: w.wishlistId };
+      }),
+      // Items of a deleted list do not count (buildFinanceData), as on the Wishlists screen.
+      lists: lists.docs.map((d) => ({ id: d.id })),
+    };
   }
 
-  /** `wishes: false` skips the wishlist items: only Available and Runway need them (TNX-136). */
+  /** Everything modules/finance needs, read as the app's query hooks read it (useFinanceData).
+   * `wishes: false` skips the wishlists: only Available and Runway need them (TNX-136). */
   async financeInput(
     rates: Record<string, number>,
     cache: TransactionsCache,
@@ -123,7 +127,7 @@ export class Ledger {
     cost?: ReadCost,
     { wishes = true }: { wishes?: boolean } = {},
   ): Promise<FinanceInput & { baseCurrency: Currency }> {
-    const [accounts, transactions, categories, budgets, scheduled, wishlistItems, baseCurrency] = await Promise.all([
+    const [accounts, transactions, categories, budgets, scheduled, wish, baseCurrency] = await Promise.all([
       this.accounts(),
       cache.get(this, now, cost),
       this.categories(),
@@ -133,9 +137,9 @@ export class Ledger {
       this.baseCurrency(),
     ]);
     // One read per document returned (an empty query bills one), plus the settings document.
-    const lists = [accounts, categories, budgets, scheduled, ...(wishlistItems ? [wishlistItems] : [])];
+    const lists = [accounts, categories, budgets, scheduled, ...(wish ? [wish.items, wish.lists] : [])];
     if (cost) cost.reads += 1 + lists.reduce((n, l) => n + Math.max(1, l.length), 0);
-    return { accounts, transactions, categories, budgets, scheduled, ...(wishlistItems ? { wishlistItems } : {}), rates, baseCurrency };
+    return { accounts, transactions, categories, budgets, scheduled, ...(wish ? { wishlistItems: wish.items, wishlists: wish.lists } : {}), rates, baseCurrency };
   }
 
   /**

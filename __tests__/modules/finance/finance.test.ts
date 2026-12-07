@@ -181,6 +181,14 @@ describe('availableBalance (TNX-136)', () => {
     expect(b.available).toBe(10_200 - 1_200 - 5_000);
   });
 
+  it('counts only wishes of existing lists when the lists are known', () => {
+    const lists = { wishlistItems: [wish(100, 'UAH', { wishlistId: 'a' }), wish(900, 'UAH', { wishlistId: 'gone' }), wish(5, 'UAH')] };
+    const known = availableBalance(build({ now, accounts: [acc('card', 'UAH', 10_000)], ...lists, wishlists: [{ id: 'a' }] }), 'UAH', now);
+    expect(known.wishes).toBe(100);
+    const unknown = availableBalance(build({ now, accounts: [acc('card', 'UAH', 10_000)], ...lists }), 'UAH', now);
+    expect(unknown.wishes).toBe(1_005);
+  });
+
   it('is cash and cards when nothing is planned', () => {
     const b = availableBalance(build({ now, accounts: [acc('card', 'UAH', 10_000)] }), 'UAH', now);
     expect(b).toEqual({ total: 10_000, cash: 10_000, savings: 0, scheduled: 0, wishes: 0, available: 10_000 });

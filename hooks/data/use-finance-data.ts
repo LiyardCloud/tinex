@@ -12,6 +12,7 @@ import {
   useTransactionsQuery,
   useUserSettingsQuery,
   useWishlistItemsQuery,
+  useWishlistsQuery,
 } from './queries';
 
 /**
@@ -27,13 +28,15 @@ export function useFinanceData(): { data: FinanceData | null; base: Currency; lo
   const scheduled = useScheduledQuery();
   // Confirmed wishes are taken off Available (TNX-136); a handful of documents.
   const wishes = useWishlistItemsQuery();
+  // Only wishes of existing lists count, as on the Wishlists screen.
+  const wishlists = useWishlistsQuery();
   const settings = useUserSettingsQuery();
   const rates = useRates();
   const base: Currency = settings.data?.baseCurrency ?? 'USD';
 
   // Optional queries count as loaded once settled (an error there leaves them empty, not loading forever).
   const ready =
-    !!accounts.data && !!transactions.data && !!categories.data && !budgets.isPending && !scheduled.isPending && !wishes.isPending && !settings.isPending;
+    !!accounts.data && !!transactions.data && !!categories.data && !budgets.isPending && !scheduled.isPending && !wishes.isPending && !wishlists.isPending && !settings.isPending;
   const failed = [accounts, transactions, categories].find((q) => q.isError);
   const data = useMemo(
     () =>
@@ -45,11 +48,13 @@ export function useFinanceData(): { data: FinanceData | null; base: Currency; lo
             budgets: budgets.data ?? [],
             scheduled: scheduled.data ?? [],
             wishlistItems: wishes.data ?? [],
+            // A failed lists read counts every wish rather than none.
+            wishlists: wishlists.data,
             rates,
             baseCurrency: base,
           })
         : null,
-    [ready, accounts.data, transactions.data, categories.data, budgets.data, scheduled.data, wishes.data, rates, base],
+    [ready, accounts.data, transactions.data, categories.data, budgets.data, scheduled.data, wishes.data, wishlists.data, rates, base],
   );
   return {
     data,

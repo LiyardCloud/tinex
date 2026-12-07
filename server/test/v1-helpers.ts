@@ -132,6 +132,7 @@ export function seedInput(uid: string, docs: SeedDocs, rates: Record<string, num
     budgets: (p('budgets') as Budget[]).filter((b) => b.isActive !== false),
     scheduled: p('scheduledTransactions') as ScheduledTransaction[],
     wishlistItems: p('wishlistItems') as FinanceWish[],
+    wishlists: p('wishlists') as { id: string }[],
     rates,
     baseCurrency: 'UAH',
   };
