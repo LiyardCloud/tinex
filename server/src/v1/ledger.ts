@@ -115,7 +115,7 @@ export class Ledger {
     });
   }
 
-  /** `wishes: false` skips the wishlist items (the notification run reads no Available). */
+  /** `wishes: false` skips the wishlist items: only Available and Runway need them (TNX-136). */
   async financeInput(
     rates: Record<string, number>,
     cache: TransactionsCache,

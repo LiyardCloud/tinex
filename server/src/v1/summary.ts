@@ -28,7 +28,7 @@ export function summaryRoutes(deps: V1Deps): Hono<AuthEnv> {
 
   r.get('/', async (c) => {
     const q = parseQuery(c, summaryQuery);
-    const { data, base: userBase, rates, now } = await financeOf(deps, ledgerOf(deps, c));
+    const { data, base: userBase, rates, now } = await financeOf(deps, ledgerOf(deps, c), { wishes: true });
     const base = q.currency ?? userBase;
     const period: Period = q.from && q.to ? { unit: 'custom', start: q.from, end: q.to } : periodOf('month', now);
     const bal = availableBalance(data, base, now);

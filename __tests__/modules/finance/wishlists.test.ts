@@ -1,3 +1,4 @@
+import { querySerializer } from '@/app/_providers/querySerializer';
 import type { WishlistItem } from '@/core/models';
 import { toWish, wishGroups, wishStatus, wishTotals, type WishView } from '@/modules/finance';
 
@@ -56,6 +57,13 @@ describe('wishlist items (W1)', () => {
     expect(toWish(old({ status: 'wish', boughtAt: { toDate: () => at } as never })).boughtAt).toBeNull();
     // Bought without a date (older write): falls back to updatedAt.
     expect(toWish(old({ status: 'bought', isConfirmed: true })).boughtAt).toEqual(T0);
+  });
+
+  it('reads a bought date restored from the persisted cache (TNX-136: a Timestamp comes back as plain fields)', () => {
+    const at = new Date(2026, 10, 3, 14, 30, 15, 250);
+    const stored = { seconds: Math.floor(at.getTime() / 1000), nanoseconds: 250_000_000 };
+    const restored = querySerializer.deserialize(querySerializer.serialize({ ...old({ status: 'bought', isConfirmed: true }), boughtAt: stored })) as never;
+    expect(toWish(restored).boughtAt).toEqual(at);
   });
 
   it('groups Confirmed / Wishes / Bought with a total each, empty groups left out', () => {

@@ -41,7 +41,7 @@ export function analyticsRoutes(deps: V1Deps): Hono<AuthEnv> {
     if (!validTimeZone(tz)) throw badRequest('timeZone: an IANA time zone such as Europe/Kyiv');
     const now = deps.now();
     const rates = await deps.rates();
-    const input = await ledgerOf(deps, c).financeInput(rates.rates, deps.txCache, now);
+    const input = await ledgerOf(deps, c).financeInput(rates.rates, deps.txCache, now, undefined, { wishes: false });
     const base = q.currency ?? input.baseCurrency;
     const data = buildFinanceData(input);
 

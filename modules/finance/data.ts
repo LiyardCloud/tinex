@@ -23,11 +23,17 @@ export function scheduledOver(
   return (!!s.endDate && toDate(s.endDate).getTime() < t) || (s.recurrence === 'once' && toDate(s.nextDate).getTime() < t);
 }
 
-/** Firestore Timestamp, ISO string (persisted cache) or Date → Date. */
-export function toDate(value: Date | string | number | { toDate: () => Date } | undefined | null): Date {
+/**
+ * Firestore Timestamp, a Timestamp restored from the persisted cache (`{ seconds, nanoseconds }`: JSON keeps only
+ * its fields), ISO string or Date → Date.
+ */
+export function toDate(value: Date | string | number | { toDate: () => Date } | { seconds: number; nanoseconds?: number } | undefined | null): Date {
   if (value instanceof Date) return value;
-  if (value && typeof value === 'object' && 'toDate' in value) return value.toDate();
-  return new Date(value ?? 0);
+  if (value && typeof value === 'object') {
+    if ('toDate' in value && typeof value.toDate === 'function') return value.toDate();
+    if ('seconds' in value && typeof value.seconds === 'number') return new Date(value.seconds * 1000 + Math.round((value.nanoseconds ?? 0) / 1e6));
+  }
+  return new Date((value as string | number | undefined | null) ?? 0);
 }
 
 export const inSpan = (p: Period, d: Date) => d.getTime() >= p.start.getTime() && d.getTime() < p.end.getTime();
