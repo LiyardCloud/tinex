@@ -92,8 +92,9 @@ export function runwayForecast(data: FinanceData, base: Currency, now: Date = ne
 }
 
 /**
- * Runway as it was week by week: Available on that day / the spend of the 3 full months before it.
- * Starts once 3 full months of data exist; the last point is today and equals the Home number.
+ * Runway as it was week by week: cash and cards on that day / the spend of the 3 full months before it.
+ * Starts once 3 full months of data exist; the last point is today and equals the Home number: it also takes
+ * off the confirmed wishes (TNX-136). Past points do not, wishes have no history.
  */
 export function runwayHistory(data: FinanceData, base: Currency, now: Date = new Date()): { label: string; value: number }[] {
   const first = firstFullMonth(data);
@@ -102,16 +103,17 @@ export function runwayHistory(data: FinanceData, base: Currency, now: Date = new
   if (start > now) return [];
   const label = dateFmt({ day: 'numeric', month: 'short' });
   const out: { label: string; value: number }[] = [];
-  const point = (at: Date) => {
+  const point = (at: Date, wishes = 0) => {
     const burn = monthlyBurn(data, base, at, false);
     if (burn <= 0) return;
-    out.push({ label: label.format(at), value: Math.round((balancesBase(data, base, at).liquid / burn) * 10) / 10 });
+    const capital = Math.max(0, balancesBase(data, base, at).liquid - wishes);
+    out.push({ label: label.format(at), value: Math.round((capital / burn) * 10) / 10 });
   };
   const d = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59);
   while (d < now) {
     point(new Date(d));
     d.setDate(d.getDate() + 7);
   }
-  point(now);
+  point(now, confirmedWishes(data, base));
   return out;
 }

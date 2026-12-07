@@ -17,6 +17,7 @@ import {
   periodTotals,
   pickableCategories,
   runwayForecast,
+  runwayHistory,
   scheduledOver,
   transferLosses,
   transferPairCreate,
@@ -210,6 +211,15 @@ describe('availableBalance (TNX-136)', () => {
     const extra = wishRunway(data, 'UAH', 1_000, now)!;
     expect(extra.before).toBeCloseTo(6);
     expect(extra.after).toBeCloseTo(5);
+  });
+
+  it('Runway over time ends at the Home number: today takes off the confirmed wishes', () => {
+    // From July: three full months before November, so the history has points.
+    const spend = [6, 7, 8, 9, 10].map((m) => new Date(2026, m, 5)).map((d) => tx('card', 'expense', 1_000, d));
+    const data = build({ accounts: [acc('card', 'UAH', 10_000)], transactions: spend, wishlistItems: [wish(100, 'USD')] });
+    const h = runwayHistory(data, 'UAH', now);
+    expect(h.at(-1)!.value).toBeCloseTo(runwayForecast(data, 'UAH', now).current.months, 1);
+    expect(h.at(-1)!.value).toBe(6);
   });
 });
 
