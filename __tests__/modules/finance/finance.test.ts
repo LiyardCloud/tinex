@@ -1,6 +1,8 @@
 import type { Account, Budget, Category, ScheduledTransaction, Transaction } from '@/core/models';
 import {
   accountBalance,
+  activeAccounts,
+  byAccountUse,
   balancesBase,
   budgetState,
   budgetsSummary,
@@ -44,6 +46,38 @@ const CATS = [cat('food', 'Food', 'expense'), cat('salary', 'Salary', 'income'),
 
 const build = (p: Partial<FinanceInput>) =>
   buildFinanceData({ accounts: [], transactions: [], categories: CATS, rates: RATES, baseCurrency: 'UAH', ...p });
+
+describe('account order (TNX-135)', () => {
+  const day = (d: number) => new Date(2026, 11, d, 10);
+  it('most entries in the last 30 days first, transfer legs count, ties keep their order', () => {
+    const list = [acc('a', 'UAH', 0), acc('b', 'UAH', 0), acc('c', 'UAH', 0), acc('d', 'UAH', 0)];
+    const entries = [
+      { accountId: 'c', date: day(10) },
+      { accountId: 'c', date: day(14) },
+      { accountId: 'b', date: day(12) },
+      // Older than 30 days and future-dated ones do not count.
+      { accountId: 'd', date: new Date(2026, 9, 1) },
+      { accountId: 'd', date: new Date(2026, 9, 2) },
+      { accountId: 'd', date: day(20) },
+    ];
+    expect(byAccountUse(list, entries, now).map((a) => a.id)).toEqual(['c', 'b', 'a', 'd']);
+  });
+  it('FinanceData keeps accounts in that order', () => {
+    const data = build({
+      now,
+      accounts: [acc('cash', 'UAH', 0), acc('card', 'UAH', 0), acc('usd', 'USD', 0)],
+      transactions: [
+        tx('card', 'expense', 10, day(5)),
+        tx('card', 'expense', 10, day(6)),
+        tx('usd', 'expense', 10, day(7), { categoryId: 'tout', pairId: 'p1' }),
+        tx('cash', 'income', 10, day(7), { categoryId: 'tin', pairId: 'p1' }),
+        tx('usd', 'expense', 10, day(8)),
+      ],
+    });
+    expect(data.accounts.map((a) => a.id)).toEqual(['card', 'usd', 'cash']);
+    expect(activeAccounts(data).map((a) => a.id)).toEqual(['card', 'usd', 'cash']);
+  });
+});
 
 describe('balancesBase', () => {
   it('Available = not saving, not archived; Total = every active account; future entries and scheduled are left out', () => {
