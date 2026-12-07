@@ -14,11 +14,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toast";
 import type { Account } from "@/core/models";
 import { type BankRule, type PendingBankNotification, useAccountsQuery, useBankRulesQuery, useDeleteBankRule, usePendingBankNotificationsQuery, useSetBankRule, useTransactionsQuery } from "@/hooks/data";
-import { byAccountUse } from "@/modules/finance";
 import { API_URL } from "@/hooks/data/tinex-api";
 import { shortDate } from "@/lib/date-format";
 import { useFormat } from "@/lib/prefs";
 import { plural } from "@/lib/utils";
+import { byAccountUse } from "@/modules/finance";
 import { SettingsRow } from "./settings-cards";
 
 /** Where the iPhone Shortcut posts the notifications (TNX-131). */

@@ -60,7 +60,7 @@ export function TransactionForm({
   // Accounts come most used first (data order, TNX-135); the order of the open is kept for the same reason.
   const [order] = useState(() => new Map(data.accounts.map((a, i) => [a.id, i])));
   const accounts = useMemo(
-    () => pickerAccounts(data, undefined, [initial?.accountId]).sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity)),
+    () => pickerAccounts(data, undefined, [initial?.accountId]).sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size)),
     [data, initial?.accountId, order],
   );
   // The form starts once per open (the dialog remounts it with a new key).
